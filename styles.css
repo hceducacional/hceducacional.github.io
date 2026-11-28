@@ -5826,3 +5826,7 @@ body.sk-on { overflow: hidden; }
   .semi-ind .semi-sum b { font-size: 22px; }
 }
 .semi-up { transform: rotate(180deg); }
+
+/* Relatórios impressos (Secretaria e Semipresencial): folha deitada, para caber uma coluna por dado */
+@page sc-rel { size: A4 landscape; margin: 10mm; }
+@media print { body.sc-printing .sc-print { page: sc-rel; } }

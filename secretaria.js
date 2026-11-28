@@ -999,15 +999,16 @@ function secRelatorios(view) {
     </section>
     <p class="sc-result" id="sc-rcount"></p>
     <div class="sc-table-wrap sc-print"><h2 class="sc-print-title">Relatório de alunos · HC Instituto Educacional · ${secDate(secToday())}</h2>
-      <table class="sc-table"><thead><tr><th class="n">Cód.</th><th>Aluno</th><th>CPF</th><th>Celular</th><th>Cidade</th><th>Curso</th><th>Situação</th><th>Início</th><th>Expiração</th></tr></thead><tbody id="sc-rbody"></tbody></table></div>`;
+      <table class="sc-table"><thead><tr><th>Nome</th><th>CPF</th><th>Curso</th><th>Faculdade</th><th>Período</th><th>Turma</th><th>Situação</th><th>Celular</th><th>Cidade</th><th>UF</th><th>Início</th><th>Expiração</th></tr></thead><tbody id="sc-rbody"></tbody></table></div>`;
   secShell(view, 'relatorios', 'Relatórios', 'Escolha os filtros; a lista se atualiza na hora.', body);
 
   const rows = secRelRows();
   $('#sc-rcount').textContent = `${rows.length} ${rows.length === 1 ? 'resultado' : 'resultados'}`;
-  $('#sc-rbody').innerHTML = rows.length ? rows.slice(0, 500).map(({ a, m, c }) => `<tr data-a="${a.id}"><td class="n">${a.codigo}</td><td><b>${esc(a.nome)}</b></td><td>${secCpfFmt(a.cpf)}</td><td>${esc(a.celular || '')}</td>
-    <td>${esc([a.cidade, a.estado].filter(Boolean).join(' - '))}</td><td>${esc(c?.nome || '')}</td><td>${m ? secStatusPill(m.status) : ''}</td><td>${m ? secDate(m.inicio) : ''}</td><td>${m ? secDate(m.expiracao) : ''}</td></tr>`).join('')
-    + (rows.length > 500 ? `<tr><td colspan="9" class="sc-empty">Mostrando 500 de ${rows.length}. A planilha traz todos.</td></tr>` : '')
-    : '<tr><td colspan="9" class="sc-empty">Nenhum aluno com esses filtros.</td></tr>';
+  $('#sc-rbody').innerHTML = rows.length ? rows.slice(0, 500).map(({ a, m, c }) => `<tr data-a="${a.id}"><td><b>${esc(a.nome)}</b></td><td>${secCpfFmt(a.cpf)}</td><td>${esc(c?.nome || '')}</td><td>${esc(secLNome(c?.faculdade_id))}</td>
+    <td>${m ? esc(secPeriodo(m)?.nome || m.periodo || '') : ''}</td><td>${esc(m?.turma || '')}</td><td>${m ? secStatusPill(m.status) : ''}</td><td>${esc(a.celular || '')}</td>
+    <td>${esc(a.cidade || '')}</td><td>${esc(a.estado || '')}</td><td>${m ? secDate(m.inicio) : ''}</td><td>${m ? secDate(m.expiracao) : ''}</td></tr>`).join('')
+    + (rows.length > 500 ? `<tr><td colspan="12" class="sc-empty">Mostrando 500 de ${rows.length}. A planilha traz todos.</td></tr>` : '')
+    : '<tr><td colspan="12" class="sc-empty">Nenhum aluno com esses filtros.</td></tr>';
   $('#sc-rbody').querySelectorAll('[data-a]').forEach((tr) => tr.addEventListener('click', () => { location.hash = `#secretaria/aluno/${tr.dataset.a}`; }));
 
   view.querySelectorAll('[data-r]').forEach((el) => el.addEventListener(el.tagName === 'INPUT' && el.type !== 'date' ? 'change' : 'change', () => {
@@ -1019,9 +1020,11 @@ function secRelatorios(view) {
   secRelModoBind(view);
   $('#sc-rclear').addEventListener('click', () => { Object.keys(secRel).forEach((k) => { secRel[k] = ''; }); secRel.campo = 'inclusao'; secRel.ordem = 'alfa'; secRelatorios(view); });
   $('#sc-rprint').addEventListener('click', () => { document.body.classList.add('sc-printing'); window.print(); setTimeout(() => document.body.classList.remove('sc-printing'), 500); });
-  $('#sc-rcsv').addEventListener('click', () => secCsv('relatorio-alunos', ['Código', 'Nome', 'CPF', 'Nascimento', 'Sexo', 'Celular', 'Telefone', 'E-mail', 'Endereço', 'Nº', 'Bairro', 'Cidade', 'UF', 'CEP', 'Instrução', 'Formação', 'Como conheceu', 'Indicado por', 'Curso', 'Faculdade', 'Tipo', 'Situação', 'Turma', 'Período', 'Nº matrícula', 'Início', 'Expiração', 'Documentos pendentes', 'Cadastrado em'],
-    rows.map(({ a, m, c }) => [a.codigo, a.nome, secCpfFmt(a.cpf), secDate(a.nascimento), a.sexo, a.celular, a.telefone, a.email, a.endereco, a.numero, a.bairro, a.cidade, a.estado, a.cep, a.instrucao, a.formacao, a.conhecimento, a.indicacao,
-      c?.nome, secLNome(c?.faculdade_id), secLNome(c?.tipo_id), m ? SEC_STATUS[m.status]?.[0] : '', m?.turma, m ? (secPeriodo(m)?.nome || m.periodo) : '', m?.numero, m ? secDate(m.inicio) : '', m ? secDate(m.expiracao) : '', m ? secLista('documento').filter((d) => !(m.documentos || {})[d.id]).map((d) => d.nome).join(', ') : '', secDate(a.created_at.slice(0, 10))])));
+  $('#sc-rcsv').addEventListener('click', () => secCsv('relatorio-alunos', ['Nome', 'CPF', 'Curso', 'Faculdade', 'Tipo de curso', 'Período', 'Turma', 'Situação', 'Nº da matrícula', 'Início', 'Expiração', 'Documentos pendentes',
+    'Celular', 'Telefone', 'E-mail', 'Nascimento', 'Sexo', 'Endereço', 'Nº', 'Bairro', 'Cidade', 'UF', 'CEP', 'Grau de instrução', 'Formação', 'Como conheceu', 'Indicado por', 'Código', 'Cadastrado em'],
+    rows.map(({ a, m, c }) => [a.nome, secCpfFmt(a.cpf), c?.nome, secLNome(c?.faculdade_id), secLNome(c?.tipo_id), m ? (secPeriodo(m)?.nome || m.periodo) : '', m?.turma, m ? SEC_STATUS[m.status]?.[0] : '', m?.numero,
+      m ? secDate(m.inicio) : '', m ? secDate(m.expiracao) : '', m ? secLista('documento').filter((d) => !(m.documentos || {})[d.id]).map((d) => d.nome).join(', ') : '',
+      a.celular, a.telefone, a.email, secDate(a.nascimento), a.sexo, a.endereco, a.numero, a.bairro, a.cidade, a.estado, a.cep, a.instrucao, a.formacao, a.conhecimento, a.indicacao, a.codigo, secDate(a.created_at.slice(0, 10))])));
 }
 function secRelModoBind(view) {
   view.querySelectorAll('[data-rmodo]').forEach((b) => b.addEventListener('click', () => { secRelModo = b.dataset.rmodo; secRelatorios(view); }));
@@ -1038,47 +1041,74 @@ function secRelPronto(view, modos) {
   const pct = (n, t) => (t ? Math.round((n / t) * 100) : 0);
   let head = [], rows = [], csvHead = [], csvRows = [], resumo = '', onRow = null, sub = '';
 
+  // cada relatório é uma lista de colunas [título, valor, html opcional]: a tela, a impressão e a planilha
+  // saem da mesma lista, com um dado por coluna e sempre começando por Nome · CPF · Curso · Faculdade
+  const base = (get) => [
+    ['Nome', (x) => get(x).a?.nome || '', (x) => `<b>${esc(get(x).a?.nome || '')}</b>`],
+    ['CPF', (x) => (get(x).a?.cpf ? secCpfFmt(get(x).a.cpf) : '')],
+    ['Curso', (x) => get(x).c?.nome || ''],
+    ['Faculdade', (x) => secLNome(get(x).c?.faculdade_id)],
+  ];
+  let cols = [], itens = [], idDe = () => null;
   if (modo === 'remat') {
     // matrículas ativas de graduação cuja janela (25 → 10) abre no mês escolhido; opcionalmente as atrasadas
-    const itens = SEC.mats.map((m) => [m, secJanela(m)]).filter(([, j]) => j && (j.abre.slice(0, 7) === mes || (secRelState.atrasadas && j.fase === 'atrasada' && j.abre.slice(0, 7) < mes)))
+    itens = SEC.mats.map((m) => [m, secJanela(m)]).filter(([, j]) => j && (j.abre.slice(0, 7) === mes || (secRelState.atrasadas && j.fase === 'atrasada' && j.abre.slice(0, 7) < mes)))
       .sort(([a, ja], [b, jb]) => ja.abre.localeCompare(jb.abre) || secFold(secAluno(a.aluno_id)?.nome).localeCompare(secFold(secAluno(b.aluno_id)?.nome)));
     const fase = { antes: 'Ainda não abriu', aberta: 'Aberta', fechando: 'Fechando', atrasada: 'Atrasada' };
     const tone = { antes: '#6e6e73', aberta: '#1f9d55', fechando: '#c76a00', atrasada: '#d70015' };
-    head = ['Aluno', 'Celular', 'Curso', 'Período', 'Expira', 'Janela', 'Situação'];
-    rows = itens.map(([m, j]) => { const a = secAluno(m.aluno_id), c = secCurso(m.curso_id), pp = secPeriodo(m), prox = secProxPeriodo(m, secInicioPeriodo(j.fecha));
-      return { id: a?.id, cells: [`<b>${esc(a?.nome || '')}</b>`, esc(a?.celular || ''), `${esc(c?.nome || '')}<small class="sc-sub">${esc(secLNome(c?.faculdade_id))}</small>`,
-        pp ? `${pp.n}º${prox && prox !== pp.n ? ` → ${prox}º` : ''}${pp.total ? ` <small class="sc-sub">de ${pp.total}</small>` : ''}` : '', secDate(m.expiracao), `${secDate(j.abre).slice(0, 5)} a ${secDate(j.fecha).slice(0, 5)}`,
-        `<span class="sc-pill" style="--c:${tone[j.fase]}"><i></i>${fase[j.fase]}</span>`] }; });
-    csvHead = ['Aluno', 'CPF', 'Celular', 'Curso', 'Faculdade', 'Período atual', 'Próximo período', 'Expiração', 'Janela abre', 'Janela fecha', 'Situação'];
-    csvRows = itens.map(([m, j]) => { const a = secAluno(m.aluno_id), c = secCurso(m.curso_id), pp = secPeriodo(m);
-      return [a?.nome, secCpfFmt(a?.cpf || ''), a?.celular, c?.nome, secLNome(c?.faculdade_id), pp?.nome, secProxPeriodo(m, secInicioPeriodo(j.fecha)) ? secPerNome(secProxPeriodo(m, secInicioPeriodo(j.fecha))) : '', secDate(m.expiracao), secDate(j.abre), secDate(j.fecha), fase[j.fase]]; });
+    const get = ([m]) => ({ m, a: secAluno(m.aluno_id), c: secCurso(m.curso_id) });
+    const prox = ([m, j]) => secProxPeriodo(m, secInicioPeriodo(j.fecha));
+    cols = [...base(get),
+      ['Período atual', ([m]) => secPeriodo(m)?.nome || m.periodo || ''],
+      ['Próximo período', (x) => (prox(x) && prox(x) !== secPeriodo(x[0])?.n ? secPerNome(prox(x)) : '')],
+      ['Celular', (x) => get(x).a?.celular || ''],
+      ['Expiração', ([m]) => secDate(m.expiracao)],
+      ['Janela abre', ([, j]) => secDate(j.abre)],
+      ['Janela fecha', ([, j]) => secDate(j.fecha)],
+      ['Situação', ([, j]) => fase[j.fase], ([, j]) => `<span class="sc-pill" style="--c:${tone[j.fase]}"><i></i>${fase[j.fase]}</span>`]];
+    idDe = (x) => x[0].aluno_id;
     const atr = itens.filter(([, j]) => j.fase === 'atrasada').length;
     resumo = `${fmt(itens.length)} ${itens.length === 1 ? 'rematrícula' : 'rematrículas'}${atr ? ` · ${atr} atrasada${atr > 1 ? 's' : ''}` : ''}`;
     sub = `Janela da faculdade do dia 25 ao dia 10. Só cursos por período (graduação).`;
   } else if (modo === 'venc') {
-    const itens = SEC.mats.filter((m) => m.status === 'ativo' && m.expiracao?.slice(0, 7) === mes).sort((a, b) => a.expiracao.localeCompare(b.expiracao));
-    head = ['Expira', 'Aluno', 'Celular', 'Curso', 'Período', 'Turma'];
-    rows = itens.map((m) => { const a = secAluno(m.aluno_id), c = secCurso(m.curso_id); return { id: a?.id, cells: [secDate(m.expiracao), `<b>${esc(a?.nome || '')}</b>`, esc(a?.celular || ''), `${esc(c?.nome || '')}<small class="sc-sub">${esc(secLNome(c?.faculdade_id))}</small>`, esc(secPerTxt(secPeriodo(m))), esc(m.turma || '')] }; });
-    csvHead = ['Expiração', 'Aluno', 'CPF', 'Celular', 'Curso', 'Faculdade', 'Período', 'Turma'];
-    csvRows = itens.map((m) => { const a = secAluno(m.aluno_id), c = secCurso(m.curso_id); return [secDate(m.expiracao), a?.nome, secCpfFmt(a?.cpf || ''), a?.celular, c?.nome, secLNome(c?.faculdade_id), secPeriodo(m)?.nome || m.periodo, m.turma]; });
+    itens = SEC.mats.filter((m) => m.status === 'ativo' && m.expiracao?.slice(0, 7) === mes).sort((a, b) => a.expiracao.localeCompare(b.expiracao));
+    const get = (m) => ({ a: secAluno(m.aluno_id), c: secCurso(m.curso_id) });
+    cols = [...base(get),
+      ['Período', (m) => secPeriodo(m)?.nome || m.periodo || ''],
+      ['Turma', (m) => m.turma || ''],
+      ['Celular', (m) => get(m).a?.celular || ''],
+      ['Expiração', (m) => secDate(m.expiracao)]];
+    idDe = (m) => m.aluno_id;
     resumo = `${fmt(itens.length)} ${itens.length === 1 ? 'matrícula vence' : 'matrículas vencem'} em ${secMesNome(mes).split(' de')[0]}`;
   } else if (modo === 'niver') {
     const mm = mes.slice(5), ano = +mes.slice(0, 4);
-    const itens = SEC.alunos.filter((a) => a.nascimento?.slice(5, 7) === mm).sort((a, b) => a.nascimento.slice(8).localeCompare(b.nascimento.slice(8)) || secFold(a.nome).localeCompare(secFold(b.nome)));
-    head = ['Dia', 'Aluno', 'Faz', 'Celular', 'Curso'];
-    rows = itens.map((a) => { const m = secMatsDe(a.id)[0], c = m && secCurso(m.curso_id); return { id: a.id, cells: [a.nascimento.slice(8), `<b>${esc(a.nome)}</b>`, `${ano - +a.nascimento.slice(0, 4)} anos`, esc(a.celular || ''), esc(c?.nome || '')] }; });
-    csvHead = ['Dia', 'Aluno', 'Nascimento', 'Idade no aniversário', 'Celular', 'E-mail', 'Curso'];
-    csvRows = itens.map((a) => { const m = secMatsDe(a.id)[0]; return [a.nascimento.slice(8), a.nome, secDate(a.nascimento), ano - +a.nascimento.slice(0, 4), a.celular, a.email, m && secCurso(m.curso_id)?.nome]; });
+    itens = SEC.alunos.filter((a) => a.nascimento?.slice(5, 7) === mm).sort((a, b) => a.nascimento.slice(8).localeCompare(b.nascimento.slice(8)) || secFold(a.nome).localeCompare(secFold(b.nome)));
+    const get = (a) => { const m = secMatsDe(a.id)[0]; return { a, c: m && secCurso(m.curso_id) }; };
+    cols = [...base(get),
+      ['Celular', (a) => a.celular || ''],
+      ['E-mail', (a) => a.email || ''],
+      ['Nascimento', (a) => secDate(a.nascimento)],
+      ['Dia', (a) => +a.nascimento.slice(8)],
+      ['Idade no aniversário', (a) => ano - +a.nascimento.slice(0, 4), (a) => `${ano - +a.nascimento.slice(0, 4)} anos`]];
+    idDe = (a) => a.id;
     resumo = `${fmt(itens.length)} ${itens.length === 1 ? 'aniversariante' : 'aniversariantes'} em ${secMesNome(mes).split(' de')[0]}`;
   } else if (modo === 'docs') {
     const docs = secLista('documento');
-    const itens = SEC.mats.filter((m) => m.status === 'ativo').map((m) => [m, docs.filter((d) => !(m.documentos || {})[d.id])]).filter(([, f]) => f.length)
+    itens = SEC.mats.filter((m) => m.status === 'ativo').map((m) => [m, docs.filter((d) => !(m.documentos || {})[d.id])]).filter(([, f]) => f.length)
       .sort(([a, fa], [b, fb]) => fb.length - fa.length || secFold(secAluno(a.aluno_id)?.nome).localeCompare(secFold(secAluno(b.aluno_id)?.nome)));
-    head = ['Aluno', 'Celular', 'Curso', 'Faltam', 'Documentos pendentes'];
-    rows = itens.map(([m, f]) => { const a = secAluno(m.aluno_id), c = secCurso(m.curso_id); return { id: a?.id, cells: [`<b>${esc(a?.nome || '')}</b>`, esc(a?.celular || ''), esc(c?.nome || ''), `${f.length} de ${docs.length}`, `<small>${f.map((d) => esc(d.nome)).join(', ')}</small>`] }; });
-    csvHead = ['Aluno', 'CPF', 'Celular', 'Curso', 'Faculdade', 'Qtd. pendente', 'Documentos pendentes'];
-    csvRows = itens.map(([m, f]) => { const a = secAluno(m.aluno_id), c = secCurso(m.curso_id); return [a?.nome, secCpfFmt(a?.cpf || ''), a?.celular, c?.nome, secLNome(c?.faculdade_id), f.length, f.map((d) => d.nome).join(', ')]; });
+    const get = ([m]) => ({ a: secAluno(m.aluno_id), c: secCurso(m.curso_id) });
+    cols = [...base(get),
+      ['Celular', (x) => get(x).a?.celular || ''],
+      ['Qtd. pendente', ([, f]) => f.length, ([, f]) => `${f.length} de ${docs.length}`],
+      ['Documentos pendentes', ([, f]) => f.map((d) => d.nome).join(', '), ([, f]) => `<small>${f.map((d) => esc(d.nome)).join(', ')}</small>`]];
+    idDe = (x) => x[0].aluno_id;
     resumo = docs.length ? `${fmt(itens.length)} ${itens.length === 1 ? 'matrícula ativa com documento pendente' : 'matrículas ativas com documento pendente'}` : 'Nenhum documento exigido cadastrado (aba Cadastros).';
+  }
+  if (cols.length) {
+    head = cols.map(([h]) => h);
+    rows = itens.map((x) => ({ id: idDe(x), cells: cols.map(([, v, html]) => (html ? html(x) : esc(String(v(x) ?? '')))) }));
+    csvHead = head;
+    csvRows = itens.map((x) => cols.map(([, v]) => v(x)));
   } else {
     // agrupados: faculdade, curso, turma e período contam matrículas; estado e cidade contam alunos
     const porMat = ['fac', 'curso', 'turma', 'periodo'].includes(modo), soAtivas = !!secRelState.ativas;
@@ -1110,16 +1140,18 @@ function secRelPronto(view, modos) {
     const st = (e, k) => e.st[k] || 0;
     const max = Math.max(1, ...grupos.map(([, e]) => e.alunos.size));
     const nomeG = { fac: 'Faculdade', curso: 'Curso', estado: 'Estado', cidade: 'Cidade', turma: 'Turma', periodo: 'Período' }[modo];
-    head = [nomeG, 'Alunos', 'Ativas', 'Concluídas', 'Canceladas / trancadas', '% dos alunos'];
-    rows = grupos.map(([, e]) => ({ filtro: e.filtro, cells: [`<b>${esc(e.label)}</b>${e.sub ? `<small class="sc-sub">${esc(e.sub)}</small>` : ''}`, `<b>${fmt(e.alunos.size)}</b>`, fmt(st(e, 'ativo')), fmt(st(e, 'concluido')), fmt(st(e, 'cancelado') + st(e, 'trancado')),
+    const comFac = modo === 'curso';
+    head = [nomeG, ...(comFac ? ['Faculdade'] : []), 'Alunos', 'Ativas', 'Concluídas', 'Canceladas / trancadas', '% dos alunos'];
+    rows = grupos.map(([, e]) => ({ filtro: e.filtro, cells: [`<b>${esc(e.label)}</b>`, ...(comFac ? [esc(e.sub || '')] : []), `<b>${fmt(e.alunos.size)}</b>`, fmt(st(e, 'ativo')), fmt(st(e, 'concluido')), fmt(st(e, 'cancelado') + st(e, 'trancado')),
       `<span class="sc-relbar"><i style="--p:${(e.alunos.size / max).toFixed(3)}"></i><em>${pct(e.alunos.size, totAlunos)}%</em></span>`] }));
     csvHead = [nomeG, ...(modo === 'curso' ? ['Faculdade'] : []), 'Alunos', 'Matrículas ativas', 'Concluídas', 'Canceladas', 'Trancadas', 'Pendentes', '% dos alunos'];
-    csvRows = grupos.map(([, e]) => [e.label, ...(modo === 'curso' ? [e.sub] : []), e.alunos.size, st(e, 'ativo'), st(e, 'concluido'), st(e, 'cancelado'), st(e, 'trancado'), st(e, 'pendente'), pct(e.alunos.size, totAlunos) + '%']);
+    csvRows = grupos.map(([, e]) => [e.label, ...(modo === 'curso' ? [e.sub] : []), e.alunos.size, st(e, 'ativo'), st(e, 'concluido'), st(e, 'cancelado'), st(e, 'trancado'), st(e, 'pendente'), pct(e.alunos.size, totAlunos)]);
     resumo = `${fmt(grupos.length)} ${grupos.length === 1 ? 'grupo' : 'grupos'} · ${fmt(totAlunos)} alunos${soAtivas ? ' com matrícula ativa' : ''}`;
     sub = porMat ? 'Conta as matrículas (um aluno com dois cursos aparece nos dois).' : 'Conta cada aluno uma vez, pelo endereço da ficha.';
     onRow = (filtro) => { Object.keys(secRel).forEach((k) => { secRel[k] = ''; }); secRel.campo = 'inclusao'; secRel.ordem = 'alfa'; Object.assign(secRel, filtro); if (soAtivas) secRel.status = 'ativo'; secRelModo = 'lista'; secRelatorios(view); };
   }
 
+  const nTxt = agrupado && modo === 'curso' ? 1 : 0; // no "por curso", nome e faculdade ficam à esquerda
   const body = `${modos}
     <section class="sc-card sc-filters sc-rel-bar">
       ${porMes ? secField('Mês', `<input type="month" id="sc-rmes" value="${mes}">`) : ''}
@@ -1130,8 +1162,8 @@ function secRelPronto(view, modos) {
     </section>
     <p class="sc-result">${resumo}${sub ? `<span class="sc-faint"> · ${sub}</span>` : ''}${onRow ? '<span class="sc-faint"> · Toque numa linha para ver os alunos.</span>' : ''}</p>
     <div class="sc-table-wrap sc-print"><h2 class="sc-print-title">${titulo}${porMes ? ' · ' + secMesNome(mes) : ''} · HC Instituto Educacional · ${secDate(secToday())}</h2>
-      <table class="sc-table${agrupado ? ' sc-table-g' : ''}"><thead><tr>${head.map((h, i) => `<th${agrupado && i ? ' class="n"' : ''}>${h}</th>`).join('')}</tr></thead>
-      <tbody id="sc-rbody">${rows.length ? rows.map((r, i) => `<tr data-i="${i}"${r.id || r.filtro ? ' class="go"' : ''}>${r.cells.map((c, j) => `<td${agrupado && j ? ' class="n"' : ''}>${c}</td>`).join('')}</tr>`).join('')
+      <table class="sc-table${agrupado ? ' sc-table-g' : ''}"><thead><tr>${head.map((h, i) => `<th${agrupado && i > nTxt ? ' class="n"' : ''}>${h}</th>`).join('')}</tr></thead>
+      <tbody id="sc-rbody">${rows.length ? rows.map((r, i) => `<tr data-i="${i}"${r.id || r.filtro ? ' class="go"' : ''}>${r.cells.map((c, j) => `<td${agrupado && j > nTxt ? ' class="n"' : ''}>${c}</td>`).join('')}</tr>`).join('')
         : `<tr><td colspan="${head.length}" class="sc-empty">Nada para mostrar${porMes ? ' nesse mês' : ''}.</td></tr>`}</tbody></table></div>`;
   secShell(view, 'relatorios', 'Relatórios', 'Escolha um relatório; dá para imprimir ou baixar a planilha.', body);
   secRelModoBind(view);
@@ -1189,13 +1221,57 @@ function secRelRows() {
   return out.sort((x, y) => (key(x) < key(y) ? -1 : key(x) > key(y) ? 1 : 0));
 }
 
-/* planilha (CSV com ; para abrir direto no Excel em português) */
+/* planilha do Excel (.xlsx) feita aqui mesmo, sem biblioteca: cada dado numa coluna,
+   cabeçalho em negrito e fixo, filtro nas colunas e largura ajustada ao conteúdo.
+   Abre igual no Excel, no Google Planilhas, no LibreOffice e no celular. */
+const SEC_CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function secZip(files) { // zip sem compressão (método "store")
+  const enc = new TextEncoder(), parts = [], dir = []; let off = 0;
+  const u16 = (v) => [v & 255, (v >>> 8) & 255], u32 = (v) => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255];
+  files.forEach(([name, text]) => {
+    const nm = enc.encode(name), data = enc.encode(text);
+    let crc = 0xffffffff; for (let i = 0; i < data.length; i++) crc = SEC_CRC[(crc ^ data[i]) & 255] ^ (crc >>> 8); crc = (crc ^ 0xffffffff) >>> 0;
+    const head = [...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(nm.length), ...u16(0)];
+    parts.push(new Uint8Array([0x50, 0x4b, 3, 4, ...head]), nm, data);
+    dir.push(new Uint8Array([0x50, 0x4b, 1, 2, ...u16(20), ...head, ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(off)]), nm);
+    off += 30 + nm.length + data.length;
+  });
+  const size = dir.reduce((s, d) => s + d.length, 0);
+  return new Blob([...parts, ...dir, new Uint8Array([0x50, 0x4b, 5, 6, 0, 0, 0, 0, ...u16(files.length), ...u16(files.length), ...u32(size), ...u32(off), 0, 0])],
+    { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+// (o nome ficou secCsv para não mexer em quem já chama; agora sai .xlsx)
 function secCsv(name, head, rows) {
-  const cell = (v) => { const s = v == null ? '' : String(v); return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
-  const csv = '﻿' + [head, ...rows].map((r) => r.map(cell).join(';')).join('\r\n');
+  const x = (v) => String(v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
+  const col = (i) => { let s = ''; for (i++; i; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + ((i - 1) % 26)) + s; return s; };
+  const cell = (v, r, c, st) => {
+    if (v == null || v === '') return '';
+    const ref = col(c) + r;
+    if (typeof v === 'number' && Number.isFinite(v)) return `<c r="${ref}"${st ? ` s="${st}"` : ''}><v>${v}</v></c>`;
+    return `<c r="${ref}" t="inlineStr"${st ? ` s="${st}"` : ''}><is><t xml:space="preserve">${x(v)}</t></is></c>`;
+  };
+  const all = [head, ...rows];
+  const widths = head.map((_, c) => Math.min(60, Math.max(8, ...all.map((r) => String(r[c] ?? '').length + 2))));
+  const last = col(head.length - 1) + (rows.length + 1);
+  const sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+    + '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
+    + `<cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>`
+    + `<sheetData>${all.map((r, i) => `<row r="${i + 1}">${r.map((v, c) => cell(v, i + 1, c, i ? 0 : 1)).join('')}</row>`).join('')}</sheetData>`
+    + (rows.length ? `<autoFilter ref="A1:${last}"/>` : '')
+    + '</worksheet>';
+  const NS = 'http://schemas.openxmlformats.org';
+  const files = [
+    ['[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="${NS}/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],
+    ['_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${NS}/package/2006/relationships"><Relationship Id="rId1" Type="${NS}/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="${NS}/spreadsheetml/2006/main" xmlns:r="${NS}/officeDocument/2006/relationships"><sheets><sheet name="Relatório" sheetId="1" r:id="rId1"/></sheets>${rows.length ? `<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'Relatório'!$A$1:$${col(head.length - 1)}$${rows.length + 1}</definedName></definedNames>` : ''}</workbook>`],
+    ['xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${NS}/package/2006/relationships"><Relationship Id="rId1" Type="${NS}/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${NS}/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="${NS}/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF067A57"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs></styleSheet>`],
+    ['xl/worksheets/sheet1.xml', sheet],
+  ];
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-  a.download = `${name}-${secToday()}.csv`; a.click();
+  a.href = URL.createObjectURL(secZip(files));
+  a.download = `${name}-${secToday()}.xlsx`; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   toast('Planilha baixada.');
 }
