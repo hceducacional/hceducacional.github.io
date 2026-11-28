@@ -240,10 +240,10 @@ function cbMesSheet(p, ym) {
     const semAj = cbDia(p, ym, d, true); // como o dia sairia sem ajuste
     const padraoTxt = semAj.tipo === 'padrao' ? '' : semAj.tipo === 'feriado' ? `feriado${semAj.rotulo ? ' – ' + semAj.rotulo : ''}` : semAj.tipo === 'antes' ? 'antes da admissão' : semAj.tipo === 'sabado' ? 'sábado livre' : CB_ROTULO[semAj.tipo].toLowerCase();
     const h = tipo === 'horario' ? ex : tipo === 'padrao' ? (semAj.h || {}) : {};
-    return `<tr data-d="${d}" data-def="${esc(JSON.stringify(semAj.h || {}))}" class="${w === 0 || w === 6 ? 'fim' : ''}${tipo !== 'padrao' ? ' aj' : ''}">
+    return `<tr data-d="${d}" data-def="${esc(JSON.stringify(semAj.h || {}))}" class="${w === 0 || w === 6 ? 'fim' : ''}${tipo !== 'padrao' ? ' aj' : ''}${tipo === 'horario' ? ' hr' : ''}">
       <td class="cb-mes-d"><b>${String(d).padStart(2, '0')}</b><small>${CB_SEM[w]}</small></td>
-      <td><select name="t${d}" aria-label="Situação do dia ${d}">${Object.entries(CB_TIPOS).map(([k, v]) => `<option value="${k}"${k === tipo ? ' selected' : ''}>${k === 'padrao' ? (padraoTxt ? `Costume: ${padraoTxt}` : 'Costume') : v}</option>`).join('')}</select></td>
-      ${['m', 't', 'n'].map((k) => [0, 1].map((i) => `<td><input type="time" name="h${d}${k}${i}" value="${esc(h?.[k]?.[i] || '')}"${tipo === 'horario' ? '' : ' disabled'} aria-label="${k === 'm' ? 'Manhã' : k === 't' ? 'Tarde' : 'Noite'} ${i ? 'saída' : 'entrada'} dia ${d}"></td>`).join('')).join('')}
+      <td class="cb-mes-s"><select name="t${d}" aria-label="Situação do dia ${d}">${Object.entries(CB_TIPOS).map(([k, v]) => `<option value="${k}"${k === tipo ? ' selected' : ''}>${k === 'padrao' ? (padraoTxt ? `Costume: ${padraoTxt}` : 'Costume') : v}</option>`).join('')}</select><small class="cb-mes-res">${tipo === 'padrao' && semAj.h ? esc(cbHorTxt(semAj.h)) : ''}</small></td>
+      ${['m', 't', 'n'].map((k) => [0, 1].map((i) => `<td class="cb-mes-h" data-l="${k === 'm' ? 'Manhã' : k === 't' ? 'Tarde' : 'Noite'} · ${i ? 'saída' : 'entrada'}"><input type="time" name="h${d}${k}${i}" value="${esc(h?.[k]?.[i] || '')}"${tipo === 'horario' ? '' : ' disabled'} aria-label="${k === 'm' ? 'Manhã' : k === 't' ? 'Tarde' : 'Noite'} ${i ? 'saída' : 'entrada'} dia ${d}"></td>`).join('')).join('')}
     </tr>`;
   };
   const { form } = secSheet(`${p.nome.split(' ')[0]} · ${MESES[mo - 1]} de ${y}`, `
@@ -274,12 +274,13 @@ function cbMesSheet(p, ym) {
   form.addEventListener('change', (e) => {
     const s = e.target.closest('select'); if (!s) return;
     const tr = s.closest('tr'), on = s.value === 'horario';
-    tr.classList.toggle('aj', s.value !== 'padrao');
+    tr.classList.toggle('aj', s.value !== 'padrao'); tr.classList.toggle('hr', on);
     tr.querySelectorAll('input[type=time]').forEach((i) => { i.disabled = !on; });
     // costume: volta o horário de costume; falta, folga etc.: horários em branco; diferente: começa pelo de costume
     const def = JSON.parse(tr.dataset.def || '{}'), h = s.value === 'padrao' ? def : on ? (Object.keys(def).length ? def : p.horario) : {};
     if (!on || ![...tr.querySelectorAll('input[type=time]')].some((i) => i.value)) ['m', 't', 'n'].forEach((k) => [0, 1].forEach((i) => { form[`h${tr.dataset.d}${k}${i}`].value = h?.[k]?.[i] || ''; }));
-    if (on) tr.querySelector('input[type=time]')?.focus();
+    const res = tr.querySelector('.cb-mes-res'); if (res) res.textContent = s.value === 'padrao' && Object.keys(def).length ? cbHorTxt(def) : '';
+    if (on && !matchMedia('(max-width: 860px)').matches) tr.querySelector('input[type=time]')?.focus();
   });
 }
 
