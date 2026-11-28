@@ -378,23 +378,31 @@ function semiKiosk() {
   if (document.querySelector('.sk')) return;
   const wrap = document.createElement('div');
   wrap.className = 'sk';
-  const keys = [['1', ''], ['2', 'ABC'], ['3', 'DEF'], ['4', 'GHI'], ['5', 'JKL'], ['6', 'MNO'], ['7', 'PQRS'], ['8', 'TUV'], ['9', 'WXYZ']];
   wrap.innerHTML = `
-    <span class="sk-glow" aria-hidden="true"></span>
     <button type="button" class="sk-exit" aria-label="Sair do modo tablet (segure)"><i class="sk-exit-ring"></i>Sair</button>
-    <div class="sk-in">
-      <img class="sk-logo" src="assets/icons/logo-hc.webp" alt="" onerror="this.remove()">
-      <p class="sk-kicker">Semipresencial · ${semiDataLonga(secToday())}</p>
+    <aside class="sk-side">
+      <div class="sk-brand"><span class="sk-logo"><img src="assets/icons/logo-hc.webp" alt="" onerror="this.remove()"></span>
+        <span><b>HC Instituto</b><small>Educacional</small></span></div>
+      <div class="sk-clock"><b id="sk-hora"></b><span>${semiDataLonga(secToday())}</span></div>
+      <ol class="sk-steps">
+        <li><span>1</span><p>Digite o seu CPF</p></li>
+        <li><span>2</span><p>Toque em <strong>Confirmar presença</strong></p></li>
+        <li><span>3</span><p>Pronto, sua presença está registrada</p></li>
+      </ol>
+      <p class="sk-help">Dúvidas? Procure a secretaria do polo.</p>
+    </aside>
+    <main class="sk-in">
+      <p class="sk-kicker">Semipresencial · Check-in</p>
       <h1>Registre sua presença</h1>
-      <div class="sk-cpf" aria-live="polite"><span id="sk-cpf">000.000.000-00</span><small id="sk-hint">Digite o seu CPF</small></div>
+      <div class="sk-cpf" aria-live="polite"><small>CPF</small><span id="sk-cpf">000.000.000-00</span><em id="sk-hint">Digite os 11 números</em></div>
       <div class="sk-pad">
-        ${keys.map(([n, l]) => `<button type="button" data-k="${n}"><b>${n}</b><small>${l}</small></button>`).join('')}
-        <button type="button" data-k="c" class="sk-sm">Limpar</button>
-        <button type="button" data-k="0"><b>0</b><small>&nbsp;</small></button>
-        <button type="button" data-k="b" class="sk-sm" aria-label="Apagar"><i data-icon="left"></i></button>
+        ${['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((n) => `<button type="button" data-k="${n}">${n}</button>`).join('')}
+        <button type="button" data-k="c" class="sk-fn sk-clear">Limpar</button>
+        <button type="button" data-k="0">0</button>
+        <button type="button" data-k="b" class="sk-fn" aria-label="Apagar"><i data-icon="left"></i></button>
       </div>
-      <button type="button" class="sk-go" id="sk-go" disabled><i data-icon="check"></i>Registrar presença</button>
-    </div>
+      <button type="button" class="sk-go" id="sk-go" disabled><i data-icon="check"></i>Confirmar presença</button>
+    </main>
     <div class="sk-res" id="sk-res" hidden></div>`;
   document.body.appendChild(wrap);
   document.body.classList.add('modal-open', 'sk-on');
@@ -405,7 +413,8 @@ function semiKiosk() {
   const fmt = (d) => { const molde = '000.000.000-00'; let k = 0, out = ''; for (const ch of molde) { if (ch === '0' && k < d.length) out += `<b>${d[k++]}</b>`; else out += ch; } return out; };
   const paint = () => {
     $('#sk-cpf').innerHTML = fmt(cpf);
-    $('#sk-hint').textContent = cpf.length === 11 ? 'Toque em Registrar presença' : 'Digite o seu CPF';
+    $('#sk-hint').textContent = cpf.length === 11 ? 'Agora toque em Confirmar presença' : cpf.length ? `Faltam ${11 - cpf.length} ${11 - cpf.length === 1 ? 'número' : 'números'}` : 'Digite os 11 números';
+    wrap.querySelector('.sk-cpf').classList.toggle('full', cpf.length === 11);
     $('#sk-go').disabled = cpf.length !== 11;
   };
   const res = $('#sk-res');
@@ -454,11 +463,14 @@ function semiKiosk() {
   exit.addEventListener('pointerdown', start); ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => exit.addEventListener(ev, stop));
   exit.addEventListener('contextmenu', (e) => e.preventDefault());
   function close() {
-    clearTimeout(timer); document.removeEventListener('keydown', onKey);
+    clearTimeout(timer); document.removeEventListener('keydown', onKey); wrap.dispatchEvent(new Event('remove-clock'));
     document.body.classList.remove('modal-open', 'sk-on');
     try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) { /* ok */ }
     wrap.remove(); route();
   }
+  const hora = () => { const el = wrap.querySelector('#sk-hora'); if (el) el.textContent = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); };
+  hora(); const relogio = setInterval(hora, 15000);
+  wrap.addEventListener('remove-clock', () => clearInterval(relogio));
   paint();
 }
 
