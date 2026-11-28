@@ -1938,7 +1938,7 @@ body.modal-open { overflow: hidden; }
 
 /* Painel mestre: usuários */
 .us-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 18px; }
-.us-filters { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
+.us-filters { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
 .us-w {
   --wc: var(--ink); --ws: var(--line-soft);
   position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; padding: 14px 14px 13px; border-radius: 20px; border: 0;
@@ -2005,6 +2005,10 @@ body.modal-open { overflow: hidden; }
 .us-pill.ped svg { width: 13px; height: 13px; }
 .us-ped-btn.on { background: #047857; color: #fff; border-color: #047857; }
 .us-ped-btn.on:hover { background: #065f46; }
+.us-pill.colab { display: inline-flex; align-items: center; gap: 5px; background: #f1eafd; color: #7b3fd0; }
+.us-pill.colab svg { width: 13px; height: 13px; }
+.us-colab-btn.on { background: #7b3fd0; color: #fff; border-color: #7b3fd0; }
+.us-colab-btn.on:hover { background: #6430b3; }
 .us-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .us-actions .btn-dark.sm, .us-actions .btn-soft.sm { display: inline-flex; flex-direction: row; overflow: visible; border-radius: 999px; box-shadow: none; height: 34px; padding: 0 14px; font-size: 13.5px; margin-right: 4px; }
 .us-actions .btn-soft.sm:not(.on) { background: #fff; }
@@ -2339,6 +2343,7 @@ body.modal-open { overflow: hidden; }
 
 /* itens do menu que só administradores veem (Configurações, Sistema Semipresencial) */
 body:not(.is-admin) .admin-only { display: none !important; }
+body:not(.is-admin):not(.is-colab) .colab-only { display: none !important; } /* aba Colaboradores: administradores e quem tem a tag */
 
 /* editor de banners: imagem do computador e (opcional) do celular */
 .bi-thumb, .bi-mthumb { position: relative; }

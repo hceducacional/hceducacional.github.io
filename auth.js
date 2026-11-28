@@ -221,6 +221,7 @@ function compressAvatar(file) {
 }
 const STATUS_TXT = { pending: 'Aguardando aprovação', approved: 'Aprovado', blocked: 'Bloqueado' };
 const isAdmin = () => auth.profile?.role === 'admin' && auth.profile?.status === 'approved';
+const isColab = () => isAdmin() || (!!auth.profile?.colaborador && auth.profile?.status === 'approved'); // aba Colaboradores
 const meName = () => auth.profile?.name || auth.user?.user_metadata?.name || (auth.user?.email || '').split('@')[0];
 const fold = (str = '') => [...String(str)].map((ch) => ch.normalize('NFD')[0].toLowerCase()).join('');
 const siteUrl = () => location.origin + location.pathname; // volta para o site depois do link do e-mail
@@ -273,13 +274,14 @@ async function setUser(user) {
   paintUser();
   if (isAdmin() && pending.size) [...pending].forEach((k) => queuePush(k)); // termina envios que ficaram pendentes
   const r = (location.hash || '').slice(1);
-  if ((changed || first) && (r === 'perfil' || r === 'usuarios' || r.startsWith('config') || r.startsWith('secretaria') || r.startsWith('semipresencial') || r.startsWith('agendar') || r.startsWith('indicar') || r.startsWith('informatica'))) route(); // a página depende de quem entrou
+  if ((changed || first) && (r === 'perfil' || r === 'usuarios' || r.startsWith('config') || r.startsWith('secretaria') || r.startsWith('semipresencial') || r.startsWith('colaboradores') || r.startsWith('agendar') || r.startsWith('indicar') || r.startsWith('informatica'))) route(); // a página depende de quem entrou
 }
 async function refreshMe() { await loadProfile(); paintUser(); }
 
 /* ---------- Barra de cima: nome, e-mail e foto ---------- */
 function paintUser() {
   document.body.classList.toggle('is-admin', isAdmin()); // mostra os itens só de administradores
+  document.body.classList.toggle('is-colab', isColab()); // aba Colaboradores para quem tem a tag
   window.pdKick?.(); // aviso ao vivo do setor pedagógico (pedagogico.js)
   const box = $('#tb-user'); if (!box) return;
   if (!sb) { box.innerHTML = ''; return; }
@@ -830,7 +832,7 @@ function switchTurmaView(view) {
   clearTimeout(switchTurmaView.t);
   switchTurmaView.t = setTimeout(go, 230);
 }
-const USER_FILTERS = [['all', 'Todos', 'users', 'cadastros no site'], ['pending', 'Aguardando', 'clock', 'esperando aprovação'], ['approved', 'Aprovados', 'check', 'com acesso liberado'], ['blocked', 'Bloqueados', 'lock', 'sem acesso'], ['admin', 'Administradores', 'shield', 'cuidam do site'], ['ped', 'Pedagógico', 'cap', 'setor pedagógico'], ['info', 'Informática', 'monitor', 'alunos do curso']];
+const USER_FILTERS = [['all', 'Todos', 'users', 'cadastros no site'], ['pending', 'Aguardando', 'clock', 'esperando aprovação'], ['approved', 'Aprovados', 'check', 'com acesso liberado'], ['blocked', 'Bloqueados', 'lock', 'sem acesso'], ['admin', 'Administradores', 'shield', 'cuidam do site'], ['ped', 'Pedagógico', 'cap', 'setor pedagógico'], ['colab', 'Colaboradores', 'users', 'acesso à frequência'], ['info', 'Informática', 'monitor', 'alunos do curso']];
 // só a conta mestre (a do dono do site) marca quem é aluno de Informática
 const OWNER_ID = '885e66d2-3920-4a3c-b7a9-3ffdeaccc7cf';
 const isOwner = () => auth.user?.id === OWNER_ID;
@@ -895,7 +897,7 @@ async function loadUsers() {
 }
 function drawUsers() {
   const list = $('#us-list'); if (!list) return;
-  const match = (u, f) => f === 'all' || (f === 'admin' ? u.role === 'admin' : f === 'info' ? !!u.informatica : f === 'ped' ? !!u.pedagogico : u.status === f);
+  const match = (u, f) => f === 'all' || (f === 'admin' ? u.role === 'admin' : f === 'info' ? !!u.informatica : f === 'ped' ? !!u.pedagogico : f === 'colab' ? !!u.colaborador : u.status === f);
   USER_FILTERS.forEach(([k]) => { const el = document.querySelector(`[data-uc="${k}"]`); if (!el) return; const n = usersCache.filter((u) => match(u, k)).length; el.textContent = n; el.closest('.us-w').classList.toggle('hot', k === 'pending' && n > 0); });
   drawTurmas();
   const q = fold(usersQuery.trim());
@@ -910,7 +912,7 @@ function drawUsers() {
   const me = auth.user.id;
   list.innerHTML = shown.map((u) => {
     const open = usersOpen.has(u.id);
-    const cats = [u.role === 'admin', u.pedagogico, u.informatica, concluiu(u), u.turma_id && turmaName(u.turma_id)].filter(Boolean).length;
+    const cats = [u.role === 'admin', u.pedagogico, u.colaborador, u.informatica, concluiu(u), u.turma_id && turmaName(u.turma_id)].filter(Boolean).length;
     return `
     <article class="us-row ${open ? 'open' : ''}" data-id="${esc(u.id)}">
       <div class="us-head" data-ux role="button" tabindex="0" aria-expanded="${open}" aria-controls="us-more-${esc(u.id)}">
@@ -929,6 +931,7 @@ function drawUsers() {
         <span class="us-pill s-${esc(u.status)}">${esc(STATUS_TXT[u.status])}</span>
         ${u.role === 'admin' ? '<span class="us-pill admin">Administrador</span>' : ''}
         ${u.pedagogico ? '<span class="us-pill ped"><i data-icon="cap"></i>Setor pedagógico</span>' : ''}
+        ${u.colaborador ? '<span class="us-pill colab"><i data-icon="users"></i>Colaborador</span>' : ''}
         ${u.informatica ? '<span class="us-pill info"><i data-icon="monitor"></i>Aluno de Informática</span>' : ''}
         ${concluiu(u) ? `<span class="us-pill done"><i data-icon="trophy"></i>Concluiu em ${new Date(u.informatica_concluido_em).toLocaleDateString('pt-BR')}</span>` : ''}
         ${u.turma_id && turmaName(u.turma_id) ? `<span class="us-pill tm tm-c${turmaColor(u.turma_id)}"><i data-icon="cap"></i>${esc(turmaName(u.turma_id))}</span>` : ''}
@@ -940,6 +943,7 @@ function drawUsers() {
         ${isOwner() ? `<button class="btn-soft sm us-info-btn ${u.informatica ? 'on' : ''}" type="button" data-ua="info" aria-pressed="${!!u.informatica}" title="${u.informatica ? 'Tirar o acesso à Plataforma de Informática' : 'Marcar como aluno de Informática (libera a plataforma)'}"><i data-icon="monitor"></i>Informática</button>` : ''}
         ${isOwner() && u.informatica ? `<button class="btn-soft sm us-done-btn ${concluiu(u) ? 'on' : ''}" type="button" data-ua="done" aria-pressed="${concluiu(u)}" title="${concluiu(u) ? 'Voltar para os alunos ativos' : 'Marcar o curso de Informática como concluído'}"><i data-icon="trophy"></i>${concluiu(u) ? 'Concluído' : 'Concluiu'}</button>` : ''}
         <button class="btn-soft sm us-ped-btn ${u.pedagogico ? 'on' : ''}" type="button" data-ua="ped" aria-pressed="${!!u.pedagogico}" title="${u.pedagogico ? 'Tirar do setor pedagógico' : 'Marcar como setor pedagógico (vê os avisos de agendamento no computador)'}"><i data-icon="cap"></i>Pedagógico</button>
+        <button class="btn-soft sm us-colab-btn ${u.colaborador ? 'on' : ''}" type="button" data-ua="colab" aria-pressed="${!!u.colaborador}" title="${u.colaborador ? 'Tirar o acesso à aba Colaboradores' : 'Marcar como colaborador (libera a aba Colaboradores)'}"><i data-icon="users"></i>Colaborador</button>
         <button class="icon-btn us-at" type="button" data-ua="username" title="${u.username ? 'Trocar' : 'Definir'} o nome de usuário">@</button>
         <button class="icon-btn" type="button" data-ua="reset" title="Enviar link de nova senha por e-mail"><i data-icon="mail"></i></button>
         <button class="icon-btn" type="button" data-ua="setpass" title="Definir uma senha nova"><i data-icon="key"></i></button>
@@ -1115,7 +1119,7 @@ async function userAction(e) {
     b.disabled = true;
     const { error } = await sb.rpc(fn, args);
     b.disabled = false;
-    if (error) return toast(/concluido/i.test(error.message || '') && !/conta mestre/i.test(error.message || '') ? 'Falta atualizar o banco: rode o script 20-informatica-concluidos.sql no Supabase.' : /informatica/i.test(error.message || '') ? 'Falta atualizar o banco: rode o script 07-alunos-informatica.sql no Supabase.' : /pedagogico/i.test(error.message || '') ? 'Falta atualizar o banco: rode o script 15-setor-pedagogico.sql no Supabase.' : /admin_clear_avatar/i.test(error.message || '') ? 'Falta atualizar o banco: rode o script 24-remover-foto.sql no Supabase.' : authError(error)), false;
+    if (error) return toast(/concluido/i.test(error.message || '') && !/conta mestre/i.test(error.message || '') ? 'Falta atualizar o banco: rode o script 20-informatica-concluidos.sql no Supabase.' : /informatica/i.test(error.message || '') ? 'Falta atualizar o banco: rode o script 07-alunos-informatica.sql no Supabase.' : /pedagogico/i.test(error.message || '') ? 'Falta atualizar o banco: rode o script 15-setor-pedagogico.sql no Supabase.' : /colaborador/i.test(error.message || '') ? 'Falta atualizar o banco: rode o script 30-tag-colaborador.sql no Supabase.' : /admin_clear_avatar/i.test(error.message || '') ? 'Falta atualizar o banco: rode o script 24-remover-foto.sql no Supabase.' : authError(error)), false;
     toast(okMsg); await loadUsers(); return true;
   };
   switch (b.dataset.ua) {
@@ -1147,6 +1151,12 @@ async function userAction(e) {
       const on = !u.pedagogico;
       if (!on && !(await confirmDialog({ title: `Tirar ${who} do setor pedagógico?`, sub: 'A pessoa deixa de ver os avisos de agendamento no cabeçalho.', ok: 'Tirar', icon: 'cap' }))) return;
       return rpc('admin_set_pedagogico', { target: u.id, value: on }, on ? `${who} agora é do setor pedagógico.` : `${who} não é mais do setor pedagógico.`)
+        .then((ok) => { if (ok && u.id === auth.user.id) refreshMe(); });
+    }
+    case 'colab': {
+      const on = !u.colaborador;
+      if (!on && !(await confirmDialog({ title: `Tirar ${who} dos colaboradores?`, sub: 'A pessoa deixa de ver a aba Colaboradores (frequência da equipe).', ok: 'Tirar acesso', icon: 'users' }))) return;
+      return rpc('admin_set_colaborador', { target: u.id, value: on }, on ? `${who} agora tem acesso à aba Colaboradores.` : `${who} não tem mais acesso à aba Colaboradores.`)
         .then((ok) => { if (ok && u.id === auth.user.id) refreshMe(); });
     }
     case 'nophoto': {
@@ -1340,10 +1350,10 @@ window.HC_queuePush = queuePush;
 window.HC_pushAll = pushAll;
 
 /* ---------- Áreas só de administradores ---------- */
-function adminOnly(view, title) {
+function adminOnly(view, title, quem = 'administradores do site') {
   waitAuth(view, () => {
     if (!auth.user) return needLogin(view, title);
-    view.innerHTML = `<div class="wrap"><section class="soon">${pageHead(esc(title), 'Acesso restrito.', 'Esta área é só para administradores do site. Se você precisa de acesso, fale com a secretaria do polo.')}<a class="btn-dark" href="#dashboard">Voltar ao Dashboard</a></section></div>`;
+    view.innerHTML = `<div class="wrap"><section class="soon">${pageHead(esc(title), 'Acesso restrito.', `Esta área é só para ${quem}. Se você precisa de acesso, fale com a secretaria do polo.`)}<a class="btn-dark" href="#dashboard">Voltar ao Dashboard</a></section></div>`;
   });
 }
 const ADMIN_LINK_TITLES = { semipresencial: 'Sistema Semipresencial' };
@@ -1365,6 +1375,7 @@ document.addEventListener('click', async (e) => {
 
 window.HC_ROUTES = { perfil: renderProfile, usuarios: renderUsers, privacidade: renderPrivacy };
 window.HC_isAdmin = isAdmin;
+window.HC_isColab = isColab;
 window.HC_adminOnly = adminOnly;
 window.HC_signOut = signOut;
 
