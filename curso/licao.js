@@ -4588,6 +4588,7 @@
           <small class="lc-start-tag">Minijogo</small>
           <h4>${name}</h4>
           <p>${m.txt}</p>
+          ${(() => { const t = $q('#lc-main .lc-tip'); const d = t ? t.textContent.replace(/^Dica/, '').trim() : ''; return d ? `<p class="lc-start-dica"><b>Dica</b>${esc(d)}</p>` : ''; })()}
           ${m.chip ? `<div class="lc-start-chips">${m.chip()}</div>` : meta || lives ? `<div class="lc-start-chips">${meta}${lives}</div>` : ''}
           <button type="button" class="lc-start-btn"><span>${svg('play', true)}</span>Iniciar minijogo</button>
           <small class="lc-start-key">ou aperte <kbd>Enter</kbd></small>
