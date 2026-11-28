@@ -557,6 +557,21 @@ async function semiSaveLinks(d, data, links) {
   if (error) throw error;
   if (cur) Object.assign(cur, row); else SEMI.ativ.push(row);
 }
+/* "Bacharelado em Educação Física" → ["Bacharelado em", "Educação Física"], para o título ter duas linhas */
+function semiNomePartes(n) {
+  const m = String(n).match(/^((?:bacharelado|licenciatura|tecnólogo|tecnologia|segunda licenciatura|2ª licenciatura|pós-graduação|especialização)\s+(?:em|de)\s+)(.+)$/i);
+  return m ? [m[1].trim(), m[2]] : ['', n];
+}
+/* nome legível do link: tipo do arquivo + um pedaço do endereço */
+function semiLinkInfo(u) {
+  let h = '', path = '';
+  try { const x = new URL(u); h = x.hostname.replace(/^www\./, ''); path = x.pathname; } catch { return ['Link', u]; }
+  const tipo = /docs\.google\.com\/document/.test(u) ? 'Documento Google' : /docs\.google\.com\/forms|forms\.gle/.test(u) ? 'Formulário Google'
+    : /docs\.google\.com\/spreadsheets/.test(u) ? 'Planilha Google' : /docs\.google\.com\/presentation/.test(u) ? 'Apresentação Google'
+    : /drive\.google\.com/.test(u) ? 'Arquivo do Drive' : /youtu\.?be/.test(u) ? 'Vídeo do YouTube' : /\.pdf($|\?)/i.test(path) ? 'PDF' : h || 'Link';
+  const id = (path.match(/\/d\/(?:e\/)?([\w-]{6,})/) || [])[1];
+  return [tipo, id ? `${h} · ${id.slice(0, 10)}…` : (h + path).replace(/\/$/, '')];
+}
 function semiAtividades(view, data) {
   const hoje = secToday();
   if (!semiValidDate(data)) data = hoje;
@@ -574,22 +589,25 @@ function semiAtividades(view, data) {
     </div>`;
   const card = (d) => {
     const [c1, c2] = SEMI_CORES[d.cor] || SEMI_CORES.verde, links = semiAtiv(d.id, data)?.links || [], fac = semiDiscFac(d);
+    const [grau, nome] = semiNomePartes(semiDiscNome(d));
+    const meta = [fac, d.periodo && `${d.periodo}º período`].filter(Boolean).map(esc).join('<i class="semi-dot"></i>');
     return `<article class="semi-disc" data-d="${d.id}" style="--c1:${c1};--c2:${c2}">
       <header>
-        <div class="semi-disc-tags">${fac ? `<span>${esc(fac)}</span>` : ''}${d.periodo ? `<span>${d.periodo}º período</span>` : ''}</div>
-        <button type="button" class="semi-disc-ed" data-edit aria-label="Editar disciplina"><i data-icon="edit"></i></button>
-        <h3>${esc(semiDiscNome(d))}</h3>
+        <div class="semi-disc-top"><span class="semi-disc-meta">${meta}</span>
+          <button type="button" class="semi-disc-ed" data-edit aria-label="Editar disciplina"><i data-icon="edit"></i></button></div>
+        <h3>${grau ? `<small>${esc(grau)}</small>` : ''}${esc(nome)}</h3>
         <p><i data-icon="calendar"></i>${semiDiaTxt(data)}</p>
       </header>
       <div class="semi-disc-b">
-        <p class="semi-disc-k">Atividades e documentos <b>${links.length}</b></p>
-        <form class="semi-disc-add" data-add><input name="u" type="url" inputmode="url" placeholder="Cole o link (ou vários)" autocomplete="off"><button type="submit" class="sc-mini"><i data-icon="plus"></i>Adicionar</button></form>
-        ${links.length ? `<ol class="semi-links">${links.map((l, i) => `<li><span class="semi-ln">${i + 1}º</span><a href="${esc(l.u)}" target="_blank" rel="noopener">${esc(l.t || l.u.replace(/^https?:\/\//, ''))}</a>
-          <button type="button" class="sc-x sm" data-up="${i}" aria-label="Subir"${i ? '' : ' disabled'}><i data-icon="chevron" class="semi-up"></i></button>
-          <button type="button" class="sc-x sm" data-del="${i}" aria-label="Apagar link"><i data-icon="trash"></i></button></li>`).join('')}</ol>`
-          : '<p class="semi-disc-none">Nenhuma atividade para este encontro.</p>'}
+        <div class="semi-disc-k"><span>Links do encontro</span><b>${links.length}</b></div>
+        <form class="semi-disc-add" data-add><input name="u" type="url" inputmode="url" placeholder="Cole o link (ou vários)" autocomplete="off" aria-label="Link da atividade"><button type="submit" aria-label="Adicionar link"><i data-icon="plus"></i><span>Adicionar</span></button></form>
+        ${links.length ? `<ol class="semi-links">${links.map((l, i) => { const [tipo, resto] = semiLinkInfo(l.u); return `<li><span class="semi-ln">${i + 1}</span>
+          <a href="${esc(l.u)}" target="_blank" rel="noopener"><b>${esc(l.t || tipo)}</b><small>${esc(resto)}</small></a>
+          <button type="button" class="semi-lx" data-up="${i}" aria-label="Subir"${i ? '' : ' disabled'}><i data-icon="chevron" class="semi-up"></i></button>
+          <button type="button" class="semi-lx del" data-del="${i}" aria-label="Apagar link"><i data-icon="trash"></i></button></li>`; }).join('')}</ol>`
+          : '<p class="semi-disc-none">Nenhum link neste encontro ainda.</p>'}
       </div>
-      <footer><span>Pronto para WhatsApp</span><button type="button" class="btn-dark" data-copy><i data-icon="copy"></i>Copiar texto</button></footer>
+      <footer><span>${links.length ? `${links.length} ${links.length === 1 ? 'link pronto' : 'links prontos'} para enviar` : 'Sem links para enviar'}</span><button type="button" class="semi-copy" data-copy${links.length ? '' : ' disabled'}><i data-icon="whatsapp"></i>Copiar texto</button></footer>
     </article>`;
   };
   const body = `

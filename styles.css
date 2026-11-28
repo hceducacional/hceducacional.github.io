@@ -5748,35 +5748,65 @@ body.sk-on { overflow: hidden; }
 @keyframes skIn { from { opacity: 0; } }
 @keyframes skPop { from { transform: scale(.6); opacity: 0; } }
 
-/* atividades */
-.semi-discs { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 18px; margin-top: 10px; }
-.semi-disc { background: #fff; border-radius: 28px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 12px 32px -18px rgba(0, 0, 0, .22); }
-.semi-disc > header { position: relative; padding: 18px 20px 20px; color: #fff; background: linear-gradient(140deg, var(--c1), var(--c2)); }
-.semi-disc-tags { display: flex; gap: 6px; flex-wrap: wrap; padding-right: 40px; }
-.semi-disc-tags span { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 4px 10px; border-radius: 999px; background: rgba(255, 255, 255, .22); }
-.semi-disc h3 { margin: 12px 0 2px; font-size: 24px; letter-spacing: -.025em; line-height: 1.1; text-transform: uppercase; }
-.semi-disc > header p { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: rgba(255, 255, 255, .85); }
-.semi-disc > header p i { width: 15px; height: 15px; }
-.semi-disc-ed { position: absolute; top: 14px; right: 14px; width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .22); color: #fff; display: grid; place-items: center; cursor: pointer; }
-.semi-disc-ed i { width: 16px; height: 16px; }
-.semi-disc-b { padding: 16px 18px 8px; flex: 1; }
-.semi-disc-k { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; font-weight: 700; color: var(--faint); }
-.semi-disc-k b { color: var(--c2); }
-.semi-disc-add { display: flex; gap: 8px; margin-bottom: 10px; }
-.semi-disc-add input { flex: 1; min-width: 0; height: 40px; border-radius: 12px; border: 1px solid var(--line); padding: 0 12px; font: inherit; font-size: 14px; background: #fafafa; }
-.semi-disc-add input:focus { outline: none; border-color: var(--c2); background: #fff; }
-.semi-disc-add .sc-mini { background: color-mix(in srgb, var(--c2) 12%, #fff); color: var(--c2); }
-.semi-links { list-style: none; margin: 0; padding: 0; }
-.semi-links li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line-soft); }
-.semi-links li:last-child { border-bottom: 0; }
-.semi-ln { flex: none; width: 30px; font-size: 13px; font-weight: 800; color: var(--c2); }
-.semi-links a { flex: 1; min-width: 0; font-size: 13.5px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-decoration: none; }
-.semi-links a:hover { color: var(--c2); text-decoration: underline; }
-.semi-links .sc-x:disabled { opacity: .25; }
-.semi-disc-none { margin: 6px 0 10px; font-size: 14px; color: var(--faint); text-align: center; }
-.semi-disc > footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 18px 16px; }
-.semi-disc > footer span { font-size: 12.5px; font-weight: 600; color: var(--faint); }
-.semi-disc > footer .btn-dark { height: 38px; font-size: 13.5px; }
+/* atividades: cabeçalho na cor da disciplina e corpo levemente tingido com ela,
+   lista de links num painel branco (como as listas do iOS) e botão de copiar no tom escuro da cor */
+.semi-discs { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 20px; margin-top: 12px; }
+.semi-disc {
+  --tint: color-mix(in srgb, var(--c2) 7%, #f7f7f9); --deep: color-mix(in srgb, var(--c2) 78%, #000);
+  border-radius: 26px; overflow: hidden; display: flex; flex-direction: column; background: var(--tint);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--c2) 12%, transparent), 0 18px 40px -26px color-mix(in srgb, var(--c2) 70%, #000);
+}
+.semi-disc > header { position: relative; padding: 18px 20px 20px; color: #fff; isolation: isolate;
+  background: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--c1) 55%, transparent), transparent 60%), var(--c2); }
+.semi-disc > header::after { content: ""; position: absolute; inset: auto 0 0; height: 1px; background: rgba(0, 0, 0, .12); }
+.semi-disc-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 32px; }
+.semi-disc-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 0 8px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: rgba(255, 255, 255, .78); }
+.semi-dot { width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: .7; }
+.semi-disc h3 { margin: 14px 0 12px; font-size: 25px; font-weight: 700; letter-spacing: -.03em; line-height: 1.08; text-wrap: balance; }
+.semi-disc h3 small { display: block; margin-bottom: 3px; font-size: 14px; font-weight: 500; letter-spacing: -.01em; color: rgba(255, 255, 255, .74); }
+.semi-disc > header p { margin: 0; display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px 5px 9px; border-radius: 999px; font-size: 13px; font-weight: 600; background: rgba(0, 0, 0, .16); color: #fff; }
+.semi-disc > header p i { width: 14px; height: 14px; opacity: .85; }
+.semi-disc-ed { flex: none; width: 32px; height: 32px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .16); color: #fff; display: grid; place-items: center; cursor: pointer; transition: background .2s; }
+.semi-disc-ed:hover { background: rgba(255, 255, 255, .28); }
+.semi-disc-ed i { width: 15px; height: 15px; }
+.semi-disc-b { padding: 18px 16px 6px; flex: 1; }
+.semi-disc-k { display: flex; align-items: center; justify-content: space-between; margin: 0 4px 10px; }
+.semi-disc-k span { font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.semi-disc-k b { min-width: 24px; height: 22px; padding: 0 7px; border-radius: 11px; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: color-mix(in srgb, var(--c2) 14%, #fff); color: var(--deep); }
+.semi-disc-add { position: relative; display: flex; margin-bottom: 10px; }
+.semi-disc-add input { flex: 1; min-width: 0; height: 44px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--c2) 16%, var(--line-soft)); padding: 0 120px 0 14px; font: inherit; font-size: 14px; background: #fff; color: var(--ink); transition: border-color .2s, box-shadow .2s; }
+.semi-disc-add input::placeholder { color: var(--faint); }
+.semi-disc-add input:focus { outline: none; border-color: var(--c2); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c2) 16%, transparent); }
+.semi-disc-add button { position: absolute; top: 5px; right: 5px; bottom: 5px; display: inline-flex; align-items: center; gap: 5px; padding: 0 13px 0 10px; border: 0; border-radius: 10px; background: var(--c2); color: #fff; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: background .2s, transform .15s; }
+.semi-disc-add button:hover { background: var(--deep); }
+.semi-disc-add button:active { transform: scale(.96); }
+.semi-disc-add button i { width: 15px; height: 15px; }
+.semi-links { list-style: none; margin: 0; padding: 4px; border-radius: 16px; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .04); }
+.semi-links li { position: relative; display: flex; align-items: center; gap: 10px; padding: 8px 6px 8px 8px; border-radius: 12px; transition: background .15s; }
+.semi-links li + li::before { content: ""; position: absolute; top: 0; left: 44px; right: 8px; height: 1px; background: var(--line-soft); }
+.semi-links li:hover { background: var(--tint); }
+.semi-links li:hover::before, .semi-links li:hover + li::before { opacity: 0; }
+.semi-ln { flex: none; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-size: 12.5px; font-weight: 700; background: color-mix(in srgb, var(--c2) 12%, #fff); color: var(--deep); }
+.semi-links a { flex: 1; min-width: 0; display: grid; gap: 1px; text-decoration: none; }
+.semi-links a b, .semi-links a small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.semi-links a b { font-size: 14px; font-weight: 600; color: var(--ink); }
+.semi-links a small { font-size: 12px; color: var(--faint); }
+.semi-links a:hover b { color: var(--deep); }
+.semi-lx { flex: none; width: 30px; height: 30px; border-radius: 9px; border: 0; background: none; color: var(--faint); display: grid; place-items: center; cursor: pointer; transition: background .15s, color .15s, opacity .15s; }
+.semi-lx i { width: 15px; height: 15px; }
+.semi-lx:hover { background: #fff; color: var(--ink); }
+.semi-lx.del:hover { color: var(--danger); }
+.semi-lx:disabled { opacity: 0 !important; pointer-events: none; }
+@media (hover: hover) { .semi-links li .semi-lx { opacity: 0; } .semi-links li:hover .semi-lx, .semi-lx:focus-visible { opacity: 1; } }
+.semi-disc-none { margin: 0; padding: 18px 12px; border-radius: 16px; border: 1.5px dashed color-mix(in srgb, var(--c2) 22%, transparent); font-size: 13.5px; color: var(--muted); text-align: center; }
+.semi-disc > footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px 16px 20px; }
+.semi-disc > footer span { font-size: 13px; font-weight: 500; color: var(--muted); }
+.semi-copy { flex: none; display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 16px 0 13px; border: 0; border-radius: 999px; background: var(--deep); color: #fff; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: transform .15s, filter .2s; }
+.semi-copy:hover { filter: brightness(1.12); }
+.semi-copy:active { transform: scale(.97); }
+.semi-copy:focus-visible { outline: none; box-shadow: 0 0 0 4px color-mix(in srgb, var(--c2) 28%, transparent); }
+.semi-copy:disabled { opacity: .35; cursor: default; filter: none; transform: none; }
+.semi-copy i { width: 16px; height: 16px; }
 .semi-cor-l { margin: 16px 0 8px; font-size: 13px; font-weight: 700; color: var(--ink-2); }
 .semi-cores { display: flex; gap: 10px; flex-wrap: wrap; }
 .semi-cores input { position: absolute; opacity: 0; pointer-events: none; }
