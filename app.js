@@ -3367,6 +3367,8 @@ function route() {
   else if (r.split('/')[0] === 'secretaria' && !window.HC_isAdmin?.()) window.HC_adminOnly?.(view, 'Secretaria');
   // Semipresencial: só administradores (o tablet do check-in fica logado num administrador)
   else if (r.split('/')[0] === 'semipresencial' && !window.HC_isAdmin?.()) window.HC_adminOnly?.(view, 'Semipresencial');
+  // Colaboradores (folha de frequência): só administradores
+  else if (r.split('/')[0] === 'colaboradores' && !window.HC_isAdmin?.()) window.HC_adminOnly?.(view, 'Colaboradores');
   else if (r === 'config') renderConfig(view);
   else if (r === 'config/noticias') renderNewsAdmin(view);
   else if (r === 'config/informatica') renderAcervo(view);
