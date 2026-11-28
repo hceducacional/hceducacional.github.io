@@ -5984,16 +5984,34 @@ body.sk-on { overflow: hidden; }
 .cb-chip button { width: 24px; height: 24px; border-radius: 50%; border: 0; background: none; color: var(--faint); display: grid; place-items: center; cursor: pointer; }
 .cb-chip button:hover { background: #f0f0f3; color: var(--danger); }
 .cb-chip button i { width: 13px; height: 13px; }
-.cb-list { background: #fff; border-radius: 22px; border: 1px solid var(--line-soft); overflow: hidden; }
-.cb-row { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-bottom: 1px solid var(--line-soft); }
-.cb-row:last-child { border-bottom: 0; }
-.cb-row-t { flex: 1; min-width: 0; display: grid; gap: 2px; }
-.cb-row-t b { font-size: 15px; font-weight: 600; }
-.cb-row-t small, .cb-row-n small { font-size: 12.5px; color: var(--muted); }
-.cb-row-t small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cb-row-n { flex: none; display: grid; text-align: right; min-width: 90px; }
-.cb-row-n b { font-size: 18px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-.cb-row-a { flex: none; display: flex; align-items: center; gap: 8px; }
+/* cartões dos colaboradores: foto grande no topo (toque para trocar), turnos, números do mês e ações */
+.cb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 18px; }
+.cb-card { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 28px 20px 18px; border-radius: 26px; background: #fff; border: 1px solid var(--line-soft); box-shadow: 0 1px 2px rgba(0, 0, 0, .03), 0 18px 40px -30px rgba(0, 0, 0, .35); overflow: hidden; isolation: isolate; }
+.cb-card::before { content: ""; position: absolute; inset: 0 0 auto; height: 92px; z-index: -1; background: linear-gradient(135deg, #0b1f3a, #14406b 60%, #0f7a5a); }
+.cb-card-ed { position: absolute; top: 12px; right: 12px; width: 32px; height: 32px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .16); color: #fff; display: grid; place-items: center; cursor: pointer; transition: background .2s; }
+.cb-card-ed:hover { background: rgba(255, 255, 255, .3); }
+.cb-card-ed i { width: 16px; height: 16px; }
+.cb-foto { position: relative; width: 112px; height: 112px; margin-top: 12px; padding: 0; border-radius: 50%; border: 4px solid #fff; background: linear-gradient(145deg, #e3f4ec, #d3e4f7); box-shadow: 0 10px 24px -12px rgba(11, 31, 58, .55); cursor: pointer; overflow: visible; }
+.cb-foto img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+.cb-foto > span { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; font-size: 34px; font-weight: 700; letter-spacing: -.02em; color: #0b4d3a; }
+.cb-foto-cam { position: absolute; right: -2px; bottom: 2px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: #fff; border: 3px solid #fff; transition: transform .2s; }
+.cb-foto-cam svg { width: 15px; height: 15px; }
+.cb-foto:hover .cb-foto-cam { transform: scale(1.08); }
+.cb-foto:focus-visible { outline: none; box-shadow: 0 0 0 4px rgba(6, 122, 87, .35); }
+.cb-foto.enviando img, .cb-foto.enviando > span { opacity: .4; }
+.cb-foto.enviando::after { content: ""; position: absolute; inset: 36px; border-radius: 50%; border: 3px solid rgba(0, 0, 0, .15); border-top-color: var(--accent); animation: scSpin .8s linear infinite; }
+.cb-card h3 { margin: 14px 0 2px; font-size: 19px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; }
+.cb-cargo { margin: 0; font-size: 14px; color: var(--muted); }
+.cb-turnos { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 14px; }
+.cb-turnos span { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: #f2f4f7; font-size: 12.5px; font-weight: 500; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.cb-turnos small { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--faint); }
+.cb-stats { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); margin: 16px 0; padding: 12px 0; border-top: 1px solid var(--line-soft); border-bottom: 1px solid var(--line-soft); }
+.cb-stats div { display: grid; gap: 1px; }
+.cb-stats div + div { border-left: 1px solid var(--line-soft); }
+.cb-stats b { font-size: 20px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.cb-stats small { font-size: 12px; color: var(--muted); }
+.cb-card footer { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: auto; }
+.cb-card footer .btn-soft, .cb-card footer .btn-dark { justify-content: center; height: 40px; white-space: nowrap; }
 .cb-none { background: #fff; border-radius: 22px; border: 1px solid var(--line-soft); }
 .cb-none .btn-dark { margin-top: 12px; }
 /* cadastro: horários por turno */
@@ -6024,15 +6042,10 @@ body.sk-on { overflow: hidden; }
 .cb-mes input[type=time] { width: 96px; padding: 0 6px; }
 .cb-mes input:disabled { background: transparent; border-color: transparent; color: var(--faint); }
 @media (max-width: 860px) {
-  .cb-row { flex-wrap: wrap; }
-  .cb-row-t { flex: 1 1 calc(100% - 160px); }
-  .cb-row-a { width: 100%; }
-  .cb-row-a .btn-soft, .cb-row-a .btn-dark { flex: 1; justify-content: center; }
   .cb .sc-head-act { width: 100%; }
   .cb .semi-datebar { width: 100%; flex-wrap: nowrap; }
   .cb .semi-datebar .semi-date { flex: 1; justify-content: center; text-align: center; }
   .cb .sc-head-act > .btn-dark { width: 100%; justify-content: center; }
-  .cb-row-a .btn-soft, .cb-row-a .btn-dark { white-space: nowrap; }
   .cb-mes input[type=time] { width: 84px; }
   .cb-hor { grid-template-columns: 1fr; }
   .cb-bar .btn-soft { width: 100%; justify-content: center; }

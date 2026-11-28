@@ -1317,7 +1317,7 @@ async function sweepSiteImages() {
     };
     const cutoff = Date.now() - 3600e3, gone = [];
     for (const dir of await listAll('')) {
-      if (dir.id) continue; // só pastas (AAAA-MM) na raiz
+      if (dir.id || !/^\d{4}-\d{2}$/.test(dir.name)) continue; // só pastas (AAAA-MM) na raiz; colaboradores/ e outras ficam de fora
       for (const f of await listAll(dir.name)) {
         if (!f.id || f.name.startsWith('.')) continue;
         const path = `${dir.name}/${f.name}`;

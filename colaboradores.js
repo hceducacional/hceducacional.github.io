@@ -90,16 +90,25 @@ function cbPage(view, ym) {
       </div>
       <button type="button" class="btn-soft" data-pdf-todos${ativos.length ? '' : ' disabled'}><i data-icon="report"></i>Gerar PDF de todos</button>
     </section>
-    ${ativos.length ? `<div class="cb-list">${ativos.map((p) => { const r = cbResumo(p, ym); return `
-      <article class="cb-row" data-p="${p.id}">
-        <span class="sc-av">${esc(initials(p.nome))}</span>
-        <div class="cb-row-t"><b>${esc(p.nome)}</b><small>${[p.cargo, cbHorTxt(p.horario) + (p.sabado ? ' · sáb ' + cbHorTxt(p.sabado) : '')].filter(Boolean).map(esc).join(' · ')}</small></div>
-        <div class="cb-row-n"><b>${cbH(r.min) || '0h'}</b><small>${r.dias} ${r.dias === 1 ? 'dia' : 'dias'}${r.ex ? ` · ${r.ex} ${r.ex === 1 ? 'ajuste' : 'ajustes'}` : ''}</small></div>
-        <div class="cb-row-a">
+    ${ativos.length ? `<div class="cb-grid">${ativos.map((p) => { const r = cbResumo(p, ym); return `
+      <article class="cb-card" data-p="${p.id}">
+        <button type="button" class="cb-card-ed" data-ed aria-label="Editar colaborador"><i data-icon="settings"></i></button>
+        <button type="button" class="cb-foto${p.foto ? ' tem' : ''}" data-foto aria-label="${p.foto ? 'Trocar a foto' : 'Adicionar foto'} de ${esc(p.nome)}">
+          ${p.foto ? `<img src="${esc(p.foto)}" alt="" loading="lazy">` : `<span>${esc(initials(p.nome))}</span>`}
+          <i class="cb-foto-cam" aria-hidden="true">${icon('image')}</i>
+        </button>
+        <h3>${esc(p.nome)}</h3>
+        <p class="cb-cargo">${esc(p.cargo || 'Cargo não informado')}</p>
+        <div class="cb-turnos">${[['Seg a sex', p.horario], ['Sábado', p.sabado]].filter(([, h]) => h).map(([t, h]) => `<span><small>${t}</small>${esc(cbHorTxt(h))}</span>`).join('')}</div>
+        <div class="cb-stats">
+          <div><b>${cbH(r.min) || '0h'}</b><small>no mês</small></div>
+          <div><b>${r.dias}</b><small>${r.dias === 1 ? 'dia' : 'dias'}</small></div>
+          <div><b>${r.ex}</b><small>${r.ex === 1 ? 'ajuste' : 'ajustes'}</small></div>
+        </div>
+        <footer>
           <button type="button" class="btn-soft" data-mes><i data-icon="edit"></i>Ajustar mês</button>
           <button type="button" class="btn-dark" data-pdf><i data-icon="report"></i>Gerar PDF</button>
-          <button type="button" class="sc-x" data-ed aria-label="Editar colaborador"><i data-icon="settings"></i></button>
-        </div>
+        </footer>
       </article>`; }).join('')}</div>`
       : `<div class="sc-none cb-none"><p>Nenhum colaborador cadastrado ainda.</p><button type="button" class="btn-dark" data-novo>Cadastrar o primeiro</button></div>`}
   </div>`;
@@ -110,6 +119,7 @@ function cbPage(view, ym) {
     const p = CB.pessoas.find((x) => x.id === t.closest('[data-p]')?.dataset.p);
     if (t.matches('[data-novo]')) return cbPessoaSheet();
     if (t.matches('[data-ed]')) return cbPessoaSheet(p);
+    if (t.matches('[data-foto]')) return cbFotoPick(p);
     if (t.matches('[data-mes]')) return cbMesSheet(p, ym);
     if (t.matches('[data-pdf]')) return cbPdf([p], ym);
     if (t.matches('[data-pdf-todos]')) return cbPdf(ativos, ym);
@@ -120,6 +130,33 @@ function cbPage(view, ym) {
       CB.feriados = CB.feriados.filter((f) => f.data !== t.dataset.ferDel); toast('Feriado removido.'); route();
     }
   });
+}
+
+/* ---------- foto (bucket público "site", pasta colaboradores/) ---------- */
+const cbFotoPath = (url) => (url || '').split('/object/public/site/')[1]?.split('?')[0];
+async function cbFotoDel(url) { const path = cbFotoPath(url); if (path) await sb.storage.from('site').remove([decodeURIComponent(path)]).catch(() => {}); }
+function cbFotoPick(p) {
+  const inp = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*' });
+  inp.addEventListener('change', async () => {
+    const file = inp.files?.[0]; if (!file) return;
+    const card = document.querySelector(`.cb-card[data-p="${p.id}"] .cb-foto`); card?.classList.add('enviando');
+    try {
+      const blob = await compressAvatar(file);
+      const path = `colaboradores/${p.id}-${Date.now()}.${blob.type === 'image/webp' ? 'webp' : 'jpg'}`;
+      const up = await sb.storage.from('site').upload(path, blob, { contentType: blob.type, cacheControl: '31536000' }); if (up.error) throw up.error;
+      const url = sb.storage.from('site').getPublicUrl(path).data.publicUrl;
+      const { error } = await sb.from('colab_pessoas').update({ foto: url }).eq('id', p.id);
+      if (error) { await sb.storage.from('site').remove([path]); throw error; }
+      const antiga = p.foto; p.foto = url; cbFotoDel(antiga);
+      toast('Foto atualizada.'); route();
+    } catch (err) {
+      card?.classList.remove('enviando');
+      const m = String(err?.message || '');
+      toast(/'foto' column|column .*foto/i.test(m) ? 'Falta rodar o script supabase/29-colaboradores-foto.sql no Supabase.'
+        : /imagem|foto|navegador/i.test(m) ? m : cbErr(err));
+    }
+  });
+  inp.click();
 }
 
 /* ---------- cadastro ---------- */
@@ -145,15 +182,18 @@ function cbPessoaSheet(p = null) {
     ${cbHorCampos('h', p?.horario || CB_HOR0)}
     <label class="cb-check"><input type="checkbox" name="temsab"${p?.sabado ? ' checked' : ''}><span>Trabalha no sábado</span></label>
     <div class="cb-sab"${p?.sabado ? '' : ' hidden'}>${cbHorCampos('s', p?.sabado || { m: ['08:00', '12:00'], t: ['', ''], n: ['', ''] })}</div>
-    <p class="sc-hint">Deixe em branco os turnos em que a pessoa não trabalha. Faltas, folgas e férias se marcam em "Ajustar mês".</p>`, {
+    <p class="sc-hint">Deixe em branco os turnos em que a pessoa não trabalha. Faltas, folgas e férias se marcam em "Ajustar mês". A foto se troca tocando nela, no cartão.</p>
+    ${p?.foto ? '<label class="cb-check"><input type="checkbox" name="semfoto"><span>Remover a foto</span></label>' : ''}`, {
     wide: true, saveLabel: p ? 'Salvar' : 'Cadastrar',
     onSave: async (f, say) => {
       const row = { nome: secVal(f, 'nome'), cargo: secVal(f, 'cargo'), admissao: secVal(f, 'admissao'), unidade: secVal(f, 'unidade'), localidade: secVal(f, 'localidade'),
         horario: cbHorLer(f, 'h'), sabado: f.temsab.checked ? cbHorLer(f, 's') : null };
       if (!row.nome || row.nome.length < 2) return say('Escreva o nome do colaborador.'), false;
       if (!cbHorOk(row.horario) || (row.sabado && !cbHorOk(row.sabado))) return say('Em cada turno, preencha a entrada e a saída (ou deixe os dois em branco).'), false;
+      const tirarFoto = !!f.semfoto?.checked; if (tirarFoto) row.foto = null;
       const q = p ? sb.from('colab_pessoas').update(row).eq('id', p.id) : sb.from('colab_pessoas').insert(row);
       const { data, error } = await q.select().single(); if (error) return say(cbErr(error)), false;
+      if (tirarFoto) cbFotoDel(p.foto);
       if (p) Object.assign(p, data); else CB.pessoas.push(data);
       CB.pessoas.sort((a, b) => a.nome.localeCompare(b.nome, 'pt'));
       toast(p ? 'Colaborador atualizado.' : 'Colaborador cadastrado.'); route();
@@ -161,6 +201,7 @@ function cbPessoaSheet(p = null) {
     danger: p && { label: 'Remover colaborador', run: async () => {
       if (!(await confirmDialog({ title: `Remover ${p.nome.split(' ')[0]}?`, sub: 'As folhas de frequência dele também são apagadas. Não dá para desfazer.' }))) return false;
       const { error } = await sb.from('colab_pessoas').delete().eq('id', p.id); if (error) return toast(cbErr(error)), false;
+      cbFotoDel(p.foto);
       CB.pessoas = CB.pessoas.filter((x) => x.id !== p.id); CB.folhas = CB.folhas.filter((x) => x.colaborador_id !== p.id);
       toast('Colaborador removido.'); route();
     } },
