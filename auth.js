@@ -1178,22 +1178,35 @@ async function userAction(e) {
   }
 }
 
-/* ---------- Política de Privacidade ---------- */
+/* ---------- Política de Privacidade (LGPD) ---------- */
 function renderPrivacy(view) {
   view.innerHTML = `
   <div class="wrap pv-page">
-    ${pageHead('HC Instituto Educacional', 'Política de Privacidade.', 'Como cuidamos dos dados de quem tem conta no site.')}
+    ${pageHead('HC Instituto Educacional', 'Política de Privacidade.', 'Como cuidamos dos seus dados, conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018).')}
     <article class="pv-text">
       <h3>Quais dados guardamos</h3>
-      <p>Nome, e-mail, foto de perfil (se você enviar) e as informações que você mesmo adicionar nas áreas do site. A senha é guardada de forma criptografada: nem a equipe do polo consegue vê-la.</p>
+      <p>Para quem cria conta: nome, nome de usuário, e-mail, foto de perfil (se você enviar) e as informações que você mesmo preencher nas áreas do site, como agendamentos e indicações. A senha é guardada de forma criptografada: nem a equipe do polo consegue vê-la.</p>
+      <p>Para alunos matriculados, a secretaria do polo registra os dados da matrícula (como CPF, contato, curso e documentos). Esses dados só aparecem para os administradores.</p>
       <h3>Para que usamos</h3>
-      <p>Para identificar você no site, liberar o acesso às áreas de alunos e guardar o que você preencher. Não vendemos nem compartilhamos seus dados com outras empresas para propaganda.</p>
+      <p>Para identificar você no site, liberar o acesso às áreas de alunos, registrar atendimentos, presenças e indicações, e enviar os avisos que você ativar. Não vendemos nem compartilhamos seus dados com outras empresas para propaganda.</p>
       <h3>Quem tem acesso</h3>
-      <p>Só você e os administradores do HC Instituto Educacional, que podem aprovar, bloquear ou ajudar a recuperar contas. Os dados ficam em servidores do Supabase, nosso fornecedor de banco de dados.</p>
+      <p>Só você e os administradores do HC Instituto Educacional. Os dados ficam em servidores do Supabase, nosso fornecedor de banco de dados, protegidos por regras de acesso: cada pessoa só consegue ler o que é dela.</p>
+      <h3>Cookies e dados no seu aparelho</h3>
+      <p>O site não usa cookies de rastreamento, de propaganda nem de estatísticas. O que ele guarda no seu navegador é:</p>
+      <ul>
+        <li><strong>Essenciais</strong> (sempre ativos): o acesso à sua conta, para você continuar conectado; suas preferências (como o modo leve e o som); uma cópia do conteúdo do site, para ele abrir mais rápido; e a sua escolha sobre cookies.</li>
+        <li><strong>Serviços de terceiros</strong> (opcional): a fonte do site é baixada do Google Fonts, e o Google recebe o endereço IP de quem abre a página. Se você recusar, usamos a fonte do próprio aparelho.</li>
+      </ul>
+      <button class="btn-dark" type="button" id="pv-ck">Gerenciar cookies</button>
+      <h3>Avisos (notificações)</h3>
+      <p>Só enviamos avisos se você ativar. Você pode desligar a qualquer momento em "Meu perfil" ou nas configurações do aparelho.</p>
       <h3>Seus direitos</h3>
-      <p>Conforme a Lei Geral de Proteção de Dados (LGPD), você pode pedir para ver, corrigir ou apagar seus dados a qualquer momento. Nome e foto você mesmo altera em "Meu perfil"; para apagar a conta, fale com a secretaria do polo.</p>
+      <p>Você pode pedir para ver, corrigir, levar ou apagar seus dados, e retirar seu consentimento a qualquer momento. Nome e foto você mesmo altera em "Meu perfil"; para os demais pedidos, inclusive apagar a conta, fale com a secretaria do polo.</p>
+      <h3>Segurança</h3>
+      <p>Todo o tráfego do site é criptografado (HTTPS) e o site só aceita scripts dele mesmo. Veja dicas e opções na página <a href="#seguranca"><strong>Segurança</strong></a>.</p>
     </article>
   </div>`;
+  view.querySelector('#pv-ck').addEventListener('click', () => window.HC_cookies?.abrir());
 }
 
 /* ---------- Conteúdo do site compartilhado ----------
