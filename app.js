@@ -3365,6 +3365,8 @@ function route() {
   if (r.split('/')[0] === 'config' && !window.HC_isAdmin?.()) window.HC_adminOnly?.(view, 'Configurações');
   // Secretaria: por enquanto uma página "Em breve", só para administradores
   else if (r.split('/')[0] === 'secretaria' && !window.HC_isAdmin?.()) window.HC_adminOnly?.(view, 'Secretaria');
+  // Semipresencial: só administradores (o tablet do check-in fica logado num administrador)
+  else if (r.split('/')[0] === 'semipresencial' && !window.HC_isAdmin?.()) window.HC_adminOnly?.(view, 'Semipresencial');
   else if (r === 'config') renderConfig(view);
   else if (r === 'config/noticias') renderNewsAdmin(view);
   else if (r === 'config/informatica') renderAcervo(view);

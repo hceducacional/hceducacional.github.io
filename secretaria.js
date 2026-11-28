@@ -92,8 +92,14 @@ function secLoad(force = false) {
     secFetchAll('sec_matriculas', SEC_MAT_COLS, 'created_at'),
     secFetchAll('sec_pendencias', '*', 'created_at'),
     secFetchAll('sec_tarefas', '*', 'created_at'),
-  ]).then(([l, c, a, m, p, t]) => {
-    Object.assign(SEC, { listas: l, cursos: c, alunos: a, mats: m, pend: p, tarefas: t, ready: true });
+    // Semipresencial (script 27): quais matrículas estão marcadas; se o script ainda não rodou, segue sem
+    (async () => { const out = []; for (let f = 0; ; f += 1000) {
+      const { data, error } = await sb.from('sec_matriculas').select('id').eq('semipresencial', true).order('id').range(f, f + 999);
+      if (error) return null; out.push(...data); if (data.length < 1000) return out; } })().catch(() => null),
+  ]).then(([l, c, a, m, p, t, semi]) => {
+    const on = new Set((semi || []).map((x) => x.id));
+    m.forEach((x) => { x.semipresencial = on.has(x.id); });
+    Object.assign(SEC, { listas: l, cursos: c, alunos: a, mats: m, pend: p, tarefas: t, semiOk: !!semi, ready: true });
   }).finally(() => { SEC.loading = null; });
   return SEC.loading;
 }
@@ -626,7 +632,7 @@ function secMatCard(m) {
   const j = secJanela(m), docs = secLista('documento'), docOk = docs.filter((dc) => (m.documentos || {})[dc.id]).length;
   const pp = secPeriodo(m);
   const info = [['Turma', m.turma], ['Período', pp ? `${secPerTxt(pp)}${pp.final && m.status === 'ativo' && !pp.passou ? ' · último' : ''}` : m.periodo],
-    ['Conclusão prevista', pp?.fim && m.status === 'ativo' ? `${secDate(pp.fim).slice(3)}${pp.passou ? ' (prazo encerrado)' : ''}` : ''], ['Nº da matrícula', m.numero], ['Próxima avaliação', m.avaliacao && secDate(m.avaliacao)]].filter(([, v]) => v);
+    ['Conclusão prevista', pp?.fim && m.status === 'ativo' ? `${secDate(pp.fim).slice(3)}${pp.passou ? ' (prazo encerrado)' : ''}` : ''], ['Nº da matrícula', m.numero], ['Próxima avaliação', m.avaliacao && secDate(m.avaliacao)], ['Modalidade', m.semipresencial ? 'Semipresencial' : '']].filter(([, v]) => v);
   return `<article class="sm${alerta ? ' alert' : ''}" data-mat="${m.id}" style="--c:${SEC_STATUS[m.status]?.[1]}">
     <header class="sm-top">
       <span class="sm-ico"><i data-icon="cap"></i></span>
@@ -751,17 +757,20 @@ function secMatSheet(aluno, m = null) {
       <p class="sc-hint">A senha fica guardada criptografada e só administradores podem ver. Cada vez que alguém vê ou altera, fica registrado.</p>
       ${m?.tem_senha ? '<label class="sc-checkline"><input type="checkbox" name="apagar_senha"> Apagar a senha guardada</label>' : ''}
     </fieldset>
+    ${SEC.semiOk ? `<label class="sc-checkline"><input type="checkbox" name="semipresencial"${m?.semipresencial ? ' checked' : ''}> Aluno do <b>Semipresencial</b> (entra na chamada e nos relatórios de frequência)</label>` : ''}
     ${secField('Observações', `<textarea name="obs" rows="3" maxlength="2000">${esc(m?.obs || '')}</textarea>`)}`, {
     wide: true,
     saveLabel: m ? 'Salvar' : 'Matricular',
     onSave: async (f, say) => {
       const row = { curso_id: secVal(f, 'curso_id'), status: f.status.value, inicio: secVal(f, 'inicio'), expiracao: secVal(f, 'expiracao'),
         turma: secVal(f, 'turma'), periodo: secVal(f, 'periodo'), numero: secVal(f, 'numero'), avaliacao: secVal(f, 'avaliacao'), login: secVal(f, 'login'), obs: secVal(f, 'obs') };
+      if (SEC.semiOk) row.semipresencial = !!f.semipresencial?.checked;
       if (!row.curso_id) return say('Escolha o curso.'), false;
       if (row.inicio && row.expiracao && row.expiracao < row.inicio) return say('A expiração não pode ser antes do início.'), false;
       if (!m) row.aluno_id = aluno.id;
       const q = m ? sb.from('sec_matriculas').update(row).eq('id', m.id) : sb.from('sec_matriculas').insert(row);
       const { data, error } = await q.select(SEC_MAT_COLS).single(); if (error) throw error;
+      if (SEC.semiOk) data.semipresencial = row.semipresencial;
       const senha = f.senha.value, apagar = f.apagar_senha?.checked;
       if (senha || apagar) {
         const { error: e2 } = await sb.rpc('sec_definir_senha', { p_matricula: data.id, p_senha: apagar ? '' : senha });
