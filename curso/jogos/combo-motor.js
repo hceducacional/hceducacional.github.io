@@ -11,23 +11,27 @@
                   'b' sobrecarga (explode 3×3), 'c' nuvem (some com todas de um tipo),
                   'k' tecla (quadrado 2×2 de iguais): ao disparar, salta até um alvo do
                       objetivo da fase (vírus, bloco, peça a coletar, caminho do arquivo) e explode só aquela casa.
+   Worm (desde a fase 26, letra w no mapa): praga que ocupa a casa como um bloco e quebra do mesmo jeito
+   (combinação ao lado ou especial). Se uma jogada inteira passa sem destruir nenhum worm, um deles se
+   copia para uma casa vizinha, no lugar de uma peça comum (espalhar()).
    ========================================================= */
 (function (root) {
   const PONTO = 60; // cada peça que some
   const BONUS_ESP = { h: 120, v: 120, b: 200, c: 300, k: 150 };
+  const PONTO_WORM = 150;
 
   function criar(lv, rnd = Math.random) {
     const mapa = lv.mapa, R = mapa.length, C = mapa[0].length, K = lv.cores;
     const cell = [], pc = [];
     let uid = 1;
     const novo = (t, s = null) => ({ id: uid++, t, s });
-    const st = { R, C, K, cell, pc, arqTotal: lv.obj.arquivos || 0, arqSaiu: 0, arqColetado: 0, arqMax: lv.arqTela || 2 };
+    const st = { R, C, K, cell, pc, arqTotal: lv.obj.arquivos || 0, arqSaiu: 0, arqColetado: 0, arqMax: lv.arqTela || 2, wormHit: false, wormCopias: 0 };
 
     for (let r = 0; r < R; r++) {
       cell.push([]); pc.push([]);
       for (let c = 0; c < C; c++) {
         const ch = mapa[r][c];
-        cell[r].push({ hole: ch === '#', virus: ch === 'v' ? 1 : ch === 'V' ? 2 : 0, block: ch === 'b' ? 1 : ch === 'B' ? 2 : 0 });
+        cell[r].push({ hole: ch === '#', virus: ch === 'v' ? 1 : ch === 'V' ? 2 : 0, block: ch === 'b' || ch === 'w' ? 1 : ch === 'B' ? 2 : 0, worm: ch === 'w' ? 1 : 0 });
         pc[r].push(null);
       }
     }
@@ -140,8 +144,9 @@
       const o = lv.obj || {}, livre = (y, x) => !visto.has(y * C + x) && !(y === r0 && x === c0);
       const opc = [];
       const add = (cond) => { for (let y = 0; y < R; y++) for (let x = 0; x < C; x++) if (!cell[y][x].hole && livre(y, x) && cond(y, x)) opc.push([y, x]); return opc.length; };
-      if (o.virus && add((y, x) => cell[y][x].virus > 0)) {}
-      else if (o.blocos && add((y, x) => cell[y][x].block > 0)) {}
+      if (o.worms && add((y, x) => cell[y][x].worm > 0)) {}
+      else if (o.virus && add((y, x) => cell[y][x].virus > 0)) {}
+      else if (o.blocos && add((y, x) => cell[y][x].block > 0 && !cell[y][x].worm)) {}
       else if (o.arquivos && add((y, x) => { if (!combina(pc[y][x])) return false; for (let k = y - 1; k >= 0; k--) if (pc[k][x]?.t === 'f') return true; return false; })) {}
       else if (o.coletar && add((y, x) => combina(pc[y][x]) && o.coletar[pc[y][x].t] != null)) {}
       else add((y, x) => combina(pc[y][x]));
@@ -174,7 +179,10 @@
       for (const k of bloqueios) {
         const r = Math.floor(k / C), c = k % C, ce = cell[r][c];
         if (!ce.block) continue;
-        ce.block--; ev.blocks.push({ r, c, b: ce.block }); ev.pts += 100;
+        const w = !!ce.worm;
+        ce.block--;
+        if (w && !ce.block) { ce.worm = 0; st.wormHit = true; }
+        ev.blocks.push({ r, c, b: ce.block, w }); ev.pts += w ? PONTO_WORM : 100;
       }
     }
 
@@ -344,10 +352,31 @@
     }
     function martelo(r, c) { if (!jogavel(r, c) || !pc[r][c] || pc[r][c].t === 'f') return null; return dispara(r, c); }
 
-    const contar = () => { let virus = 0, blocos = 0; for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) { virus += cell[r][c].virus; blocos += cell[r][c].block; } return { virus, blocos }; };
+    const contar = () => { let virus = 0, blocos = 0, worms = 0; for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) { const ce = cell[r][c]; virus += ce.virus; if (ce.worm) worms++; else blocos += ce.block; } return { virus, blocos, worms }; };
+
+    /* worm: chamado no fim de cada jogada do jogador. Se nenhum worm foi destruído nela, um worm sorteado
+       se copia para uma casa vizinha que tenha uma peça comum (nunca especial nem arquivo).
+       Devolve { de: [r, c], r, c, id } (id = a peça que foi engolida) ou null */
+    function espalhar() {
+      const hit = st.wormHit; st.wormHit = false;
+      if (hit || !lv.obj.worms) return null;
+      const opc = [];
+      for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+        if (!cell[r][c].worm) continue;
+        for (const [dy, dx] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const y = r + dy, x = c + dx;
+          if (jogavel(y, x) && combina(pc[y][x]) && !pc[y][x].s) opc.push([r, c, y, x]);
+        }
+      }
+      if (!opc.length) return null;
+      const [r0, c0, y, x] = opc[Math.floor(rnd() * opc.length)], p = pc[y][x];
+      pc[y][x] = null; cell[y][x].block = 1; cell[y][x].worm = 1; st.wormCopias++;
+      if (!temJogada()) embaralhar();
+      return { de: [r0, c0], r: y, c: x, id: p.id, t: p.t };
+    }
 
     encher();
-    return { st, R, C, cell, pc, jogavel, podeTrocar, trocar, combo, passo, queda, baixar, jogadas, temJogada, embaralhar, turbo, dispara, martelo, pulso, contar };
+    return { st, R, C, cell, pc, jogavel, podeTrocar, trocar, combo, passo, queda, baixar, jogadas, temJogada, embaralhar, turbo, dispara, martelo, pulso, contar, espalhar };
   }
 
   /* jogada inteira sem animação (robô de calibragem). Devolve os pontos brutos ou null se a troca não vale */
@@ -367,6 +396,7 @@
     }
     let n = 0;
     while ((ev = M.passo(null, mult)) && n++ < 60) { evs.push(soma(ev)); cascata(); mult++; }
+    M.espalhar();
     if (!M.temJogada()) M.embaralhar();
     return { pts: total, evs };
   }
@@ -386,11 +416,12 @@
       if (o.esp) for (const [k, n] of Object.entries(o.esp)) out.push({ k, alvo: n, feito: Math.min(n, esp[k]) });
       if (o.virus) { lv._virus0 ??= q.virus; out.push({ k: 'virus', alvo: lv._virus0, feito: lv._virus0 - q.virus }); }
       if (o.blocos) { lv._blocos0 ??= q.blocos; out.push({ k: 'blocos', alvo: lv._blocos0, feito: lv._blocos0 - q.blocos }); }
+      if (o.worms) { lv._wormsMax = Math.max(lv._wormsMax || 0, q.worms); out.push({ k: 'worms', alvo: lv._wormsMax, feito: lv._wormsMax - q.worms }); } // o alvo cresce se eles se copiarem
       if (o.arquivos) out.push({ k: 'arquivos', alvo: o.arquivos, feito: Math.min(o.arquivos, M.st.arqColetado) });
       return out;
     };
     const completo = (pts13) => itens(pts13).every((x) => x.feito >= x.alvo);
-    const soPontos = !o.coletar && !o.esp && !o.virus && !o.blocos && !o.arquivos;
+    const soPontos = !o.coletar && !o.esp && !o.virus && !o.blocos && !o.arquivos && !o.worms;
     return { soma, itens, completo, soPontos };
   }
 

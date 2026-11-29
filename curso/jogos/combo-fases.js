@@ -5,10 +5,13 @@
      v  vírus (1 camada)    V  vírus (2 camadas)
      b  bloco corrompido    B  bloco corrompido duplo
      f  arquivo para baixar já no começo
+     w  worm (desde a fase 26): ocupa a casa como um bloco e se copia se a jogada não destruir nenhum
    obj: o que precisa fazer para vencer
      pontos: N (na escala de 13.000)  · coletar: { peça: quantidade }
      esp: { listras, sobrecarga, nuvem } (especiais a criar)
      virus: true (limpar todos) · blocos: true (quebrar todos) · arquivos: N (baixar N arquivos)
+     worms: true (eliminar todos os worms; desde a fase 26)
+   Regra: um tipo de objetivo novo só entra nas fases novas criadas junto com ele (as antigas não mudam).
    mov: jogadas · cores: quantos tipos de peça (5 ou 6)
    teto: pontos brutos que valem 13.000 (calibrado com o robô de teste)
    Peças: 0 cartão de memória · 1 cursor · 2 chip · 3 pendrive · 4 disquete · 5 monitor
@@ -22,6 +25,7 @@
     { nome: 'Rede Wi-Fi', cor: '168, 85, 247' },
     { nome: 'Nuvem', cor: '14, 165, 233' },
     { nome: 'Servidor Central', cor: '244, 63, 94' },
+    { nome: 'Firewall', cor: '249, 115, 22' },
   ];
   const FASES = [
     // ---------- Placa-mãe ----------
@@ -54,10 +58,17 @@
     { mov: 56, cores: 6, mapa: ['vvvvvvvv', 'VVVVVVVV', 'VV####VV', 'VV#..#VV', 'VV#..#VV', 'VV####VV', 'VVVVVVVV', 'vvvvvvvv'], obj: { virus: true }, dica: 'Duas Sobrecargas juntas explodem uma área enorme.' },
     { mov: 50, cores: 6, mapa: ['.f#..#f.', '........', '........', '#......#', '........', '........', '........', '..#..#..'], obj: { arquivos: 4 }, arqTela: 2, dica: 'Quatro arquivos: deixe as colunas livres.' },
     { mov: 54, cores: 6, mapa: ['f......f', '..BBBB..', '........', 'vv....vv', 'VVVbbVVV', 'VVVVVVVV', 'vvvvvvvv', 'vvvvvvvv'], obj: { virus: true, blocos: true, arquivos: 2 }, dica: 'A última fase da zona: o Servidor Central precisa de tudo o que você aprendeu.' },
+    // ---------- Firewall (novo objetivo: worms) ----------
+    { mov: 16, cores: 5, mapa: ['........', '.ww.....', '.w......', '........', '........', '......w.', '.....ww.', '........'], obj: { worms: true }, dica: 'Worms se copiam! Destrua pelo menos um pedaço a cada jogada, senão ele se espalha para uma casa vizinha.' },
+    { mov: 23, cores: 5, mapa: ['w......w', '........', '........', 'vvvvvvvv', 'vvvvvvvv', 'vvvvvvvv', '........', 'w......w'], obj: { worms: true, virus: true }, dica: 'Worms nos cantos e vírus no meio: não deixe os worms crescerem enquanto limpa.' },
+    { mov: 26, cores: 6, mapa: ['........', '.BB..BB.', '........', '...ww...', '...ww...', '........', '.BB..BB.', '........'], obj: { worms: true, blocos: true }, dica: 'Uma Sobrecarga perto do worm quebra vários pedaços de uma vez.' },
+    { mov: 24, cores: 5, mapa: ['.f....f.', '........', '........', 'w..ww..w', '........', '........', '........', '........'], obj: { worms: true, arquivos: 2 }, dica: 'Os worms travam a descida dos arquivos: abra caminho por eles.' },
+    { mov: 46, cores: 6, mapa: ['ww....ww', 'w......w', '..VVVV..', '..VbbV..', '..VbbV..', '..VVVV..', 'w......w', 'ww....ww'], obj: { worms: true, virus: true, blocos: true }, dica: 'O ataque final ao Firewall: quatro ninhos de worms, vírus duplos e blocos no centro.' },
   ];
   // teto (pontos brutos que valem 13.000): a mediana de um robô que joga bem cada fase.
   // Um aluno que joga com calma fica perto de 3 estrelas; Superstar e Megastar pedem combos e especiais
-  const TETO = [39900, 48800, 40400, 38800, 40400, 42200, 51500, 67700, 25800, 49900, 51700, 48800, 43700, 64200, 68100, 20500, 25500, 66000, 37300, 58000, 32400, 30800, 35200, 50500, 56800];
+  const TETO = [39900, 48800, 40400, 38800, 40400, 42200, 51500, 67700, 25800, 49900, 51700, 48800, 43700, 64200, 68100, 20500, 25500, 66000, 37300, 58000, 32400, 30800, 35200, 50500, 56800,
+    24500, 49800, 26800, 50300, 47600]; // 26–30 (Firewall): 0,92 × mediana do robô (a mesma proporção das fases antigas)
   FASES.forEach((f, i) => { f.n = i + 1; f.zona = Math.floor(i / 5); f.teto = TETO[i] || 10000; });
   const api = { FASES, ZONAS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

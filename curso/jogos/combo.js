@@ -86,9 +86,10 @@
     virus: svgP('<circle cx="20" cy="20" r="8"/><path d="M20 6v6M20 28v6M6 20h6M28 20h6M10 10l4 4M26 26l4 4M10 30l4-4M26 14l4-4"/><circle cx="17" cy="18" r="1.4" fill="#fff"/><circle cx="23" cy="21" r="1.4" fill="#fff"/>'),
     blocos: svgP('<rect x="6" y="8" width="28" height="24" rx="3"/><path d="M6 16h28M6 24h28M15 8v8M26 16v8M15 24v8"/><path d="M22 10l-3 5 4 3-3 5" stroke="#fde047"/>'),
     arquivos: svgP(ARQ),
+    worms: svgP('<path d="M8 27c0-5 4-6 7-6s6-3 6-7 3-6 6-6 6 3 6 6" stroke-width="6" stroke="#4ade80"/><circle cx="33" cy="14" r="1.6" fill="#052e16" stroke="none"/><path d="M8 27c0 3 2 5 5 5"/>'),
   };
   const objIco = (it) => (it.k[0] === 'p' && it.k !== 'pontos' ? `<span class="cd-oi pc3d">${pecaImg(it.t)}</span>` : `<span class="cd-oi ${it.k}">${OBJ_ICO[it.k]}</span>`);
-  const OBJ_TXT = { pontos: 'Faça os pontos', listras: 'Crie Varreduras', sobrecarga: 'Crie Sobrecargas', nuvem: 'Crie Nuvens', virus: 'Limpe os vírus', blocos: 'Quebre os blocos', arquivos: 'Baixe os arquivos' };
+  const OBJ_TXT = { pontos: 'Faça os pontos', listras: 'Crie Varreduras', sobrecarga: 'Crie Sobrecargas', nuvem: 'Crie Nuvens', virus: 'Limpe os vírus', blocos: 'Quebre os blocos', arquivos: 'Baixe os arquivos', worms: 'Elimine os worms' };
   /* curiosidades de informática que aparecem no caminho do mapa ("Você sabia?") */
   const CURIOSIDADES = [
     ['O primeiro mouse era de madeira', 'Em 1964, o engenheiro Douglas Engelbart criou o primeiro mouse: uma caixinha de madeira com duas rodinhas de metal por baixo. O nome veio do fio, que lembrava o rabo de um ratinho.'],
@@ -305,6 +306,7 @@
     nuvem: () => { [196, 247, 294, 392, 494].forEach((f, k) => nota(f, { d: .7, vol: .05, quando: k * .05, at: .02 })); ruido(.6, { vol: .04, de: 1500, ate: 400, tipo: 'bandpass', at: .15 }); },
     estrela: (i) => { const f = [262, 294, 330, 392, 440, 523, 587][Math.min(i, 6)]; nota(f, { d: .7, vol: .11, at: .006 }); nota(f * 2.01, { d: .4, vol: .025 }); nota(f / 2, { d: .5, tipo: 'triangle', vol: .05, corte: 600 }); },
     moeda: () => { nota(659, { d: .16, tipo: 'triangle', vol: .05, corte: 1800 }); nota(880, { d: .14, tipo: 'triangle', vol: .03, quando: .05, corte: 1800 }); },
+    verme: () => { nota(98, { d: .32, tipo: 'sawtooth', vol: .035, glide: 1.6 }); nota(147, { d: .22, tipo: 'triangle', vol: .04, quando: .16, glide: .7 }); ruido(.2, { vol: .03, de: 300, ate: 120, q: 2, quando: .1 }); },
     baixar: () => { nota(523, { d: .35, vol: .08, glide: .5 }); nota(262, { d: .3, tipo: 'triangle', vol: .05, quando: .12 }); },
     embaralhar: () => { ruido(.5, { vol: .07, de: 500, ate: 1500, q: 1.5 }); [0, 1, 2, 3, 4].forEach((k) => nota(196 + k * 25, { d: .07, tipo: 'triangle', vol: .04, quando: k * .07, corte: 1000 })); },
     martelo: () => { nota(90, { d: .28, vol: .22, glide: .6, at: .003 }); ruido(.18, { vol: .12, de: 900, ate: 200, q: 1 }); },
@@ -542,12 +544,34 @@
         </div>`, 'cd-s-load');
       const imgs = ['estrela-vazia', 'estrela-amarela', 'estrela-superstar', 'estrela-megastar', 'titulo-superstar', 'titulo-megastar'].map((n) => `assets/estrelas/${n}.png`).concat(COIN);
       let feitos = 0; imgs.forEach((src) => { const im = new Image(); im.onload = im.onerror = () => feitos++; im.src = src; });
-      const t0 = performance.now(), DUR = 1900;
+      /* as músicas da tela inicial e do mapa baixam aqui (com o progresso real na barra), para a da tela
+         inicial já entrar na hora. Se a internet estiver lenta, depois de 9 s o jogo segue e ela entra quando chegar */
+      const parte = {}, PESO = { menu: 5, mapa: 3 };
+      const a = somOn ? audio() : null;
+      if (a) Object.keys(PESO).forEach((k) => {
+        if (musicaBuf[k]) { parte[k] = 1; return; }
+        parte[k] = 0;
+        musicaLoad[k] = fetch(MUS[k].url).then(async (r) => {
+          const len = +r.headers.get('content-length') || 0;
+          if (!r.body || !len) return r.arrayBuffer();
+          const rd = r.body.getReader(), pedacos = []; let got = 0;
+          for (;;) { const { done, value } = await rd.read(); if (done) break; pedacos.push(value); got += value.length; parte[k] = Math.min(.95, (got / len) * .95); }
+          const out = new Uint8Array(got); let o = 0; pedacos.forEach((x) => { out.set(x, o); o += x.length; });
+          return out.buffer;
+        }).then((b) => new Promise((ok, erro) => a.decodeAudioData(b, ok, erro)))
+          .then((buf) => { parte[k] = 1; return (musicaBuf[k] = buf); })
+          .catch(() => { parte[k] = 1; musicaLoad[k] = null; return null; });
+      });
+      const baixando = () => Object.values(parte).some((v) => v < 1);
+      const t0 = performance.now(), DUR = 1900, LIMITE = 9000;
       const tick = () => {
         if (!vivo || !s.isConnected) return;
-        const k = Math.min(1, (performance.now() - t0) / DUR), p = Math.round(Math.min(k, (feitos + 1) / (imgs.length + 1) + k * .3, 1) * 100);
+        const dt = performance.now() - t0, k = Math.min(1, dt / DUR);
+        const pesos = Object.keys(parte).reduce((t, x) => t + PESO[x], 0), total = imgs.length + 1 + pesos;
+        const real = (feitos + 1 + Object.entries(parte).reduce((t, [x, v]) => t + v * PESO[x], 0)) / total;
+        const p = dt > LIMITE ? 100 : Math.round(Math.min(k, real) * 100);
         s.querySelector('#cd-lb').style.transform = `scaleX(${p / 100})`;
-        s.querySelector('#cd-lt').textContent = p >= 100 ? 'Pronto!' : `Carregando ${p}%`;
+        s.querySelector('#cd-lt').textContent = p >= 100 ? 'Pronto!' : baixando() ? `Baixando conteúdo… ${p}%` : `Carregando ${p}%`;
         if (p < 100) requestAnimationFrame(tick); else later(menu, 380);
       };
       requestAnimationFrame(tick);
@@ -660,8 +684,6 @@
           <li><span class="cd-p demo t2 s-k"><span class="cd-pi">${teclaHTML({ id: 0, t: 2 })}</span></span><div><b>Tecla</b><small>4 iguais formando um quadrado. Quando dispara, salta até uma casa do objetivo da fase e explode ela.</small></div></li>
         </ul>
         <p class="cd-help-c"><b>Dois toques</b> em cima de um especial ativam o poder dele na hora (gasta 1 jogada).</p>
-        <p class="cd-help-c"><b>Combine especiais entre si</b> para efeitos gigantes: Varredura + Sobrecarga, Nuvem + Varredura, Nuvem + Nuvem…</p>
-        <p class="cd-help-c">Vírus verdes ficam por baixo das peças; blocos corrompidos quebram com combinações ao lado; arquivos descem até a saída embaixo.</p>
         <button type="button" class="cd-btn" data-x>Entendi</button>`);
       m.querySelector('[data-x]').addEventListener('click', fecha);
     }
@@ -687,13 +709,15 @@
       const px = (i) => (xDe(i) / 100) * W;
 
       // céu de cada zona (com o desenho de circuitos) e a faixa com o nome dela
-      const DECOR = [[2, 0], [0, 3], [1, 5], [5, 3], [4, 2]]; // peças 3D que enfeitam cada zona
+      const DECOR = [[2, 0], [0, 3], [1, 5], [5, 3], [4, 2], [3, 1]]; // peças 3D que enfeitam cada zona
       let h = '';
       ZONAS.forEach((z, k) => {
         const { top, bot } = zonaDe(k), feitas = FASES.slice(k * 5, k * 5 + 5).reduce((a, lv) => a + starsOf(f[lv.n] || 0), 0);
-        h += `<div class="cd-zone z${k}" style="top:${top}px;height:${bot - top}px;--zc:${z.cor}"></div>`;
+        const fechada = k > zAtual; // área à frente da fase atual: escura e sem toque (só as pílulas dos jogadores respondem)
+        h += `<div class="cd-zone z${k}${fechada ? ' lock' : ''}" style="top:${top}px;height:${bot - top}px;--zc:${z.cor}"></div>`;
+        if (fechada) h += `<div class="cd-zlock" style="top:${top}px;height:${bot - top}px" aria-hidden="true"></div>`;
         const yb = k ? yDe(k * 5) + GAP * .52 : yDe(0) + 92, meio = k ? (xDe(k * 5) + xDe(k * 5 - 1)) / 2 : xDe(0);
-        h += `<div class="cd-zbanner ${meio > 50 ? 'l' : 'r'}" style="top:${yb}px;--zc:${z.cor}"><b>${k + 1}</b><span><strong>${esc(z.nome)}</strong><small>Fases ${k * 5 + 1}–${k * 5 + 5} · ${ico('star')}${feitas}/25</small></span></div>`;
+        h += `<div class="cd-zbanner ${meio > 50 ? 'l' : 'r'}${fechada ? ' lock' : ''}" style="top:${yb}px;--zc:${z.cor}"${fechada ? ' aria-label="Área fechada"' : ''}><b>${fechada ? ico('lock') : k + 1}</b><span><strong>${esc(z.nome)}</strong><small>Fases ${k * 5 + 1}–${k * 5 + 5} · ${ico('star')}${feitas}/25</small></span></div>`;
       });
       // terreno embaixo: morros em camadas (placa de circuito) e a placa de início
       h += `<svg class="cd-terrain" viewBox="0 0 ${W} 260" preserveAspectRatio="none" aria-hidden="true">
@@ -733,6 +757,19 @@
         </button>`;
       }).join('');
       // curiosidades: botões "Você sabia?" no espaço livre ao lado das fases (no meio entre a borda e o caminho)
+      // novidades: em cada área onde estreia um tipo de objetivo, um selo com o ícone dele (abre a explicação
+      // só quando o jogador já está naquela área)
+      const estreias = {}, jaVisto = new Set();
+      FASES.forEach((lv, i) => tiposDe(lv).forEach((t) => { if (jaVisto.has(t)) return; jaVisto.add(t); (estreias[lv.zona] ||= { i, tipos: [] }).tipos.push({ t, lv }); }));
+      const selos = Object.entries(estreias).map(([zk, e]) => {
+        const xn = xDe(e.i), esq = xn - 12, dir = 88 - xn, lado = esq > dir ? 'l' : 'r';
+        return { zona: +zk, i: e.i, tipos: e.tipos, y: yDe(e.i) - 40, x: lado === 'l' ? esq / 2 : xn + 12 + dir / 2 };
+      });
+      h += selos.map((sl, k) => {
+        const fechado = sl.zona > zAtual, t0 = sl.tipos[0], it = itemDe(t0.t, t0.lv);
+        return `<button type="button" class="cd-novo-selo${fechado ? ' lock' : ''}" data-selo="${k}" style="left:${sl.x}%;top:${sl.y}px;--zc:${ZONAS[sl.zona].cor}" ${fechado ? 'disabled aria-label="Objetivo novo: abre quando você chegar nesta área"' : `aria-label="Objetivo novo nesta área: ${esc(NOVO_OBJ[t0.t]?.[0] || '')}"`}>
+          <i class="ns-ring" aria-hidden="true"></i>${objIco(it)}<span class="ns-tag">${fechado ? ico('lock') : ''}Novo</span>${sl.tipos.length > 1 ? `<b class="ns-n">+${sl.tipos.length - 1}</b>` : ''}</button>`;
+      }).join('');
       const fatos = [];
       for (let i = 1, qi = 0; i < N && qi < CURIOSIDADES.length; i += 2) {
         if (i % 5 === 0) i++; // longe das faixas das zonas
@@ -741,9 +778,10 @@
         const livre = lado === 'l' ? xn - 12 : 88 - xn; // % de espaço até a fase
         if (livre < 26) continue;
         const x = lado === 'l' ? (xn - 12) / 2 : xn + 12 + (88 - xn) / 2; // centro do espaço livre
-        fatos.push({ y: yDe(i), lado, x, q: qi++ });
+        if (selos.some((sl) => Math.abs(sl.y - yDe(i)) < 80 && Math.abs(sl.x - x) < 22)) continue; // não fica em cima de um selo
+        fatos.push({ y: yDe(i), lado, x, q: qi++, fechado: FASES[i].zona > zAtual });
       }
-      h += fatos.map((f) => `<button type="button" class="cd-fact" data-q="${f.q}" style="left:${f.x}%;top:${f.y}px" aria-label="Você sabia? ${esc(CURIOSIDADES[f.q][0])}"><i>${ico('luz')}</i></button>`).join('');
+      h += fatos.map((f) => `<button type="button" class="cd-fact${f.fechado ? ' lock' : ''}" data-q="${f.q}" style="left:${f.x}%;top:${f.y}px" ${f.fechado ? 'disabled aria-label="Curiosidade: abre quando você chegar nesta área"' : `aria-label="Você sabia? ${esc(CURIOSIDADES[f.q][0])}"`}><i>${ico('luz')}</i></button>`).join('');
       h += '<div class="cd-fact-pop" id="cd-fact-pop" hidden></div>';
       // enfeites: peças 3D flutuando dos lados, longe da estrada e dos botões de curiosidade
       ZONAS.forEach((z, k) => [0, 1, 2].forEach((q) => {
@@ -777,7 +815,12 @@
       // tocar no botão abre a curiosidade num cartão maior, no centro, por cima do mapa; tocar fora ou no X fecha
       const pop = s.querySelector('#cd-fact-pop');
       const fechaPop = () => { if (pop.hidden) return; pop.classList.remove('in'); s.querySelectorAll('.cd-fact.on').forEach((b) => b.classList.remove('on')); setTimeout(() => { if (!pop.classList.contains('in')) pop.hidden = true; }, 330); };
-      s.querySelectorAll('.cd-fact').forEach((b) => b.addEventListener('click', (e) => {
+      s.querySelectorAll('.cd-novo-selo:not(.lock)').forEach((b) => b.addEventListener('click', (e) => {
+        e.stopPropagation(); fechaPop();
+        const sl = selos[+b.dataset.selo];
+        cartoesObj(sl.tipos.map(({ t, lv }) => ({ t, it: itemDe(t, lv) })), ZONAS[sl.zona].cor);
+      }));
+      s.querySelectorAll('.cd-fact:not(.lock)').forEach((b) => b.addEventListener('click', (e) => {
         e.stopPropagation();
         if (b.classList.contains('on')) return fechaPop();
         s.querySelectorAll('.cd-fact.on').forEach((x) => x.classList.remove('on'));
@@ -815,7 +858,7 @@
       const lv = FASES[n - 1], z = ZONAS[lv.zona], pts = prog()[n] || 0;
       const M = Mo.criar(JSON.parse(JSON.stringify(lv))), O = Mo.objetivo(JSON.parse(JSON.stringify(lv)), M);
       const st = starsOf(pts), rk = rankOf(pts), kind = rk === 'mega' ? 'megastar' : rk === 'super' ? 'superstar' : 'amarela';
-      const enfeite = [2, 0, 1, 5, 4][lv.zona];
+      const enfeite = [2, 0, 1, 5, 4, 3][lv.zona] ?? 2;
       const { m, fecha } = modal(`
         <i class="lv-glow" aria-hidden="true"></i>
         <img class="lv-peek a" src="${IMG3D(enfeite)}" alt=""><img class="lv-peek b" src="${IMG3D((enfeite + 3) % 6)}" alt="">
@@ -842,6 +885,70 @@
     /* =========================================================
        5. a partida
        ========================================================= */
+    /* ---------- objetivo novo: na primeira vez que o jogador encontra um tipo de objetivo, uma tela explica ----------
+       Conta como já visto o que está guardado neste aparelho e os objetivos das fases que ele já venceu */
+    const TIPO_OBJ = (it) => (it.k[0] === 'p' && it.k !== 'pontos' ? 'coletar' : it.k);
+    const NOVO_OBJ = {
+      pontos: ['Faça os pontos', 'Combine peças antes de acabarem as jogadas até chegar na pontuação pedida.', ['Combinações em cadeia multiplicam os pontos', 'Especiais valem mais pontos']],
+      coletar: ['Junte as peças', 'Combine as peças mostradas no objetivo até o contador de cada uma chegar a zero.', ['Uma Nuvem trocada com a peça certa leva todas daquele tipo', 'O contador desce a cada peça combinada']],
+      listras: ['Crie Varreduras', 'Junte 4 peças iguais em fila para criar uma Varredura. Crie quantas o objetivo pede.', ['Na horizontal ela limpa a coluna; na vertical, a linha']],
+      sobrecarga: ['Crie Sobrecargas', 'Junte peças iguais em formato de L ou T para criar uma Sobrecarga.', ['Ela explode tudo em volta (3×3)']],
+      nuvem: ['Crie Nuvens', 'Junte 5 peças iguais em fila para criar a Nuvem.', ['Troque a Nuvem com uma peça e todas daquele tipo somem']],
+      virus: ['Limpe os vírus', 'Os vírus verdes ficam por baixo das peças. Combine peças em cima deles até não sobrar nenhum.', ['Os vírus escuros têm duas camadas: limpe duas vezes', 'Varreduras limpam muitos de uma vez']],
+      blocos: ['Quebre os blocos', 'Os blocos corrompidos não deixam as peças passarem. Combine peças do lado deles para quebrar.', ['Os blocos duplos precisam de dois golpes', 'Especiais também quebram os blocos']],
+      arquivos: ['Baixe os arquivos', 'Leve os arquivos até a saída embaixo do tabuleiro: abra espaço e eles descem sozinhos.', ['Eles só saem pela parte de baixo de cada coluna']],
+      worms: ['Elimine os worms', 'Os worms são pragas que se copiam! Eles quebram como os blocos: com combinações ao lado ou especiais.', ['Se uma jogada termina sem destruir nenhum, um worm se copia para a casa vizinha', 'Ataque um pouco a cada jogada para eles não crescerem']],
+    };
+    const vistosKey = () => `hc:oc-obj-vistos:${meuId() || 'anon'}`;
+    function objVistos() {
+      let v = []; try { v = JSON.parse(localStorage.getItem(vistosKey()) || '[]'); } catch {}
+      const set = new Set(Array.isArray(v) ? v : []), f = prog();
+      FASES.forEach((lv) => { if (f[lv.n] > 0) tiposDe(lv).forEach((t) => set.add(t)); });
+      return set;
+    }
+    function tiposDe(lv) {
+      const o = lv.obj, out = [];
+      if (o.pontos) out.push('pontos'); if (o.coletar) out.push('coletar');
+      if (o.esp) Object.keys(o.esp).forEach((k) => out.push(k));
+      ['virus', 'blocos', 'arquivos', 'worms'].forEach((k) => { if (o[k]) out.push(k); });
+      return out;
+    }
+    function marcaVistos(ts) { const set = objVistos(); ts.forEach((t) => set.add(t)); try { localStorage.setItem(vistosKey(), JSON.stringify([...set])); } catch {} }
+    /* mostra as telas (uma por objetivo novo) e resolve quando o jogador toca em "Entendi" */
+    /* item de objetivo (para o ícone) de um tipo numa fase: "coletar" usa a 1ª peça pedida */
+    const itemDe = (t, lv) => (t === 'coletar' ? { k: 'p' + Object.keys(lv.obj.coletar)[0], t: +Object.keys(lv.obj.coletar)[0] } : { k: t });
+    function telaNovoObj(lv, O) {
+      const vistos = objVistos(), its = O.itens(0), novos = [];
+      tiposDe(lv).forEach((t) => { if (!vistos.has(t) && NOVO_OBJ[t] && !novos.some((x) => x.t === t)) novos.push({ t, it: its.find((x) => TIPO_OBJ(x) === t) }); });
+      if (!novos.length) return Promise.resolve();
+      return cartoesObj(novos, ZONAS[lv.zona].cor, true);
+    }
+    /* cartões de explicação (um por tipo); marca = guardar como vistos ao terminar */
+    function cartoesObj(novos, cor, marca = false) {
+      return new Promise((ok) => {
+        let i = 0;
+        const { m, fecha } = modal('', 'cd-pre cd-novo' + (marca ? ' fixo' : ''));
+        const sheet = m.querySelector('.cd-sheet'); sheet.style.setProperty('--zc', cor);
+        const pinta = () => {
+          const { t, it } = novos[i], [tit, txt, dicas] = NOVO_OBJ[t], ult = i === novos.length - 1;
+          sheet.innerHTML = `
+            <i class="lv-glow" aria-hidden="true"></i>
+            <span class="nv-kick">${ico('star')}Novo objetivo</span>
+            <div class="nv-ic">${it ? objIco(it) : `<span class="cd-oi ${t}">${OBJ_ICO[t] || ''}</span>`}<i></i></div>
+            <h3 class="nv-t">${esc(tit)}</h3>
+            <p class="nv-txt">${esc(txt)}</p>
+            <ul class="nv-dicas">${dicas.map((d) => `<li>${ico('luz')}<span>${esc(d)}</span></li>`).join('')}</ul>
+            ${novos.length > 1 ? `<div class="nv-dots">${novos.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>` : ''}
+            <button type="button" class="cd-btn big oc-play" data-a="ok"><span class="oc-play-t">${ult ? 'ENTENDI!' : 'PRÓXIMO'}</span></button>`;
+          sheet.classList.remove('nv-troca'); void sheet.offsetWidth; sheet.classList.add('nv-troca');
+          sheet.querySelector('[data-a="ok"]').addEventListener('click', () => {
+            if (!ult) { i++; SOM.troca(); return pinta(); }
+            if (marca) marcaVistos(novos.map((x) => x.t)); fecha(); setTimeout(ok, 280);
+          });
+        };
+        pinta();
+      });
+    }
     function partida(n, extra = null) {
       musicaPara(); // durante a fase não tem música (se ainda houver alguma tocando, some num fade)
       { const a = audio(); if (a) carregaMusica(a, 'oc'); } // deixa a do OVERCLOCK pronta para entrar sem atraso
@@ -899,7 +1006,7 @@
         for (let r = 0; r < M.R; r++) for (let c = 0; c < M.C; c++) {
           const ce = M.cell[r][c]; if (ce.hole) continue;
           h += `<i class="cd-cell${(r + c) % 2 ? ' alt' : ''}${ce.virus ? ' v' + ce.virus : ''}" data-cl="${r}-${c}" style="--x:${c};--y:${r}"></i>`;
-          if (ce.block) h += `<i class="cd-blk b${ce.block}" data-bk="${r}-${c}" style="--x:${c};--y:${r}"></i>`;
+          if (ce.block) h += `<i class="cd-blk b${ce.block}${ce.worm ? ' wm' : ''}" data-bk="${r}-${c}" style="--x:${c};--y:${r}"></i>`;
         }
         // saídas dos arquivos (embaixo de cada coluna)
         if (lv.obj.arquivos) for (let c = 0; c < M.C; c++) { let r = M.R - 1; while (r >= 0 && M.cell[r][c].hole) r--; if (r >= 0) h += `<i class="cd-exit" style="--x:${c};--y:${r + 1}"></i>`; }
@@ -916,7 +1023,7 @@
       function pecas() { for (let r = 0; r < M.R; r++) for (let c = 0; c < M.C; c++) { const p = M.pc[r][c]; if (p) pecaEl(p, r, c); } }
       function atualizaFundo(ev) {
         ev.virus?.forEach(({ r, c, v }) => { const el = board.querySelector(`[data-cl="${r}-${c}"]`); if (!el) return; el.classList.remove('v1', 'v2'); if (v) el.classList.add('v' + v); faisca(r, c, '#86efac', 5); });
-        ev.blocks?.forEach(({ r, c, b }) => { const el = board.querySelector(`[data-bk="${r}-${c}"]`); if (!el) return; if (!b) { el.classList.add('out'); setTimeout(() => el.remove(), 300); } else { el.className = `cd-blk b${b} hit`; } faisca(r, c, '#fdba74', 7); });
+        ev.blocks?.forEach(({ r, c, b, w }) => { const el = board.querySelector(`[data-bk="${r}-${c}"]`); if (!el) return; if (!b) { el.classList.add('out'); setTimeout(() => el.remove(), 300); } else { el.className = `cd-blk b${b}${w ? ' wm' : ''} hit`; } faisca(r, c, w ? '#4ade80' : '#fdba74', w ? 9 : 7); });
       }
 
       /* ---------- HUD ---------- */
@@ -1161,7 +1268,25 @@
         hud();
         await depois();
       }
+      /* worm: se a jogada não destruiu nenhum, um worm estica até a casa vizinha e engole a peça dela */
+      async function verme() {
+        const w = M.espalhar(); if (!w) return;
+        const el = els.get(w.id); els.delete(w.id);
+        const [x0, y0] = centro(...w.de), [x1, y1] = centro(w.r, w.c);
+        const ponte = document.createElement('i'); ponte.className = 'cd-wbridge';
+        ponte.style.cssText = `left:${x0}px;top:${y0}px;width:${Math.hypot(x1 - x0, y1 - y0)}px;rotate:${Math.atan2(y1 - y0, x1 - x0)}rad`;
+        fx.appendChild(ponte); setTimeout(() => ponte.remove(), 700);
+        SOM.verme?.();
+        await sleep(260);
+        if (el) { el.classList.add('comida'); setTimeout(() => el.remove(), 380); }
+        const b = document.createElement('i'); b.className = 'cd-blk b1 wm nasce'; b.dataset.bk = `${w.r}-${w.c}`; pos(b, w.r, w.c); board.appendChild(b);
+        texto(w.r, w.c, 'Copiou!', 'wm'); vibra(25); hud();
+        await sleep(420);
+        b.classList.remove('nasce');
+        if (!M.temJogada()) await reposiciona();
+      }
       async function depois() {
+        await verme();
         if (fim()) return;
         if (!M.temJogada()) { banner('Sem jogadas: embaralhando…'); await sleep(700); SOM.embaralhar(); M.embaralhar(); await reposiciona(); }
         ocupado = false; ocioso();
@@ -1490,8 +1615,10 @@
       // entrada: a tela se monta em sequência (topo desce, arco se desenha e as estrelas acendem,
       // as casas do tabuleiro aparecem em onda, as peças caem, os poderes sobem); só depois dá para jogar
       s.classList.add('monta'); board.classList.add('intro'); ocupado = true;
-      later(() => { board.classList.remove('intro'); s.classList.remove('monta'); ocupado = false; ocioso(); }, 2100);
-      later(() => banner(`<span class="bn-kick">${esc(z.nome)}</span><b class="bn-big"><span class="s">FASE ${n}</span><span class="f">FASE ${n}</span></b><div class="bn-objs">${objHTML(lv, M, O, 0)}</div><small>${O.itens(0).map(objTxt).join(' · ')}</small>`, 'fase', 2300), 1500);
+      // objetivo que o jogador nunca viu: a tela de explicação aparece antes de liberar o tabuleiro
+      const explica = new Promise((ok) => later(() => telaNovoObj(lv, O).then(ok), 1300));
+      later(() => { board.classList.remove('intro'); s.classList.remove('monta'); explica.then(() => { if (!vivo) return; ocupado = false; ocioso(); }); }, 2100);
+      explica.then(() => vivo && banner(`<span class="bn-kick">${esc(z.nome)}</span><b class="bn-big"><span class="s">FASE ${n}</span><span class="f">FASE ${n}</span></b><div class="bn-objs">${objHTML(lv, M, O, 0)}</div><small>${O.itens(0).map(objTxt).join(' · ')}</small>`, 'fase', 2300));
       ocioso();
       jogo = { stop: () => { ro.disconnect(); roNomes.disconnect(); clearTimeout(ociosoT); offLoja?.(); }, M, jogada, livre: () => !ocupado && !acabou }; // M/jogada: para testes
       atual = jogo;

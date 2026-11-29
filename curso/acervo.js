@@ -570,21 +570,32 @@
       id: 'jc', titulo: 'Jogos para celular', sub: 'Jogos maiores, com tela de carregamento, menu, mapa e fases internas, feitos para jogar no celular (também abrem no computador). Ficam na tela do curso, na seção "Jogos para celular", abaixo dos Minijogos.',
       itens: [
         {
-          cod: 'JC-01', nome: 'Overclock Match', prev: 'combo', fases: 25, abrir: '#informatica/jogo-JC-01',
-          desc: 'Jogo de combinar 3 peças iguais no universo da informática: cartão de memória, cursor, chip, pendrive, disquete e monitor, em 3D. Tem 25 fases em 5 zonas (Placa-mãe, Memória RAM, Rede Wi-Fi, Nuvem e Servidor Central), especiais, objetivos variados e estrelas até o Megastar. Cada vitória rende até 49,57 moedas do Saldo HC, conforme as estrelas.',
+          cod: 'JC-01', nome: 'Overclock Match', prev: 'combo', fases: 30, abrir: '#informatica/jogo-JC-01',
+          desc: 'Jogo de combinar 3 peças iguais no universo da informática: cartão de memória, cursor, chip, pendrive, disquete e monitor, em 3D. Tem 30 fases em 6 zonas (Placa-mãe, Memória RAM, Rede Wi-Fi, Nuvem, Servidor Central e Firewall), especiais, objetivos variados e estrelas até o Megastar. Cada vitória rende até 49,57 moedas do Saldo HC, conforme as estrelas.',
           como: [
             'Tela de carregamento com curiosidades de informática, menu (Jogar, Como jogar, som) e mapa das fases com o caminho e as estrelas de cada uma',
             'Arrastar uma peça (ou tocar em duas vizinhas) troca de lugar; 3 ou mais iguais em linha somem e as de cima caem',
             'Especiais: 4 em fila = Varredura (limpa a linha ou a coluna); L ou T = Sobrecarga (explode 3×3); 5 em fila = Nuvem (troque com uma peça e todas daquele tipo somem)',
             'Especiais juntos: Varredura + Varredura faz uma cruz; Varredura + Sobrecarga limpa 3 linhas e 3 colunas; Sobrecarga + Sobrecarga explode 5×5; Nuvem + especial transforma todas daquele tipo; Nuvem + Nuvem limpa o tabuleiro',
-            'Objetivos das fases: pontos, juntar peças, criar especiais, limpar vírus (1 ou 2 camadas), quebrar blocos corrompidos e baixar arquivos (levar até a saída embaixo)',
+            'Objetivos das fases: pontos, juntar peças, criar especiais, limpar vírus (1 ou 2 camadas), quebrar blocos corrompidos, baixar arquivos (levar até a saída embaixo) e eliminar worms (ver a lista de objetivos abaixo)',
+            'Regra dos objetivos novos: cada tipo de objetivo novo entra só nas fases criadas junto com ele, daquela fase em diante; as fases antigas não mudam',
             'Pontos na escala de 13.000: 5 estrelas a cada 2.000, Superstar em 11.000 e Megastar em 12.000; vencer a fase garante pelo menos 1 estrela',
             'Moedas a cada vitória: 7,00 por estrela, +6,57 no Superstar e +8,00 no Megastar (até 49,57). A barra enche mais rápido que a do robô de calibragem (FACIL = 0,62 em combo.js)',
             'Sobrou jogada? "Overclock": cada uma vira uma Varredura que dispara e soma pontos',
             'Poderes comprados em quantidade na Loja de itens (categoria Poderes): Caneta Laser (12,00, apaga uma peça), Loop Infinito (8,00, embaralha o tabuleiro) e Pulso Elétrico (18,00, descarga em cruz). Cada uso gasta 1. Quando as jogadas acabam, +5 jogadas por 25,00 do saldo',
             'Progresso salvo na conta do aluno (informatica_progresso, linha "jogo-JC-01"): melhor pontuação de cada fase',
           ],
-          campos: [['mov', 'Jogadas da fase'], ['cores', 'Quantos tipos de peça (5 ou 6)'], ['mapa', 'O tabuleiro, linha por linha: . casa, # buraco, v/V vírus, b/B bloco, f arquivo'], ['obj', 'pontos, coletar, esp (especiais), virus, blocos, arquivos'], ['teto', 'Pontos brutos que valem 13.000 (calibrado por um robô de teste)']],
+          campos: [['mov', 'Jogadas da fase'], ['cores', 'Quantos tipos de peça (5 ou 6)'], ['mapa', 'O tabuleiro, linha por linha: . casa, # buraco, v/V vírus, b/B bloco, f arquivo, w worm'], ['obj', 'pontos, coletar, esp (especiais), virus, blocos, arquivos, worms'], ['teto', 'Pontos brutos que valem 13.000 (calibrado por um robô de teste)']],
+          /* tipos de objetivo e a fase em que cada um estreou (ao criar um tipo novo, acrescente aqui) */
+          objetivos: [
+            ['Pontos', 1, 'Fazer a pontuação pedida antes de acabarem as jogadas'],
+            ['Juntar peças', 2, 'Combinar uma quantidade de peças de um tipo (cartão, cursor, disquete…)'],
+            ['Vírus', 3, 'Limpar os vírus verdes por baixo das peças; os escuros têm 2 camadas (desde a fase 8)'],
+            ['Criar especiais', 4, 'Criar Varreduras (fase 4), Sobrecargas (fase 7) ou Nuvens (fase 13)'],
+            ['Blocos corrompidos', 5, 'Quebrar os blocos com combinações ao lado ou especiais; os duplos levam 2 golpes (desde a fase 12)'],
+            ['Arquivos', 6, 'Levar os arquivos até a saída embaixo do tabuleiro para baixá-los'],
+            ['Worms', 26, 'Pragas verdes que ocupam a casa e quebram como os blocos. Se uma jogada termina sem destruir nenhum worm, um deles se copia para uma casa vizinha e engole a peça dela. Para vencer, elimine todos'],
+          ],
         },
       ],
     },
@@ -695,6 +706,7 @@
       </div>
       <div class="av-blocks">
         ${it.como ? `<section class="av-block"><h4><i data-icon="check"></i>Como funciona</h4><ul class="av-how">${it.como.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></section>` : ''}
+        ${it.objetivos ? `<section class="av-block"><h4><i data-icon="trophy"></i>Tipos de objetivo</h4><dl class="av-fields av-objs">${it.objetivos.map(([k, f, v]) => `<dt><code>${esc(k)}</code></dt><dd><b>Desde a fase ${f}.</b> ${esc(v)}</dd>`).join('')}</dl></section>` : ''}
         ${it.campos ? `<section class="av-block"><h4><i data-icon="settings"></i>Ajustes de cada nível</h4><dl class="av-fields">${it.campos.map(([k, v]) => `<dt><code>${esc(k)}</code></dt><dd>${esc(v)}</dd>`).join('')}</dl></section>` : ''}
         <section class="av-block wide"><h4><i data-icon="grid"></i>Onde aparece</h4>${usage(it, list)}</section>
       </div>`;
@@ -783,7 +795,8 @@
         </section>
         <div class="av-blocks">
           ${it.como ? `<section class="av-block"><h4><i data-icon="check"></i>Como funciona</h4><ul class="av-how">${it.como.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></section>` : ''}
-          ${it.campos ? `<section class="av-block"><h4><i data-icon="settings"></i>Ajustes de cada nível</h4><dl class="av-fields">${it.campos.map(([k, v]) => `<dt><code>${esc(k)}</code></dt><dd>${esc(v)}</dd>`).join('')}</dl></section>` : ''}
+          ${it.objetivos ? `<section class="av-block"><h4><i data-icon="trophy"></i>Tipos de objetivo</h4><dl class="av-fields av-objs">${it.objetivos.map(([k, f, v]) => `<dt><code>${esc(k)}</code></dt><dd><b>Desde a fase ${f}.</b> ${esc(v)}</dd>`).join('')}</dl></section>` : ''}
+        ${it.campos ? `<section class="av-block"><h4><i data-icon="settings"></i>Ajustes de cada nível</h4><dl class="av-fields">${it.campos.map(([k, v]) => `<dt><code>${esc(k)}</code></dt><dd>${esc(v)}</dd>`).join('')}</dl></section>` : ''}
           <section class="av-block wide"><h4><i data-icon="grid"></i>Onde aparece</h4>${usage(it, list)}</section>
         </div>
         ${irmaos.length ? `<section class="av-more"><h3>Outros: ${esc(g.titulo.toLowerCase())}</h3><div class="av-tiles">${irmaos.map((x) => tileHTML(x, list)).join('')}</div></section>` : ''}
