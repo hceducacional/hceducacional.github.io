@@ -1052,12 +1052,13 @@ window.HC_cashFmt = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR', {
   let intro = null;
   function introStart(n, l, opt = {}) {
     introEnd(true);
-    const p = progress(n), num = String(n).padStart(2, '0');
+    // opt.chip = { num, titulo, small }: selo próprio (ex.: jogos para celular), sem olhar o progresso da lição
+    const p = opt.chip ? null : progress(n), num = opt.chip ? opt.chip.num : String(n).padStart(2, '0');
     const what = opt.sub || (p?.done ? 'Refazer a lição' : p && p.lvl > 0 ? `Continuando · Nível ${Math.min(p.lvl + 1, p.total)} de ${p.total}` : 'Começando agora');
     const sb = document.querySelector('.sidebar');
     const left = sb && getComputedStyle(sb).display !== 'none' ? Math.max(0, Math.round(sb.getBoundingClientRect().right)) : 0;
     const el = document.createElement('div');
-    el.className = 'pfi'; el.style.left = left + 'px'; el.setAttribute('aria-hidden', 'true');
+    el.className = 'pfi' + (opt.cls ? ' ' + opt.cls : ''); el.style.left = left + 'px'; el.setAttribute('aria-hidden', 'true');
     el.innerHTML = `
       <div class="pfi-bands">${[0, 1, 2, 3, 4, 5, 6].map((k) => `<i style="--k:${k}"></i>`).join('')}</div>
       <div class="pfi-white"></div>
@@ -1065,14 +1066,14 @@ window.HC_cashFmt = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR', {
       <div class="pfi-logo"><img src="assets/plataforma-informatica.webp" width="900" height="184" alt=""><span class="pfi-shine"></span>
         <div class="pfi-load"><div class="pfi-track"><i class="pfi-fill"></i></div><span class="pfi-load-txt"><em>${esc(opt.label || 'Carregando a atividade')}</em><b>0%</b></span></div>
       </div>
-      <div class="pfi-chip"><b>${num}</b><span><strong>${esc(l.titulo)}</strong><small>Lição ${num} · ${esc(what)}</small></span></div>`;
+      <div class="pfi-chip"><b>${num}</b><span><strong>${esc(l.titulo)}</strong><small>${opt.chip ? esc(opt.chip.small) : `Lição ${num} · ${esc(what)}`}</small></span></div>`;
     document.body.append(el);
-    intro = { el, t0: performance.now(), done: false };
+    intro = { el, t0: performance.now(), done: false, min: opt.min || INTRO_MIN };
     intro.safety = setTimeout(() => introEnd(), 12000); // nunca fica presa na tela
     requestAnimationFrame(() => el.classList.add('in'));
     // barrinha de carregamento: enche em LOAD_MS com um ritmo sorteado; a porcentagem acompanha
     const fill = el.querySelector('.pfi-fill'), pct = el.querySelector('.pfi-load-txt b');
-    const anim = fill.animate(loadFrames(), { duration: LOAD_MS, delay: LOAD_AT, fill: 'both' });
+    const anim = fill.animate(loadFrames(), { duration: opt.loadMs || LOAD_MS, delay: LOAD_AT, fill: 'both' });
     const tick = () => {
       if (!el.isConnected) return;
       const m = /matrix\(([^,]+)/.exec(getComputedStyle(fill).transform);
@@ -1086,7 +1087,7 @@ window.HC_cashFmt = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR', {
     const it = intro; if (!it || it.done) return;
     it.done = true; intro = null; clearTimeout(it.safety);
     if (now) return it.el.remove();
-    const wait = Math.max(0, INTRO_MIN - (performance.now() - it.t0));
+    const wait = Math.max(0, it.min - (performance.now() - it.t0));
     setTimeout(() => { it.el.classList.add('out'); setTimeout(() => it.el.remove(), 2300); }, wait);
   }
   // a mesma abertura, usada também na saída da tela de resultado ("Retornando à plataforma")

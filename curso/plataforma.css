@@ -1163,3 +1163,14 @@ html:has(.pfd), body:has(.pfd) { background: #0d0d0f; }
 .pf-mj-img *, .pf-mj-img *::before, .pf-mj-img *::after { animation: none !important; transition: none !important; }
 .pf-mj-img::after { z-index: 1; }
 .pf-mjcard .pf-lesson-app { background: linear-gradient(to bottom, rgba(var(--tint), 0) 52%, rgba(var(--tint), .85) 61%, rgb(var(--tint)) 66%); }
+
+/* abertura dos jogos para celular: por cima do jogo (que ocupa a tela toda) e ajustada ao celular */
+.pfi.pfi-game { z-index: 9500; left: 0 !important; }
+@media (max-width: 699px) {
+  .pfi .pfi-logo { width: 84%; }
+  .pfi .pfi-load { width: 76%; top: calc(100% + 28px); }
+  .pfi .pfi-chip { left: 16px; right: 16px; bottom: calc(28px + env(safe-area-inset-bottom)); max-width: none; gap: 12px; }
+  .pfi .pfi-chip b { width: 48px; height: 48px; font-size: 18px; }
+  .pfi .pfi-chip strong { font-size: 16px; }
+  .pfi .pfi-chip small { font-size: 12px; }
+}

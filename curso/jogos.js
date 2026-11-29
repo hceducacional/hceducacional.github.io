@@ -13,7 +13,7 @@
   /* os jogos: para criar outro, acrescente aqui (e os arquivos dele em curso/jogos/) */
   const JOGOS = [
     {
-      cod: 'JC-01', nome: 'Combo Digital', c: '190, 24, 93', fases: 25,
+      cod: 'JC-01', nome: 'Overclock Match', c: '190, 24, 93', fases: 25,
       txt: 'Combine peças de informática, crie especiais e vença as fases da placa-mãe ao servidor.',
       arquivos: ['curso/jogos/combo.css', 'curso/jogos/combo-motor.js', 'curso/jogos/combo-fases.js', 'curso/jogos/combo.js'],
       abrir: (view) => window.HC_combo.open(view),
@@ -26,7 +26,8 @@
   const lsKey = (cod) => `hc:info:${uid()}:jogo-${cod}`;
   const cache = {};
   const local = (cod) => { try { return JSON.parse(localStorage.getItem(lsKey(cod)) || '{}') || {}; } catch { return {}; } };
-  const junta = (a = {}, b = {}) => { const f = { ...(a.f || {}) }; for (const [k, v] of Object.entries(b.f || {})) if (/^\d+$/.test(k)) f[k] = Math.max(f[k] || 0, Math.min(13000, +v || 0)); return { f }; };
+  /* junta o progresso (a pontuação de cada fase pode passar de 13.000) */
+  const junta = (a = {}, b = {}) => { const f = { ...(a.f || {}) }; for (const [k, v] of Object.entries(b.f || {})) if (/^\d+$/.test(k)) f[k] = Math.max(f[k] || 0, Math.min(999999, +v || 0)); return { f }; };
   const online = () => uid() !== 'anon' && typeof sb !== 'undefined' && sb;
   async function carregar(cod) {
     let p = junta({}, local(cod));
@@ -101,7 +102,15 @@
     await Promise.all(JOGOS.map((j) => carregar(j.cod)));
     if (!box.isConnected) return;
     box.innerHTML = sectionHTML();
-    const abre = (c) => { location.hash = `#informatica/jogo-${c.dataset.jc}`; };
+    // abrir: a mesma abertura das lições (faixas brancas, logo da Plataforma de Informática e a barrinha
+    // "Carregando o jogo"); enquanto ela roda, os arquivos do jogo já vão sendo baixados
+    const abre = (c) => {
+      const j = jogo(c.dataset.jc), go = () => { location.hash = `#informatica/jogo-${j.cod}`; };
+      if (!window.HC_intro || matchMedia('(prefers-reduced-motion: reduce)').matches) return go();
+      window.HC_intro.play(0, { titulo: j.nome }, { cls: 'pfi-game', label: 'Carregando o jogo', min: 4300, loadMs: 2300,
+        chip: { num: j.cod.replace('JC-', ''), titulo: j.nome, small: `Jogo para celular · ${resumo(j.cod).feitas ? `Fase ${resumo(j.cod).prox} de ${j.fases}` : 'Começando agora'}` } });
+      setTimeout(go, window.HC_intro.PEAK);
+    };
     box.querySelectorAll('[data-jc]').forEach((c) => {
       c.addEventListener('click', () => abre(c));
       c.addEventListener('keydown', (e) => { if (e.target !== c) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abre(c); } });
@@ -116,8 +125,9 @@
     view.innerHTML = '<div class="wrap"><p class="me-loading">Abrindo o jogo…</p></div>';
     try { const prog = carregar(cod); for (const f of j.arquivos) await load(f); await prog; } // em ordem: motor e fases antes da tela
     catch { view.innerHTML = '<div class="wrap"><p class="me-loading">Não foi possível abrir o jogo. Verifique a internet e tente de novo.</p></div>'; return; }
-    if (!view.isConnected) return;
+    if (!view.isConnected) { window.HC_intro?.end(); return; }
     j.abrir(view);
+    window.HC_intro?.end(); // a abertura sai varrendo e revela o jogo
   }
 
   window.HC_jogos = { JOGOS, section, open, carregar, progresso, salvar, resumo };

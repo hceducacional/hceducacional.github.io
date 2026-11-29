@@ -1,5 +1,5 @@
 /* =========================================================
-   JC-01 "Combo Digital" — a parte visual (tela de carregamento, menu, mapa,
+   JC-01 "Overclock Match" — a parte visual (tela de carregamento, menu, mapa,
    tabuleiro, especiais, vitória e derrota). As regras ficam em combo-motor.js
    e as fases em combo-fases.js.
 
@@ -33,8 +33,8 @@
 
   /* as peças: nome, cores do brilho e o desenho (traço branco, 40×40) */
   const PECAS = [
-    { nome: 'HD', c1: '#ff6b6b', c2: '#c81e1e', d: '<rect x="8" y="5" width="24" height="30" rx="4"/><circle cx="20" cy="17" r="7"/><circle cx="20" cy="17" r="1.5" fill="#fff"/><path d="M26.5 27 21.5 19"/><circle cx="13" cy="30" r="1.3" fill="#fff"/>' },
-    { nome: 'Mouse', c1: '#60a5fa', c2: '#1d4ed8', d: '<rect x="11" y="5" width="18" height="30" rx="9"/><path d="M20 5v10M11 15h18"/><rect x="18.6" y="8" width="2.8" height="5" rx="1.4" fill="#fff" stroke="none"/>' },
+    { nome: 'Cartão de memória', c1: '#ff6b6b', c2: '#c81e1e', d: '<rect x="8" y="5" width="24" height="30" rx="4"/><circle cx="20" cy="17" r="7"/><circle cx="20" cy="17" r="1.5" fill="#fff"/><path d="M26.5 27 21.5 19"/><circle cx="13" cy="30" r="1.3" fill="#fff"/>' },
+    { nome: 'Cursor', c1: '#60a5fa', c2: '#1d4ed8', d: '<rect x="11" y="5" width="18" height="30" rx="9"/><path d="M20 5v10M11 15h18"/><rect x="18.6" y="8" width="2.8" height="5" rx="1.4" fill="#fff" stroke="none"/>' },
     { nome: 'Chip', c1: '#4ade80', c2: '#15803d', d: '<rect x="11" y="11" width="18" height="18" rx="2.5"/><rect x="16" y="16" width="8" height="8" rx="1"/><path d="M15 6v5M20 6v5M25 6v5M15 29v5M20 29v5M25 29v5M6 15h5M6 20h5M6 25h5M29 15h5M29 20h5M29 25h5"/>' },
     { nome: 'Pendrive', c1: '#fdba3c', c2: '#d97706', d: '<rect x="12.5" y="14" width="15" height="21" rx="3.5"/><rect x="15" y="5" width="10" height="9" rx="1.2"/><path d="M18 8.5h1M21 8.5h1M17 22h6"/>' },
     { nome: 'Disquete', c1: '#c084fc', c2: '#7e22ce', d: '<path d="M8.5 6.5h19l5 5v21a1.5 1.5 0 0 1-1.5 1.5h-22A1.5 1.5 0 0 1 7.5 32.5v-25a1 1 0 0 1 1-1Z"/><path d="M13 6.5v8h12v-8M21.5 9v3"/><rect x="12" y="21" width="16" height="13" rx="1"/>' },
@@ -43,7 +43,10 @@
   const ARQ = '<path d="M5 12a2.5 2.5 0 0 1 2.5-2.5h7.5l3 3h14.5A2.5 2.5 0 0 1 35 15v15.5a2.5 2.5 0 0 1-2.5 2.5h-25A2.5 2.5 0 0 1 5 30.5Z"/><path d="M20 16.5v11M15 23l5 5 5-5"/>';
   const NUVEM = '<path d="M12.5 30.5a7 7 0 0 1-1.2-13.9 9.5 9.5 0 0 1 18.4-2.2 7.8 7.8 0 0 1 .8 16.1Z"/><path d="M15 24h10M20 19v10" stroke-width="2.6"/>';
   const svgP = (d) => `<svg viewBox="0 0 40 40" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-  const pecaSvg = (p) => (p.t === 'f' ? svgP(ARQ) : p.s === 'c' ? svgP(NUVEM) : svgP(PECAS[p.t].d));
+  /* as peças em 3D (assets/jogos/combo/p0…p5.webp, feitas a partir dos desenhos do Canva) */
+  const IMG3D = (t) => `assets/jogos/combo/p${t}.webp`;
+  const pecaImg = (t) => `<img class="cd-3d" src="${IMG3D(t)}" alt="" draggable="false">`;
+  const pecaSvg = (p) => (p.t === 'f' ? svgP(ARQ) : p.s === 'c' ? svgP(NUVEM) : pecaImg(p.t));
   const ICO = {
     x: '<path d="M6 6l12 12M18 6 6 18"/>', back: '<path d="M15 18l-6-6 6-6"/>', pause: '<path d="M9 5v14M15 5v14"/>',
     play: '<path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" fill="currentColor" stroke="none"/>',
@@ -68,9 +71,9 @@
     blocos: svgP('<rect x="6" y="8" width="28" height="24" rx="3"/><path d="M6 16h28M6 24h28M15 8v8M26 16v8M15 24v8"/><path d="M22 10l-3 5 4 3-3 5" stroke="#fde047"/>'),
     arquivos: svgP(ARQ),
   };
-  const objIco = (it) => (it.k[0] === 'p' && it.k !== 'pontos' ? `<span class="cd-oi pc" style="--c1:${PECAS[it.t].c1};--c2:${PECAS[it.t].c2}">${svgP(PECAS[it.t].d)}</span>` : `<span class="cd-oi ${it.k}">${OBJ_ICO[it.k]}</span>`);
+  const objIco = (it) => (it.k[0] === 'p' && it.k !== 'pontos' ? `<span class="cd-oi pc3d">${pecaImg(it.t)}</span>` : `<span class="cd-oi ${it.k}">${OBJ_ICO[it.k]}</span>`);
   const OBJ_TXT = { pontos: 'Faça os pontos', listras: 'Crie Varreduras', sobrecarga: 'Crie Sobrecargas', nuvem: 'Crie Nuvens', virus: 'Limpe os vírus', blocos: 'Quebre os blocos', arquivos: 'Baixe os arquivos' };
-  const PLURAL = ['HDs', 'mouses', 'chips', 'pendrives', 'disquetes', 'monitores'];
+  const PLURAL = ['cartões', 'cursores', 'chips', 'pendrives', 'disquetes', 'monitores'];
   const objTxt = (it) => (it.k[0] === 'p' && it.k !== 'pontos' ? `Junte ${PLURAL[it.t]}` : OBJ_TXT[it.k]);
 
   /* ---------- sons curtinhos (Web Audio, sem arquivos) ---------- */
@@ -122,16 +125,38 @@
     };
     const flutuantes = (n = 14) => Array.from({ length: n }, (_, i) => {
       const t = i % 6;
-      return `<i class="cd-fl" style="--x:${(i * 37) % 100}%;--d:${7 + (i % 5) * 1.7}s;--dl:${-(i * 1.3)}s;--s:${.6 + (i % 4) * .18};--c1:${PECAS[t].c1};--c2:${PECAS[t].c2}">${svgP(PECAS[t].d)}</i>`;
+      return `<i class="cd-fl img" style="--x:${(i * 37) % 100}%;--d:${7 + (i % 5) * 1.7}s;--dl:${-(i * 1.3)}s;--s:${.6 + (i % 4) * .18}">${pecaImg(t)}</i>`;
     }).join('');
+    /* logo "Overclock Match": OVERCLOCK em itálico pesado com linhas de velocidade e um raio,
+       e MATCH numa placa com as peças 3D ao lado */
+    const logoOC = (big) => `
+        <div class="oc-logo${big ? ' big' : ''}" role="img" aria-label="Overclock Match">
+          <div class="oc-top"><i class="oc-speed" aria-hidden="true"><b></b><b></b><b></b></i><span class="oc-word"><span class="oc-s">OVERCLOCK</span><span class="oc-f">OVERCLOCK</span><span class="oc-g">OVERCLOCK</span></span></div>
+          <div class="oc-bottom"><img class="oc-pc l" src="${IMG3D(2)}" alt=""><span class="oc-match"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4 13.5h6.5L9 22l10-12h-6.6z"/></svg>MATCH</span><img class="oc-pc r" src="${IMG3D(1)}" alt=""></div>
+        </div>`;
+    /* cenário da tela inicial e do carregamento, no mesmo estilo do mapa: céu com circuitos e estrelinhas,
+       peças 3D flutuando e o terreno de placa de circuito embaixo */
+    const cenario = (n = 8) => `
+        <div class="cd-bg cd-sky"></div>${flutuantes(n)}
+        <svg class="cd-terrain cd-terrain-ini" viewBox="0 0 400 200" preserveAspectRatio="none" aria-hidden="true">
+          <defs><linearGradient id="cdi1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34d399"/><stop offset="1" stop-color="#065f46"/></linearGradient>
+          <linearGradient id="cdi2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22c55e"/><stop offset="1" stop-color="#14532d"/></linearGradient>
+          <linearGradient id="cdi3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16a34a"/><stop offset="1" stop-color="#052e16"/></linearGradient></defs>
+          <path d="M0 70 C 70 30, 130 40, 200 62 S 330 20, 400 52 V200 H0Z" fill="url(#cdi1)" opacity=".5"/>
+          <path d="M0 108 C 80 80, 160 102, 232 92 S 345 74, 400 98 V200 H0Z" fill="url(#cdi2)"/>
+          <path d="M0 150 C 100 128, 200 148, 288 136 S 368 132, 400 142 V200 H0Z" fill="url(#cdi3)"/>
+          <g stroke="rgba(187,247,208,.35)" stroke-width="2" fill="none" stroke-linecap="round"><path d="M30 180 h50 v-14 h40"/><path d="M250 188 h55 v-16 h50"/></g>
+          <g fill="#bbf7d0"><circle cx="120" cy="166" r="3.5"/><circle cx="355" cy="172" r="3.5"/></g>
+        </svg>
+        <img class="cd-deco ini a" src="${IMG3D(2)}" alt=""><img class="cd-deco ini b" src="${IMG3D(3)}" alt="">`;
 
     /* ---------- 1. tela de carregamento ---------- */
     const DICAS = ['O HD guarda os arquivos mesmo com o computador desligado.', 'O mouse foi inventado em 1964 e era de madeira.', 'O processador (chip) é o “cérebro” do computador.', 'Pendrive é uma memória portátil que se conecta pela porta USB.', 'O disquete guardava só 1,44 MB: menos que uma foto de celular!', 'Junte 5 peças iguais em fila para criar a Nuvem.'];
     function carregando() {
       const s = tela(`
-        <div class="cd-bg"></div>${flutuantes(10)}
+        ${cenario(6)}
         <div class="cd-load">
-          <div class="cd-logo"><span class="cd-logo-pcs">${[0, 1, 2].map((t) => `<i class="cd-tile" style="--c1:${PECAS[t].c1};--c2:${PECAS[t].c2};--k:${t}">${svgP(PECAS[t].d)}</i>`).join('')}</span><b>Combo</b><em>Digital</em></div>
+          ${logoOC(false)}
           <div class="cd-load-bar"><i id="cd-lb"></i></div>
           <small id="cd-lt">Carregando 0%</small>
           <p class="cd-tip"><b>Você sabia?</b> ${esc(DICAS[Math.floor(Math.random() * DICAS.length)])}</p>
@@ -152,16 +177,19 @@
     /* ---------- 2. menu ---------- */
     function menu() {
       const s = tela(`
-        <div class="cd-bg"></div>${flutuantes()}
+        ${cenario(8)}
         <header class="cd-top"><a class="cd-ib" href="#informatica/cursos" aria-label="Sair do jogo">${ico('x')}</a><span class="cd-wallet-s"><img src="${COIN}" alt="">${fmtC(saldo())}</span></header>
         <div class="cd-menu">
-          <div class="cd-logo big"><span class="cd-logo-pcs">${[0, 1, 2, 3, 4].map((t) => `<i class="cd-tile" style="--c1:${PECAS[t].c1};--c2:${PECAS[t].c2};--k:${t}">${svgP(PECAS[t].d)}</i>`).join('')}</span><b>Combo</b><em>Digital</em></div>
+          ${logoOC(true)}
           <p class="cd-menu-sub">Combine as peças do computador e limpe o sistema</p>
-          <div class="cd-menu-stats"><span>${ico('star')}<b>${totalEstrelas()}</b><small>estrelas</small></span><span><b>${Object.keys(prog()).length}/${FASES.length}</b><small>fases</small></span></div>
-          <button type="button" class="cd-btn big" data-a="jogar">${ico('play')}Jogar</button>
+          <div class="cd-menu-stats oc-stats">
+            <span class="oc-st st"><img src="assets/estrelas/estrela-amarela.png" alt=""><span><b>${totalEstrelas()}</b><small>estrelas</small></span></span>
+            <span class="oc-st fs"><i class="oc-st-ic">${ico('mapa')}</i><span><b>${Object.keys(prog()).length}<em>/${FASES.length}</em></b><small>fases</small></span><i class="oc-st-bar"><i style="width:${(Object.keys(prog()).length / FASES.length) * 100}%"></i></i></span>
+          </div>
+          <button type="button" class="cd-btn big oc-play" data-a="jogar"><span class="oc-play-ic">${ico('play')}</span><span class="oc-play-t">JOGAR</span></button>
           <div class="cd-menu-row">
-            <button type="button" class="cd-btn soft" data-a="ajuda">${ico('ajuda')}Como jogar</button>
-            <button type="button" class="cd-btn soft sq" data-a="som" aria-label="Som">${ico(somOn ? 'som' : 'mudo')}</button>
+            <button type="button" class="cd-btn soft oc-sec" data-a="ajuda">${ico('ajuda')}Como jogar</button>
+            <button type="button" class="cd-btn soft sq oc-sec" data-a="som" aria-label="Som">${ico(somOn ? 'som' : 'mudo')}</button>
           </div>
         </div>`, 'cd-s-menu');
       s.querySelector('[data-a="jogar"]').addEventListener('click', () => { SOM.troca(); mapa(); });
@@ -178,7 +206,7 @@
       return { m, fecha };
     }
     function ajuda() {
-      const esp = (cls, t, txt) => `<li><span class="cd-p demo t1 ${cls}"><span class="cd-pi">${cls === 's-c' ? svgP(NUVEM) : svgP(PECAS[1].d)}</span></span><div><b>${t}</b><small>${txt}</small></div></li>`;
+      const esp = (cls, t, txt) => `<li><span class="cd-p demo t2 ${cls}"><span class="cd-pi">${cls === 's-c' ? svgP(NUVEM) : pecaImg(2)}</span></span><div><b>${t}</b><small>${txt}</small></div></li>`;
       const { m, fecha } = modal(`
         <h3>Como jogar</h3>
         <p>Arraste uma peça para o lado (ou toque em duas vizinhas) para trocar de lugar. Junte <b>3 ou mais iguais</b> em linha ou coluna.</p>
@@ -195,31 +223,77 @@
 
     /* ---------- 3. mapa das fases ---------- */
     function mapa(foco) {
-      const f = prog(), lib = liberada(), N = FASES.length, GAP = 96, H = N * GAP + 220;
-      const pos = (i) => ({ x: 50 + Math.sin(i * .95) * 28, y: H - 110 - i * GAP });
-      const nodes = FASES.map((lv, i) => {
-        const p = pos(i), pts = f[lv.n] || 0, ok = pts > 0, livre = lv.n <= lib, z = ZONAS[lv.zona];
-        const st = starsOf(pts), rk = rankOf(pts);
-        return `<button type="button" class="cd-node${ok ? ' ok' : ''}${livre ? '' : ' lock'}${lv.n === lib && !ok ? ' cur' : ''}" style="left:${p.x}%;top:${p.y}px;--zc:${z.cor}" data-f="${lv.n}" ${livre ? '' : 'disabled'} aria-label="Fase ${lv.n}${ok ? `, ${st} estrelas` : livre ? '' : ', trancada'}">
-          <span class="cd-node-n">${livre ? lv.n : ico('lock')}</span>
-          ${ok ? `<span class="cd-node-st${rk ? ' ' + rk : ''}">${Array.from({ length: 5 }, (_, k) => `<i class="${k < st ? 'on' : ''}">${ico('star')}</i>`).join('')}</span>` : ''}
-          ${lv.n === lib && !ok ? '<span class="cd-node-you">Você</span>' : ''}
-        </button>`;
-      }).join('');
-      // caminho entre as fases (curva suave)
-      const pts = FASES.map((_, i) => pos(i));
-      let d = `M ${pts[0].x} ${pts[0].y}`;
-      for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], my = (a.y + b.y) / 2; d += ` C ${a.x} ${my}, ${b.x} ${my}, ${b.x} ${b.y}`; }
-      const zonas = ZONAS.map((z, k) => { const top = pos(k * 5 + 4).y - 60, bot = k ? pos(k * 5).y + 48 : H; return `<div class="cd-zone" style="top:${top}px;height:${bot - top}px;--zc:${z.cor}"><span>${k + 1}. ${esc(z.nome)}</span></div>`; }).join('');
+      const f = prog(), lib = liberada(), N = FASES.length, GAP = 118, TOPO = 400, CHAO = 250, H = TOPO + (N - 1) * GAP + CHAO;
+      const xDe = (i) => 50 + Math.sin(i * .9 + .4) * 27; // % da largura
+      const yDe = (i) => H - CHAO - i * GAP + 40;
+      const zonaDe = (k) => ({ top: k === ZONAS.length - 1 ? 0 : yDe(k * 5 + 4) - GAP / 2, bot: k === 0 ? H : yDe(k * 5) + GAP / 2 });
+      const zAtual = FASES[Math.min(lib, N) - 1].zona;
       const s = tela(`
         <div class="cd-bg map"></div>
-        <header class="cd-top"><button type="button" class="cd-ib" data-a="menu" aria-label="Menu">${ico('back')}</button><span class="cd-top-t">Fases</span><span class="cd-chip">${ico('star')}${totalEstrelas()}</span><span class="cd-wallet-s"><img src="${COIN}" alt="">${fmtC(saldo())}</span></header>
-        <div class="cd-map" id="cd-map"><div class="cd-map-in" style="height:${H}px">${zonas}
-          <svg class="cd-path" viewBox="0 0 100 ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" class="bg"/><path d="${d}" class="fg" pathLength="1" style="--done:${Math.max(0, (lib - 1) / (N - 1))}"/></svg>
-          ${nodes}</div></div>`, 'cd-s-map');
+        <header class="cd-top cd-top-map"><button type="button" class="cd-ib" data-a="menu" aria-label="Menu">${ico('back')}</button>
+          <span class="cd-top-t">Mapa<small>${zAtual + 1}. ${esc(ZONAS[zAtual].nome)}</small></span>
+          <span class="cd-chip">${ico('star')}${totalEstrelas()}</span><span class="cd-wallet-s"><img src="${COIN}" alt="">${fmtC(saldo())}</span></header>
+        <div class="cd-map" id="cd-map"><div class="cd-map-in" id="cd-map-in" style="height:${H}px"></div></div>`, 'cd-s-map');
+      const box = s.querySelector('#cd-map'), inn = s.querySelector('#cd-map-in');
+      const W = Math.max(300, box.clientWidth || 375);
+      const px = (i) => (xDe(i) / 100) * W;
+
+      // céu de cada zona (com o desenho de circuitos) e a faixa com o nome dela
+      const DECOR = [[2, 0], [0, 3], [1, 5], [5, 3], [4, 2]]; // peças 3D que enfeitam cada zona
+      let h = '';
+      ZONAS.forEach((z, k) => {
+        const { top, bot } = zonaDe(k), feitas = FASES.slice(k * 5, k * 5 + 5).reduce((a, lv) => a + starsOf(f[lv.n] || 0), 0);
+        h += `<div class="cd-zone z${k}" style="top:${top}px;height:${bot - top}px;--zc:${z.cor}"></div>`;
+        const yb = k ? yDe(k * 5) + GAP * .52 : yDe(0) + 92, meio = k ? (xDe(k * 5) + xDe(k * 5 - 1)) / 2 : xDe(0);
+        h += `<div class="cd-zbanner ${meio > 50 ? 'l' : 'r'}" style="top:${yb}px;--zc:${z.cor}"><b>${k + 1}</b><span><strong>${esc(z.nome)}</strong><small>Fases ${k * 5 + 1}–${k * 5 + 5} · ${ico('star')}${feitas}/25</small></span></div>`;
+        // enfeites: peças 3D flutuando dos lados, longe da estrada
+        [0, 1, 2].forEach((q) => {
+          const i = k * 5 + 1 + q * 1.6, y = yDe(Math.min(i, N - 1)) - GAP * .3, xr = xDe(i), lado = xr > 50 ? 4 + (q % 2) * 5 : 82 - (q % 2) * 5;
+          h += `<img class="cd-deco" src="${IMG3D(DECOR[k][q % 2])}" alt="" style="left:${lado}%;top:${y}px;--d:${3 + q}s;--r:${q % 2 ? -14 : 12}deg;--s:${q === 1 ? .8 : 1}">`;
+        });
+      });
+      // terreno embaixo: morros em camadas (placa de circuito) e a placa de início
+      h += `<svg class="cd-terrain" viewBox="0 0 ${W} 260" preserveAspectRatio="none" aria-hidden="true">
+        <defs><linearGradient id="cdt1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34d399"/><stop offset="1" stop-color="#065f46"/></linearGradient>
+        <linearGradient id="cdt2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22c55e"/><stop offset="1" stop-color="#14532d"/></linearGradient>
+        <linearGradient id="cdt3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16a34a"/><stop offset="1" stop-color="#052e16"/></linearGradient></defs>
+        <path d="M0 110 C ${W * .18} 60, ${W * .32} 70, ${W * .5} 95 S ${W * .82} 50, ${W} 85 V260 H0Z" fill="url(#cdt1)" opacity=".55"/>
+        <path d="M0 150 C ${W * .2} 115, ${W * .4} 140, ${W * .58} 128 S ${W * .86} 105, ${W} 135 V260 H0Z" fill="url(#cdt2)"/>
+        <path d="M0 200 C ${W * .25} 172, ${W * .5} 196, ${W * .72} 180 S ${W * .92} 175, ${W} 190 V260 H0Z" fill="url(#cdt3)"/>
+        <g stroke="rgba(187,247,208,.35)" stroke-width="2" fill="none" stroke-linecap="round">
+          <path d="M${W * .08} 230 h${W * .12} v-18 h${W * .1}"/><path d="M${W * .62} 240 h${W * .14} v-22 h${W * .12}"/><path d="M${W * .36} 250 v-20 h${W * .1}"/></g>
+        <g fill="#bbf7d0"><circle cx="${W * .3}" cy="212" r="4"/><circle cx="${W * .9}" cy="218" r="4"/><circle cx="${W * .46}" cy="230" r="4"/></g>
+      </svg>
+      <img class="cd-deco chao" src="${IMG3D(2)}" alt="" style="left:${xDe(0) > 50 ? 74 : 6}%;top:${H - 120}px">
+      <div class="cd-start" style="left:${xDe(0)}%;top:${yDe(0) + 52}px">Início</div>`;
+      // a estrada entre as fases (em pixels, sem distorção): borda, asfalto, faixa e o trecho já feito em dourado
+      let d = `M ${px(0)} ${yDe(0)}`, dFeito = d;
+      for (let i = 1; i < N; i++) { const my = (yDe(i - 1) + yDe(i)) / 2, seg = ` C ${px(i - 1)} ${my}, ${px(i)} ${my}, ${px(i)} ${yDe(i)}`; d += seg; if (i < lib) dFeito += seg; }
+      h += `<svg class="cd-road" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">
+        <path d="${d}" class="r0"/><path d="${d}" class="r1"/><path d="${d}" class="r2"/>
+        ${lib > 1 ? `<path d="${dFeito}" class="r3"/><path d="${dFeito}" class="r4"/>` : ''}</svg>`;
+      // no fim do caminho: aviso de que novos níveis chegam em breve, entre peças flutuando
+      const yFim = yDe(N - 1), xFim = xDe(N - 1);
+      h += `<svg class="cd-road cd-road-fim" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"><path d="M ${px(N - 1)} ${yFim} C ${px(N - 1)} ${yFim - 80}, ${W / 2} ${yFim - 60}, ${W / 2} ${yFim - 120}"/></svg>
+        <div class="cd-breve" style="top:${yFim - 105}px">
+          <img class="cd-bv-p p1" src="${IMG3D(5)}" alt=""><img class="cd-bv-p p2" src="${IMG3D(0)}" alt=""><img class="cd-bv-p p3" src="${IMG3D(3)}" alt=""><img class="cd-bv-p p4" src="${IMG3D(1)}" alt="">
+          <div class="cd-bv-card"><span class="cd-bv-ico">${ico('mais')}</span><strong>Novos níveis em breve!</strong><small>Estamos montando a próxima zona. Enquanto isso, busque o Megastar em todas as fases.</small></div>
+        </div>`;
+      // as fases
+      h += FASES.map((lv, i) => {
+        const pts = f[lv.n] || 0, ok = pts > 0, livre = lv.n <= lib, cur = lv.n === lib && !ok, z = ZONAS[lv.zona];
+        const st = starsOf(pts), rk = rankOf(pts), kind = rk === 'mega' ? 'megastar' : rk === 'super' ? 'superstar' : 'amarela';
+        return `<button type="button" class="cd-node${ok ? ' ok' : ''}${livre ? '' : ' lock'}${cur ? ' cur' : ''}${rk ? ' ' + rk : ''}" style="left:${xDe(i)}%;top:${yDe(i)}px;--zc:${z.cor};--i:${i}" data-f="${lv.n}" ${livre ? '' : 'disabled'} aria-label="Fase ${lv.n}${ok ? `, ${st} estrelas` : livre ? '' : ', trancada'}">
+          <i class="cd-nshadow"></i>
+          <span class="cd-nb"><span class="cd-nn">${livre ? lv.n : ico('lock')}</span></span>
+          ${ok ? `<span class="cd-nst">${Array.from({ length: 5 }, (_, k) => `<img src="assets/estrelas/estrela-${k < st ? kind : 'vazia'}.png" alt="" style="--a:${(k - 2) * 24}deg">`).join('')}</span>` : ''}
+          ${cur ? '<span class="cd-npin"><b>Você</b></span>' : ''}
+        </button>`;
+      }).join('');
+      inn.innerHTML = h;
       s.querySelector('[data-a="menu"]').addEventListener('click', menu);
       s.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => { SOM.troca(); antes(+b.dataset.f); }));
-      const box = s.querySelector('#cd-map'), alvo = s.querySelector(`[data-f="${foco || lib}"]`);
+      const alvo = s.querySelector(`[data-f="${foco || lib}"]`);
       requestAnimationFrame(() => { if (alvo) box.scrollTop = alvo.offsetTop - box.clientHeight * .55; });
     }
 
@@ -257,7 +331,7 @@
       const M = Mo.criar(lv), O = Mo.objetivo(lv, M);
       O.itens(0);
       let raw = 0, piso = 0, ganhoFase = 0, saldoTela = saldo(), mov = lv.mov, ocupado = false, acabou = false, modo = '', sel = null, ociosoT = 0;
-      const pts13 = () => Math.max(piso, Math.min(PTS_MAX, Math.round((raw * PTS_MAX) / (lv.teto * FACIL))));
+      const pts13 = () => Math.max(piso, Math.round((raw * PTS_MAX) / (lv.teto * FACIL))); // passa de 13.000 à vontade (as conquistas vão até o Megastar)
       const s = tela(`
         <div class="cd-bg game" style="--zc:${z.cor}"></div>
         <header class="cd-hud">

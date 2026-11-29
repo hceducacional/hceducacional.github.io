@@ -28,10 +28,16 @@
     nave: '<div class="av-pv av-pv-nv"><i class="st"></i><span class="r1"><b><u>pl</u>ano</b></span><span class="r2 g"><small>4×</small><b>cliente</b></span><span class="r3"><b>jogo</b></span><i class="beam"></i><i class="ship"></i><em>00000068</em></div>',
     gp: '<div class="av-pv av-pv-gp">' + [['Byte', '167, 139, 250', 58], ['Pixel', '244, 114, 182', 40], ['Você', '56, 189, 248', 66]].map(([n, c, x], i) => `<span class="ln" style="--i:${i};--bc:${c}"><b style="--x:${x}%"><u>${i === 2 ? 1 : i + 2}</u>${n}</b></span>`).join('') + '<p><s>O beija-</s><i>f</i>lor bate as asas</p></div>',
     baloes: '<div class="av-pv av-pv-bl">' + [['f', '#f43f5e', 18, 30], ['d', '#f59e0b', 42, 24], ['j', '#a855f7', 66, 32], ['k', '#3b82f6', 90, 26]].map(([k, c, x, y], i) => `<span class="b${i === 1 ? ' nx' : ''}" style="--bc:${c};left:${x}%;top:${y}%"><b>${k}</b></span>`).join('') + '<span class="bot"></span><i class="sea"></i></div>',
-    combo: (() => { // JC-01: um pedaço do tabuleiro com as peças de informática e uma Varredura
-      const D = ['<rect x="8" y="5" width="24" height="30" rx="4"/><circle cx="20" cy="17" r="7"/><path d="M26.5 27 21.5 19"/>', '<rect x="11" y="5" width="18" height="30" rx="9"/><path d="M20 5v10M11 15h18"/>', '<rect x="11" y="11" width="18" height="18" rx="2.5"/><rect x="16" y="16" width="8" height="8" rx="1"/><path d="M15 6v5M25 6v5M15 29v5M25 29v5M6 15h5M6 25h5M29 15h5M29 25h5"/>', '<rect x="12.5" y="14" width="15" height="21" rx="3.5"/><rect x="15" y="5" width="10" height="9" rx="1.2"/>', '<path d="M8.5 6.5h19l5 5v21a1.5 1.5 0 0 1-1.5 1.5h-22A1.5 1.5 0 0 1 7.5 32.5v-25a1 1 0 0 1 1-1Z"/><path d="M13 6.5v8h12v-8"/><rect x="12" y="21" width="16" height="13" rx="1"/>'];
-      const G = [[0, 1, 2, 3, 4], [1, 1, 3, 2, 0], [4, 2, 2, 0, 1], [3, 0, 1, 1, 2]];
-      return '<div class="av-pv av-pv-combo"><div class="g">' + G.map((row, r) => row.map((t, c) => `<i class="t${t}${r === 2 && c === 1 ? ' sp' : ''}${r === 1 && (c === 0 || c === 1) ? ' hl' : ''}" style="--i:${r * 5 + c}"><svg viewBox="0 0 40 40" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${D[t]}</svg></i>`).join('')).join('') + '</div><b class="w">Combo!</b></div>';
+    combo: (() => { // JC-01 Overclock Match: capa com o céu do jogo, os morros, a logo e as peças 3D em volta
+      const P = (t) => `assets/jogos/combo/p${t}.webp`;
+      const voa = [[0, 7, 16, -14, 15], [1, 79, 12, 12, 16], [5, 4, 50, 8, 14], [4, 83, 46, -10, 15], [3, 22, 4, 20, 11], [0, 66, 4, -8, 10]];
+      return '<div class="av-pv av-pv-oc"><i class="sky"></i>'
+        + voa.map(([t, x, y, r, w]) => `<img class="fp" src="${P(t)}" alt="" style="left:${x}%;top:${y}%;rotate:${r}deg;width:${w}cqw">`).join('')
+        + '<svg class="hills" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 46 C 70 14, 140 22, 210 40 S 340 8, 400 30 V120 H0Z" fill="#34d399" opacity=".55"/><path d="M0 74 C 90 50, 170 70, 250 60 S 360 46, 400 64 V120 H0Z" fill="#22c55e"/><path d="M0 100 C 110 84, 210 100, 300 90 S 380 88, 400 96 V120 H0Z" fill="#15803d"/></svg>'
+        + `<img class="gp g1" src="${P(2)}" alt=""><img class="gp g2" src="${P(3)}" alt="">`
+        + '<i class="sk k1"></i><i class="sk k2"></i><i class="sk k3"></i><i class="sk k4"></i>'
+        + '<div class="lg"><div class="lg-t"><i class="sp"><b></b><b></b><b></b></i><span class="w"><span class="s">OVERCLOCK</span><span class="f">OVERCLOCK</span></span></div>'
+        + '<span class="m"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4 13.5h6.5L9 22l10-12h-6.6z"/></svg>MATCH</span></div></div>';
     })(),
     mouse: '<div class="av-pv av-pv-ms"><i class="bar"></i><span class="it v" style="left:22%;top:34%"><i></i><small>Clique</small></span><span class="it f" style="left:52%;top:26%"><i></i><small>Botão direito</small></span><span class="it d" style="left:40%;top:66%"><i></i><small>Arraste</small></span><i class="fd"></i><i class="cur"></i></div>',
     saltos: '<div class="av-pv av-pv-sr"><i class="city"></i><i class="gr"></i><span class="hero"></span><i class="fw"></i><p>' + [...'rede'].map((c, i) => `<i class="${i < 2 ? 'ok' : i === 2 ? 'at' : ''}">${c}</i>`).join('') + '</p></div>',
@@ -564,8 +570,8 @@
       id: 'jc', titulo: 'Jogos para celular', sub: 'Jogos maiores, com tela de carregamento, menu, mapa e fases internas, feitos para jogar no celular (também abrem no computador). Ficam na tela do curso, na seção "Jogos para celular", abaixo dos Minijogos.',
       itens: [
         {
-          cod: 'JC-01', nome: 'Combo Digital', prev: 'combo', fases: 25, abrir: '#informatica/jogo-JC-01',
-          desc: 'Jogo de combinar 3 peças iguais no universo da informática: HD, mouse, chip, pendrive, disquete e monitor. Tem 25 fases em 5 zonas (Placa-mãe, Memória RAM, Rede Wi-Fi, Nuvem e Servidor Central), especiais, objetivos variados e estrelas até o Megastar. Cada vitória rende até 49,57 moedas do Saldo HC, conforme as estrelas.',
+          cod: 'JC-01', nome: 'Overclock Match', prev: 'combo', fases: 25, abrir: '#informatica/jogo-JC-01',
+          desc: 'Jogo de combinar 3 peças iguais no universo da informática: cartão de memória, cursor, chip, pendrive, disquete e monitor, em 3D. Tem 25 fases em 5 zonas (Placa-mãe, Memória RAM, Rede Wi-Fi, Nuvem e Servidor Central), especiais, objetivos variados e estrelas até o Megastar. Cada vitória rende até 49,57 moedas do Saldo HC, conforme as estrelas.',
           como: [
             'Tela de carregamento com curiosidades de informática, menu (Jogar, Como jogar, som) e mapa das fases com o caminho e as estrelas de cada uma',
             'Arrastar uma peça (ou tocar em duas vizinhas) troca de lugar; 3 ou mais iguais em linha somem e as de cima caem',

@@ -544,3 +544,39 @@
 .pf-jc-prog b i { display: block; height: 100%; border-radius: inherit; background: #4ade80; }
 .pf-jc-prog em { display: inline-flex; align-items: center; gap: 3px; font-style: normal; color: #fde047; }
 .pf-jc-prog em svg { width: 13px; height: 13px; }
+
+/* JC-01: peças 3D na capa */
+.av-pv-combo .g i { padding: 4%; background: none !important; box-shadow: none !important; border-radius: 22%; }
+.av-pv-combo .g img { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .4)); }
+.av-pv-combo .g i.hl { background: rgba(253, 224, 71, .25) !important; box-shadow: 0 0 0 2px #fde047, 0 0 10px #fde047 !important; }
+.av-pv-combo .g i.sp { background: radial-gradient(circle, rgba(255, 255, 255, .5), transparent 70%) !important; box-shadow: 0 0 0 2px #fff, 0 0 10px #fff !important; }
+
+/* ---------- capa do Overclock Match (JC-01): céu, morros, logo e peças 3D ---------- */
+.av-pv-oc { position: relative; width: 100%; height: 100%; overflow: hidden; container-type: inline-size;
+  background: radial-gradient(70% 55% at 50% 22%, rgba(236, 72, 153, .55), transparent 70%), radial-gradient(60% 50% at 100% 100%, rgba(59, 130, 246, .35), transparent 70%), linear-gradient(180deg, #2a0f55, #160b38 65%, #0b2a24); }
+.av-pv-oc .sky { position: absolute; inset: 0; opacity: .2; background-image: linear-gradient(90deg, rgba(255, 255, 255, .55) 1px, transparent 1px), linear-gradient(rgba(255, 255, 255, .55) 1px, transparent 1px); background-size: 9cqw 9cqw; -webkit-mask: radial-gradient(80% 70% at 50% 40%, #000 30%, transparent 80%); mask: radial-gradient(80% 70% at 50% 40%, #000 30%, transparent 80%); }
+.av-pv-oc .sky::after { content: ""; position: absolute; inset: 0; background-image: radial-gradient(2px 2px at 12% 30%, #fff 50%, transparent), radial-gradient(2px 2px at 88% 26%, #fff 50%, transparent), radial-gradient(1.5px 1.5px at 40% 8%, #fff 50%, transparent), radial-gradient(1.5px 1.5px at 62% 70%, #fff 50%, transparent), radial-gradient(1.5px 1.5px at 30% 62%, #fff 50%, transparent); opacity: 2; }
+.av-pv-oc .fp { position: absolute; z-index: 1; height: auto; aspect-ratio: 1; object-fit: contain; filter: drop-shadow(0 1.6cqw 1.6cqw rgba(0, 0, 0, .5)); opacity: .95; }
+.av-pv-oc .hills { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 34%; z-index: 1; }
+.av-pv-oc .gp { position: absolute; z-index: 2; width: 17cqw; height: auto; aspect-ratio: 1; object-fit: contain; filter: drop-shadow(0 1.5cqw 1.5cqw rgba(0, 0, 0, .5)); }
+.av-pv-oc .g1 { left: 8%; bottom: 6%; rotate: -12deg; } .av-pv-oc .g2 { right: 9%; bottom: 9%; rotate: 16deg; width: 15cqw; }
+.av-pv-oc .sk { position: absolute; z-index: 1; width: 3.4cqw; height: 3.4cqw; background: #fff; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); filter: drop-shadow(0 0 1cqw #fde047); }
+.av-pv-oc .k1 { left: 30%; top: 14%; } .av-pv-oc .k2 { left: 70%; top: 34%; width: 2.4cqw; height: 2.4cqw; } .av-pv-oc .k3 { left: 18%; top: 44%; width: 2.6cqw; height: 2.6cqw; } .av-pv-oc .k4 { left: 58%; top: 8%; width: 2.2cqw; height: 2.2cqw; }
+.av-pv-oc .lg { position: absolute; z-index: 3; left: 50%; top: 42%; translate: -50% -50%; display: grid; justify-items: center; gap: .6cqw; rotate: -5deg; }
+.av-pv-oc .lg-t { position: relative; isolation: isolate; }
+.av-pv-oc .w { position: relative; display: block; transform: skewX(-10deg); font: 900 13.5cqw/1 "Inter", system-ui, sans-serif; letter-spacing: -.035em; white-space: nowrap; }
+.av-pv-oc .w > span { display: block; padding: 0 1.6cqw; }
+.av-pv-oc .w .s { color: #1e0838; -webkit-text-stroke: 2.6cqw #1e0838; text-shadow: 0 1.8cqw 0 #1e0838, 0 4cqw 7cqw rgba(0, 0, 0, .55); }
+.av-pv-oc .w .f { position: absolute; inset: 0; background: linear-gradient(180deg, #fff 0%, #fff7c2 25%, #fde047 45%, #fb923c 70%, #ec4899 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.av-pv-oc .sp { position: absolute; right: calc(100% - 1cqw); top: 50%; display: grid; gap: 1.4cqw; translate: 0 -50%; }
+.av-pv-oc .sp b { display: block; height: 1.2cqw; border-radius: 1cqw; background: linear-gradient(90deg, transparent, #67e8f9); }
+.av-pv-oc .sp b:nth-child(1) { width: 7cqw; margin-left: 3cqw; } .av-pv-oc .sp b:nth-child(2) { width: 10cqw; } .av-pv-oc .sp b:nth-child(3) { width: 6cqw; margin-left: 4cqw; }
+.av-pv-oc .m { display: inline-flex; align-items: center; gap: 1.6cqw; padding: 1.2cqw 5cqw 1.4cqw 3.4cqw; border-radius: 3.6cqw; transform: skewX(-10deg);
+  background: linear-gradient(90deg, #22d3ee, #8b5cf6 55%, #ec4899); color: #fff; font: 900 7.4cqw/1 "Inter", system-ui, sans-serif; letter-spacing: .28em;
+  box-shadow: inset 0 .6cqw 0 rgba(255, 255, 255, .45), 0 0 0 .9cqw #1e0838, 0 1.8cqw 0 .9cqw #1e0838, 0 4cqw 7cqw rgba(0, 0, 0, .5); }
+.av-pv-oc .m svg { width: 6.4cqw; height: 6.4cqw; fill: #fde047; stroke: #1e0838; stroke-width: 1.4; }
+/* na seção do curso e no acervo a capa ocupa a área inteira (como a dos minijogos) */
+:is(.av-tile[data-g="jc"] .av-tile-cover, .av-ip-cover[data-g="jc"], .pf-jc-img) .av-tile-art > .av-pv-oc { width: 100%; height: 100%; border-radius: 0; box-shadow: none; }
+.av-tile-art > .av-pv.av-pv-oc { zoom: 1 !important; }
+.av-pv-oc .sk { width: 13px; height: 13px; } .av-pv-oc .k2, .av-pv-oc .k4 { width: 9px; height: 9px; } .av-pv-oc .k3 { width: 10px; height: 10px; }
+.av-pv-oc .lg { top: 40%; }

@@ -1,5 +1,5 @@
 /* =========================================================
-   JOGOS PARA CELULAR — JC-01 "Combo Digital": motor do tabuleiro (sem tela)
+   JOGOS PARA CELULAR — JC-01 "Overclock Match": motor do tabuleiro (sem tela)
    Regras do jogo de combinar 3 peças, separadas da parte visual para poderem
    ser testadas sozinhas (também roda no Node, para calibrar as fases).
 

@@ -1,5 +1,5 @@
 /* =========================================================
-   JC-01 "Combo Digital" — as fases
+   JC-01 "Overclock Match" — as fases
    mapa: uma linha por fileira do tabuleiro
      .  casa comum          #  buraco (não existe)
      v  vírus (1 camada)    V  vírus (2 camadas)
@@ -11,7 +11,7 @@
      virus: true (limpar todos) · blocos: true (quebrar todos) · arquivos: N (baixar N arquivos)
    mov: jogadas · cores: quantos tipos de peça (5 ou 6)
    teto: pontos brutos que valem 13.000 (calibrado com o robô de teste)
-   Peças: 0 HD · 1 mouse · 2 chip · 3 pendrive · 4 disquete · 5 monitor
+   Peças: 0 cartão de memória · 1 cursor · 2 chip · 3 pendrive · 4 disquete · 5 monitor
    Para criar mais fases, é só acrescentar objetos no fim da lista.
    ========================================================= */
 (function (root) {
@@ -26,7 +26,7 @@
   const FASES = [
     // ---------- Placa-mãe ----------
     { mov: 18, cores: 5, mapa: P8, obj: { pontos: 3000 }, dica: 'Arraste uma peça para o lado para juntar 3 iguais.' },
-    { mov: 20, cores: 5, mapa: P8, obj: { coletar: { 0: 18, 1: 18 } }, dica: 'Junte HDs e mouses até zerar o contador.' },
+    { mov: 20, cores: 5, mapa: P8, obj: { coletar: { 0: 18, 1: 18 } }, dica: 'Junte cartões de memória e cursores até zerar o contador.' },
     { mov: 22, cores: 5, mapa: ['........', '........', '..vvvv..', '.vvvvvv.', '.vvvvvv.', '..vvvv..', '........', '........'], obj: { virus: true }, dica: 'Combine peças em cima dos vírus verdes para limpar o sistema.' },
     { mov: 20, cores: 5, mapa: P8, obj: { esp: { listras: 3 } }, dica: 'Junte 4 iguais em fila para criar uma Varredura, que limpa a linha ou a coluna inteira.' },
     { mov: 24, cores: 5, mapa: ['........', '........', '........', '..bbbb..', '..bbbb..', '........', '........', '........'], obj: { blocos: true }, dica: 'Os blocos corrompidos quebram quando você combina peças do lado deles.' },
@@ -44,7 +44,7 @@
     { mov: 33, cores: 5, mapa: ['........', '........', '..b..b..', '........', 'VVVVVVVV', 'VVVVVVVV', 'vvvvvvvv', 'vvvvvvvv'], obj: { virus: true, blocos: true }, dica: 'Combine Varredura com Sobrecarga para uma limpeza gigante.' },
     // ---------- Nuvem ----------
     { mov: 25, cores: 6, mapa: P8, obj: { pontos: 4000 }, dica: 'Agora são 6 tipos de peça: procure as combinações com calma.' },
-    { mov: 28, cores: 6, mapa: P8, obj: { coletar: { 0: 25, 4: 25 } }, dica: 'Uma Nuvem trocada com um HD leva todos os HDs do tabuleiro.' },
+    { mov: 28, cores: 6, mapa: P8, obj: { coletar: { 0: 25, 4: 25 } }, dica: 'Uma Nuvem trocada com um cartão de memória leva todos os cartões do tabuleiro.' },
     { mov: 40, cores: 6, mapa: ['vvvvvvvv', 'vvvvvvvv', 'vvvvvvvv', 'vvvvvvvv', 'vvvvvvvv', 'vvvvvvvv', 'vvvvvvvv', 'vvvvvvvv'], obj: { virus: true }, dica: 'Comece pelos cantos: são os lugares mais difíceis.' },
     { mov: 36, cores: 6, mapa: ['...f....', '..B..B..', '........', 'B..BB..B', '........', '..B..B..', '........', '........'], obj: { blocos: true, arquivos: 2 }, dica: 'Abra caminho para os arquivos descerem.' },
     { mov: 46, cores: 5, mapa: ['..f..f..', '........', '........', '..VVVV..', '.VVVVVV.', '.VVVVVV.', 'VVVVVVVV', 'VVVVVVVV'], obj: { virus: true, arquivos: 2 }, dica: 'Os arquivos ajudam: abra espaço embaixo e eles descem sozinhos.' },
