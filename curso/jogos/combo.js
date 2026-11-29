@@ -170,6 +170,12 @@
     view.innerHTML = `<div class="cd-root" id="cd-root"><div class="cd-dev" id="cd-dev"></div></div>`;
     const root = view.querySelector('#cd-root'), dev = root.querySelector('#cd-dev');
     document.body.classList.add('cd-open');
+    // topo do iPhone: enquanto o jogo está aberto, a faixa da hora/bateria (que o iOS desfoca) fica
+    // com a cor do céu do jogo, para o desfoque se misturar ao fundo; ao sair, volta como estava
+    const TOPO = '#170a33', meta = document.querySelector('meta[name="theme-color"]');
+    topoOriginal ||= { meta: meta?.content, bg: document.documentElement.style.backgroundColor }; // guarda só na 1ª abertura
+    if (meta) meta.content = TOPO;
+    document.documentElement.style.backgroundColor = TOPO;
     // toque em qualquer botão do jogo: um "toc" grave (os que têm som próprio não repetem)
     dev.addEventListener('pointerdown', (e) => {
       const b = e.target.closest('button, a'); if (!b || b.disabled) return;
@@ -178,7 +184,7 @@
     });
     let vivo = true, timers = [];
     const later = (fn, ms) => { const t = setTimeout(() => vivo && fn(), ms); timers.push(t); return t; };
-    const sair = () => { vivo = false; timers.forEach(clearTimeout); document.body.classList.remove('cd-open'); jogo?.stop(); };
+    const sair = () => { vivo = false; timers.forEach(clearTimeout); document.body.classList.remove('cd-open'); jogo?.stop(); if (!location.hash.startsWith('#informatica/jogo-') && topoOriginal) { if (meta && topoOriginal.meta) meta.content = topoOriginal.meta; document.documentElement.style.backgroundColor = topoOriginal.bg; topoOriginal = null; } };
     window.addEventListener('hashchange', sair, { once: true });
     const saldo = () => window.HC_cash?.get().saldo || 0;
     const prog = () => J.progresso(COD).f;
@@ -889,6 +895,6 @@
     carregando();
   }
 
-  let atual = null;
+  let atual = null, topoOriginal = null; // cor do topo do site antes de abrir o jogo
   window.HC_combo = { open, PECAS, atual: () => atual };
 })();

@@ -840,3 +840,12 @@ body.cd-open { overflow: hidden; }
 .rs-coin-saldo { display: flex; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px dashed rgba(255, 255, 255, .18); font-size: 13px; font-weight: 700; color: rgba(255, 255, 255, .75); }
 .rs-coin-saldo img { width: 20px; height: 20px; }
 .rs-coin-saldo em { margin-left: auto; font-style: normal; font-size: 17px; font-weight: 900; color: #fde047; font-variant-numeric: tabular-nums; }
+
+/* faixa do topo (área da hora/bateria que o iPhone desfoca): sempre na cor do céu do jogo,
+   então o desfoque do sistema se mistura ao fundo em vez de borrar o que passa por trás */
+.cd-root { background: #170a33; }
+.cd-dev::after { content: ""; position: absolute; left: 0; right: 0; top: 0; z-index: 80; height: calc(env(safe-area-inset-top) + 22px); pointer-events: none;
+  background: linear-gradient(180deg, #170a33 0%, #170a33 calc(100% - 22px), rgba(23, 10, 51, 0) 100%); }
+@media (min-width: 700px) { .cd-dev::after { display: none; } }
+/* a faixa cobre só a área da hora/bateria (+ um esmaecido curto), acima dos botões do topo */
+.cd-dev::after { height: calc(env(safe-area-inset-top) + 10px); background: linear-gradient(180deg, #170a33 0%, #170a33 calc(100% - 10px), rgba(23, 10, 51, 0) 100%); }

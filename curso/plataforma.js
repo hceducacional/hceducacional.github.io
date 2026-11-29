@@ -970,6 +970,9 @@ window.HC_cashFmt = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR', {
   const JOGOS_FILES = ['curso/acervo.css', 'curso/acervo.js', 'curso/jogos.js'];
   function jogosSection(view) {
     const box = view.querySelector('#pf-jcs'); if (!box) return;
+    // no celular o foco são os jogos: a seção sobe para antes dos Módulos
+    const mods = view.querySelector('.pf-mods');
+    if (mods && !window.HC_isComputer()) { mods.before(box); box.classList.add('pf-jcs-top'); }
     Promise.all(JOGOS_FILES.map(load)).then(() => box.isConnected && window.HC_jogos.section(box, rowDots)).catch(() => box.remove());
   }
   async function openJogo(view, cod) {
