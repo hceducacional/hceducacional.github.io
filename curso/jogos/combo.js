@@ -117,7 +117,17 @@
      Timbres mais graves e macios: tudo passa por um filtro que corta os agudos, um compressor
      e um eco curto (sala). Notas na região média-grave (Sol 2 a Dó 5), em escala pentatônica. */
   let somOn = true; try { somOn = localStorage.getItem('cd-som') !== '0'; } catch {}
-  let ac = null, bus = null;
+  /* volumes que o jogador escolhe (0 a 1): música começa em 50%, efeitos em 100% */
+  const lerVol = (k, pad) => { try { const v = parseFloat(localStorage.getItem(k)); return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : pad; } catch { return pad; } };
+  let volMus = lerVol('cd-vol-mus', .5), volFx = lerVol('cd-vol-fx', 1);
+  let ac = null, bus = null, musBus = null;
+  function setVol(tipo, v) {
+    v = Math.min(1, Math.max(0, v));
+    if (tipo === 'mus') volMus = v; else volFx = v;
+    try { localStorage.setItem(tipo === 'mus' ? 'cd-vol-mus' : 'cd-vol-fx', String(v)); } catch {}
+    const n = tipo === 'mus' ? musBus : bus;
+    if (n && ac) { n.gain.cancelScheduledValues(ac.currentTime); n.gain.setTargetAtTime(v * (tipo === 'mus' ? 2 : 1), ac.currentTime, .05); }
+  }
   function audio() {
     if (!somOn) return null;
     try {
@@ -130,7 +140,8 @@
         rev.buffer = buf;
         const wet = ac.createGain(); wet.gain.value = .16;
         const master = ac.createGain(); master.gain.value = .9;
-        bus = ac.createGain();
+        bus = ac.createGain(); bus.gain.value = volFx;
+        musBus = ac.createGain(); musBus.gain.value = volMus * 2; musBus.connect(ac.destination); // 50% = volume original das músicas
         bus.connect(lp); lp.connect(comp); bus.connect(rev); rev.connect(wet); wet.connect(comp); comp.connect(master); master.connect(ac.destination);
       }
       if (ac.state === 'suspended') ac.resume();
@@ -201,7 +212,7 @@
       const t = a.currentTime + .05, src = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain();
       src.buffer = buf; fl.type = 'lowpass'; fl.frequency.value = 18000; fl.Q.value = .7;
       g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(MUS[k].vol, t + entrada);
-      src.connect(fl); fl.connect(g); g.connect(a.destination); src.start(t);
+      src.connect(fl); fl.connect(g); g.connect(musBus); src.start(t);
       const m = { k, src, fl, g };
       musica = m;
       // emenda do fim: 3 s antes de acabar começa a transição para recomeçar
@@ -243,6 +254,16 @@
     } catch {}
   }
   const musicaPara = (modo = 'fade') => musicaSai(modo, true);
+  /* controles deslizantes de volume (música e efeitos), usados na tela inicial e na pausa */
+  const volLinha = (k, nome, v) => { const p = Math.round(v * 100); return `<label class="oc-vl"><span class="oc-vl-t"><b>${nome}</b><output>${p}%</output></span><input type="range" min="0" max="100" step="5" value="${p}" data-vol="${k}" aria-label="Volume da ${nome.toLowerCase()}" style="--p:${p}%"></label>`; };
+  const volHTML = () => `<div class="oc-vols">${volLinha('mus', 'Música', volMus)}${volLinha('fx', 'Efeitos', volFx)}</div>`;
+  function ligaVol(root, aoTestarFx) {
+    root.querySelectorAll('[data-vol]').forEach((inp) => {
+      const out = inp.parentElement.querySelector('output');
+      inp.addEventListener('input', () => { const v = +inp.value; inp.style.setProperty('--p', v + '%'); out.textContent = v + '%'; setVol(inp.dataset.vol, v / 100); });
+      if (inp.dataset.vol === 'fx') inp.addEventListener('change', () => aoTestarFx?.());
+    });
+  }
   let motorOC = null;
   function motor(liga) {
     if (!liga) {
@@ -380,6 +401,35 @@
     const liberada = () => { const f = prog(); let n = 1; while (n <= FASES.length && f[n]) n++; return Math.min(n, FASES.length); };
     const totalEstrelas = () => Object.values(prog()).reduce((s, v) => s + starsOf(v), 0);
     let jogo = null;
+
+    /* ---------- outros jogadores (alunos de Informática): em que fase cada um está ----------
+       Vem da função jogo_jogadores do Supabase (script 31). Fica guardado por 40 s e é buscado de novo
+       enquanto o mapa estiver aberto. A fase "atual" de cada um é a primeira que ainda não venceu. */
+    const PL = { at: 0, lista: [], busca: null, ok: false };
+    const meuId = () => (typeof auth !== 'undefined' && auth?.user?.id) || null;
+    const faseDe = (f) => { let n = 1; while (n <= FASES.length && f[n]) n++; return Math.min(n, FASES.length); };
+    const jogadorDe = (r) => {
+      const f = {}; for (const [k, v] of Object.entries(r.f || {})) if (/^\d+$/.test(k) && +v > 0) f[k] = +v;
+      const pts = Object.values(f).reduce((a, v) => a + v, 0);
+      return { id: r.id, name: (r.name || '').trim() || 'Aluno', avatar_url: r.avatar_url || '', avatar_focus: r.avatar_focus || '', xp: +r.xp || 0, f,
+        fase: faseDe(f), feitas: Object.keys(f).length, stars: Object.values(f).reduce((a, v) => a + starsOf(v), 0), pts };
+    };
+    function jogadores(forca) {
+      if (!meuId() || typeof sb === 'undefined' || !sb) return Promise.resolve([]);
+      if (!forca && PL.ok && Date.now() - PL.at < 40000) return Promise.resolve(PL.lista);
+      PL.busca ||= Promise.race([sb.rpc('jogo_jogadores', { cod: COD }), new Promise((ok) => setTimeout(() => ok({ data: null, error: 'tempo' }), 6000))])
+        .then(({ data, error }) => { if (!error && Array.isArray(data)) { PL.lista = data.map(jogadorDe); PL.at = Date.now(); PL.ok = true; } return PL.lista; })
+        .catch(() => PL.lista).finally(() => { PL.busca = null; });
+      return PL.busca;
+    }
+    /* a lista com "você" sempre atualizado com o progresso deste aparelho */
+    const comVoce = (lista) => {
+      const id = meuId(), p = auth?.profile || {};
+      const eu = jogadorDe({ id, name: p.name || (typeof meName === 'function' && meName()) || 'Você', avatar_url: p.avatar_url, avatar_focus: p.avatar_focus, xp: window.HC_xp?.get().xp || 0, f: prog() });
+      eu.voce = true;
+      return [eu, ...lista.filter((j) => j.id !== id)];
+    };
+    const avJog = (j, cls) => (typeof userAvatar === 'function' ? userAvatar(j, cls) : `<span class="avatar ${cls}"><span>${esc((j.name || '?')[0])}</span></span>`);
 
     const tela = (html, cls) => {
       dev.innerHTML = `<section class="cd-scr ${cls}">${html}</section>`;
@@ -519,7 +569,7 @@
           <button type="button" class="cd-btn big oc-play" data-a="jogar"><span class="oc-play-ic">${ico('play')}</span><span class="oc-play-t">JOGAR</span></button>
           <div class="cd-menu-row">
             <button type="button" class="cd-btn soft oc-sec" data-a="ajuda">${ico('ajuda')}Como jogar</button>
-            <button type="button" class="cd-btn soft sq oc-sec" data-a="som" aria-label="Som">${ico(somOn ? 'som' : 'mudo')}</button>
+            <button type="button" class="cd-btn soft sq oc-sec" data-a="som" aria-label="Som e volume">${ico(somOn ? 'som' : 'mudo')}</button>
           </div>
           <a class="cd-ib oc-exit" href="#informatica/cursos" aria-label="Sair do jogo">${ico('x')}</a>
         </div>`, 'cd-s-menu');
@@ -538,7 +588,7 @@
         later(() => mapa(undefined, true), 640);
       });
       s.querySelector('[data-a="ajuda"]').addEventListener('click', ajuda);
-      s.querySelector('[data-a="som"]').addEventListener('click', (e) => { somOn = !somOn; try { localStorage.setItem('cd-som', somOn ? '1' : '0'); } catch {} e.currentTarget.innerHTML = ico(somOn ? 'som' : 'mudo'); SOM.troca(); if (somOn) musicaToca('menu', .8); else musicaPara(); });
+      s.querySelector('[data-a="som"]').addEventListener('click', (e) => somMenu(e.currentTarget));
     }
     function modal(html, cls = '') {
       const m = document.createElement('div'); m.className = 'cd-modal ' + cls;
@@ -548,6 +598,55 @@
       const fecha = () => { SOM.fecha(); m.classList.remove('in'); setTimeout(() => m.remove(), 260); };
       m.addEventListener('click', (e) => { if (e.target === m && !m.classList.contains('fixo')) fecha(); });
       return { m, fecha };
+    }
+    /* janela de som da tela inicial: liga/desliga e os volumes da música e dos efeitos */
+    function somMenu(btn) {
+      const somTxt = () => `<i class="oc-som-ic">${ico(somOn ? 'som' : 'mudo')}</i><span>Som<small>${somOn ? 'ligado' : 'desligado'}</small></span><b class="oc-tog${somOn ? ' on' : ''}"><i></i></b>`;
+      const { m, fecha } = modal(`
+        <h3>Som</h3>
+        <button type="button" class="ps-som" data-a="som">${somTxt()}</button>
+        ${volHTML()}
+        <button type="button" class="cd-btn big oc-play" data-a="ok"><span class="oc-play-t">PRONTO</span></button>`, 'cd-somcfg');
+      m.querySelector('[data-a="ok"]').addEventListener('click', fecha);
+      ligaVol(m, () => SOM.troca());
+      m.querySelector('[data-a="som"]').addEventListener('click', (e) => {
+        somOn = !somOn; try { localStorage.setItem('cd-som', somOn ? '1' : '0'); } catch {}
+        e.currentTarget.innerHTML = somTxt(); btn.innerHTML = ico(somOn ? 'som' : 'mudo');
+        if (somOn) { SOM.troca(); musicaToca('menu', .8); } else musicaPara();
+      });
+    }
+    /* placar dos jogadores: "Nesta fase" (quem está na fase tocada agora) e "Geral" (todos, por estrelas) */
+    function placar(fase) {
+      const medalha = (j) => { const r = window.HC_xp?.rankOf(j.xp); return r ? `<img class="pl-med" src="${r.img}" alt=""><span>${esc(r.nome)}</span>` : ''; };
+      const linha = (j, k) => `
+        <li class="pl-row${j.voce ? ' eu' : ''}${k < 3 ? ' top t' + (k + 1) : ''}" style="--k:${Math.min(k, 12)}">
+          <span class="pl-pos">${k + 1}</span>
+          ${avJog(j, 'pl-av')}
+          <span class="pl-who"><b>${esc(j.name.split(/\s+/).slice(0, 2).join(' '))}${j.voce ? '<em>Você</em>' : ''}</b><small>${medalha(j)}</small></span>
+          <span class="pl-num"><b>${ico('star')}${j.stars}</b><small>Fase ${j.fase}${j.feitas >= FASES.length ? ' ✓' : ''}</small></span>
+        </li>`;
+      const lv = FASES[fase - 1], z = ZONAS[lv.zona];
+      const { m, fecha } = modal(`
+        <i class="lv-glow" aria-hidden="true"></i>
+        <span class="lv-zone"><b>${lv.zona + 1}</b>${esc(z.nome)}</span>
+        <h3 class="pl-t">Placar</h3>
+        <div class="pl-tabs" role="tablist"><i></i><button type="button" class="on" data-t="fase" role="tab">Na fase ${fase}</button><button type="button" data-t="geral" role="tab">Geral</button></div>
+        <ol class="pl-list"><li class="pl-vazio">Carregando os jogadores…</li></ol>
+        <p class="pl-nota">Alunos de Informática e equipe que já jogaram</p>
+        <button type="button" class="cd-ib pl-x" aria-label="Fechar">${ico('x')}</button>`, 'cd-pre cd-placar');
+      m.querySelector('.pl-x').addEventListener('click', fecha);
+      m.querySelector('.cd-sheet').style.setProperty('--zc', z.cor);
+      const lista = m.querySelector('.pl-list'), tabs = m.querySelector('.pl-tabs');
+      let aba = 'fase', todos = [];
+      const pinta = () => {
+        const js = (aba === 'fase' ? todos.filter((j) => j.fase === fase) : todos).slice().sort((a, b) => b.stars - a.stars || b.pts - a.pts || b.feitas - a.feitas);
+        tabs.classList.toggle('dir', aba === 'geral');
+        tabs.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.t === aba));
+        lista.innerHTML = js.length ? js.map(linha).join('') : `<li class="pl-vazio">${aba === 'fase' ? 'Ninguém nesta fase agora.' : 'Ainda não há jogadores.'}</li>`;
+        lista.scrollTop = 0;
+      };
+      tabs.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { if (aba === b.dataset.t) return; aba = b.dataset.t; SOM.troca(); pinta(); }));
+      jogadores().then((l) => { if (!m.isConnected) return; todos = comVoce(l); pinta(); });
     }
     function ajuda() {
       const esp = (cls, t, txt) => `<li><span class="cd-p demo t2 ${cls}"><span class="cd-pi">${cls === 's-c' ? svgP(NUVEM) : pecaImg(2)}</span></span><div><b>${t}</b><small>${txt}</small></div></li>`;
@@ -631,7 +730,6 @@
           <i class="cd-nshadow"></i>
           <span class="cd-nb"><span class="cd-nn">${livre ? lv.n : ico('lock')}</span></span>
           ${ok ? `<span class="cd-nst">${Array.from({ length: 5 }, (_, k) => `<img src="assets/estrelas/estrela-${k < st ? kind : 'vazia'}.png" alt="" style="--a:${(k - 2) * 24}deg">`).join('')}</span>` : ''}
-          ${cur ? '<span class="cd-npin"><b>Você</b></span>' : ''}
         </button>`;
       }).join('');
       // curiosidades: botões "Você sabia?" no espaço livre ao lado das fases (no meio entre a borda e o caminho)
@@ -655,6 +753,27 @@
         h += `<img class="cd-deco" src="${IMG3D(DECOR[k][q % 2])}" alt="" style="left:${lado}%;top:${y}px;--d:${3 + q}s;--r:${q % 2 ? -14 : 12}deg;--s:${q === 1 ? .8 : 1}">`;
       }));
       inn.innerHTML = h;
+      // outros jogadores: uma pílula ao lado de cada fase com até 3 fotos de quem está nela agora; tocar abre o placar
+      const pilulas = (lista) => {
+        if (!s.isConnected) return;
+        const porFase = {};
+        (meuId() ? comVoce(lista) : lista).forEach((j) => (porFase[j.fase] ||= []).push(j)); // você entra junto, sempre a primeira foto
+        const antes = new Set([...inn.querySelectorAll('.cd-ppl')].map((e) => e.dataset.pf + ':' + e.dataset.q));
+        inn.querySelectorAll('.cd-ppl').forEach((e) => e.remove());
+        Object.entries(porFase).forEach(([fase, js]) => {
+          const i = +fase - 1, lado = xDe(i) > 50 ? 'l' : 'r', q = js.length;
+          js.sort((a, b) => !!b.voce - !!a.voce || b.stars - a.stars || b.pts - a.pts);
+          const b = document.createElement('button');
+          b.type = 'button'; b.className = `cd-ppl ${lado}${js[0].voce ? ' eu' : ''}${antes.has(fase + ':' + q) ? '' : ' novo'}`; b.dataset.pf = fase; b.dataset.q = q;
+          b.style.cssText = `left:${xDe(i)}%;top:${yDe(i)}px`;
+          b.setAttribute('aria-label', `${q} ${q === 1 ? 'jogador' : 'jogadores'} na fase ${fase}: ver placar`);
+          b.innerHTML = `<span class="cd-ppl-avs">${js.slice(0, 3).map((j) => avJog(j, 'cd-ppl-av' + (j.voce ? ' eu' : ''))).join('')}</span>${q > 3 ? `<b>+${q - 3}</b>` : ''}`;
+          b.addEventListener('click', (e) => { e.stopPropagation(); SOM.abre(); placar(+fase); });
+          inn.appendChild(b);
+        });
+      };
+      jogadores().then(pilulas);
+      const sync = setInterval(() => { if (!s.isConnected || !vivo) return clearInterval(sync); if (!document.hidden) jogadores(true).then(pilulas); }, 45000);
       // tocar no botão abre a curiosidade num cartão maior, no centro, por cima do mapa; tocar fora ou no X fecha
       const pop = s.querySelector('#cd-fact-pop');
       const fechaPop = () => { if (pop.hidden) return; pop.classList.remove('in'); s.querySelectorAll('.cd-fact.on').forEach((b) => b.classList.remove('on')); setTimeout(() => { if (!pop.classList.contains('in')) pop.hidden = true; }, 330); };
@@ -1345,7 +1464,9 @@
           <div class="lv-sec"><small>Objetivo</small><div class="cd-objs big">${objHTML(lv, M, O, p, true)}</div></div>
           <button type="button" class="cd-btn big oc-play" data-a="volta"><span class="oc-play-ic">${ico('play')}</span><span class="oc-play-t">CONTINUAR</span></button>
           <div class="cd-menu-row"><button type="button" class="cd-btn soft oc-sec" data-a="re">${ico('refresh')}Recomeçar</button><button type="button" class="cd-btn soft oc-sec" data-a="mapa">${ico('mapa')}Mapa</button></div>
-          <button type="button" class="ps-som" data-a="som">${somTxt()}</button>`, 'cd-pre cd-pausa');
+          <button type="button" class="ps-som" data-a="som">${somTxt()}</button>
+          ${volHTML()}`, 'cd-pre cd-pausa');
+        ligaVol(m, () => SOM.troca());
         m.querySelector('.cd-sheet').style.setProperty('--zc', z.cor);
         m.querySelector('[data-a="volta"]').addEventListener('click', fecha);
         m.querySelector('[data-a="re"]').addEventListener('click', () => { m.remove(); partida(n); });
