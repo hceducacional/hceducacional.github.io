@@ -28,6 +28,11 @@
     nave: '<div class="av-pv av-pv-nv"><i class="st"></i><span class="r1"><b><u>pl</u>ano</b></span><span class="r2 g"><small>4×</small><b>cliente</b></span><span class="r3"><b>jogo</b></span><i class="beam"></i><i class="ship"></i><em>00000068</em></div>',
     gp: '<div class="av-pv av-pv-gp">' + [['Byte', '167, 139, 250', 58], ['Pixel', '244, 114, 182', 40], ['Você', '56, 189, 248', 66]].map(([n, c, x], i) => `<span class="ln" style="--i:${i};--bc:${c}"><b style="--x:${x}%"><u>${i === 2 ? 1 : i + 2}</u>${n}</b></span>`).join('') + '<p><s>O beija-</s><i>f</i>lor bate as asas</p></div>',
     baloes: '<div class="av-pv av-pv-bl">' + [['f', '#f43f5e', 18, 30], ['d', '#f59e0b', 42, 24], ['j', '#a855f7', 66, 32], ['k', '#3b82f6', 90, 26]].map(([k, c, x, y], i) => `<span class="b${i === 1 ? ' nx' : ''}" style="--bc:${c};left:${x}%;top:${y}%"><b>${k}</b></span>`).join('') + '<span class="bot"></span><i class="sea"></i></div>',
+    combo: (() => { // JC-01: um pedaço do tabuleiro com as peças de informática e uma Varredura
+      const D = ['<rect x="8" y="5" width="24" height="30" rx="4"/><circle cx="20" cy="17" r="7"/><path d="M26.5 27 21.5 19"/>', '<rect x="11" y="5" width="18" height="30" rx="9"/><path d="M20 5v10M11 15h18"/>', '<rect x="11" y="11" width="18" height="18" rx="2.5"/><rect x="16" y="16" width="8" height="8" rx="1"/><path d="M15 6v5M25 6v5M15 29v5M25 29v5M6 15h5M6 25h5M29 15h5M29 25h5"/>', '<rect x="12.5" y="14" width="15" height="21" rx="3.5"/><rect x="15" y="5" width="10" height="9" rx="1.2"/>', '<path d="M8.5 6.5h19l5 5v21a1.5 1.5 0 0 1-1.5 1.5h-22A1.5 1.5 0 0 1 7.5 32.5v-25a1 1 0 0 1 1-1Z"/><path d="M13 6.5v8h12v-8"/><rect x="12" y="21" width="16" height="13" rx="1"/>'];
+      const G = [[0, 1, 2, 3, 4], [1, 1, 3, 2, 0], [4, 2, 2, 0, 1], [3, 0, 1, 1, 2]];
+      return '<div class="av-pv av-pv-combo"><div class="g">' + G.map((row, r) => row.map((t, c) => `<i class="t${t}${r === 2 && c === 1 ? ' sp' : ''}${r === 1 && (c === 0 || c === 1) ? ' hl' : ''}" style="--i:${r * 5 + c}"><svg viewBox="0 0 40 40" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${D[t]}</svg></i>`).join('')).join('') + '</div><b class="w">Combo!</b></div>';
+    })(),
     mouse: '<div class="av-pv av-pv-ms"><i class="bar"></i><span class="it v" style="left:22%;top:34%"><i></i><small>Clique</small></span><span class="it f" style="left:52%;top:26%"><i></i><small>Botão direito</small></span><span class="it d" style="left:40%;top:66%"><i></i><small>Arraste</small></span><i class="fd"></i><i class="cur"></i></div>',
     saltos: '<div class="av-pv av-pv-sr"><i class="city"></i><i class="gr"></i><span class="hero"></span><i class="fw"></i><p>' + [...'rede'].map((c, i) => `<i class="${i < 2 ? 'ok' : i === 2 ? 'at' : ''}">${c}</i>`).join('') + '</p></div>',
     resgate: '<div class="av-pv av-pv-rs"><i class="gr"></i><span class="ship"><i class="beam"></i></span>' + [['f', '#34d399', 26, 'up'], ['j', '#a78bfa', 56, ''], ['k', '#fbbf24', 80, '']].map(([k, c, x, cl]) => `<b class="${cl}" style="--kc:${c};left:${x}%">${k}</b>`).join('') + '<i class="portal"></i></div>',
@@ -555,6 +560,28 @@
         { cod: 'PC-08', nome: 'Suporte (pular nível)', icon: 'lock', desc: 'O cadeado no topo do nível: com a senha do suporte, o professor escolhe "Ir para…" qualquer nível ou o resultado. Administradores já entram liberados.' },
       ],
     },
+    {
+      id: 'jc', titulo: 'Jogos para celular', sub: 'Jogos maiores, com tela de carregamento, menu, mapa e fases internas, feitos para jogar no celular (também abrem no computador). Ficam na tela do curso, na seção "Jogos para celular", abaixo dos Minijogos.',
+      itens: [
+        {
+          cod: 'JC-01', nome: 'Combo Digital', prev: 'combo', fases: 25, abrir: '#informatica/jogo-JC-01',
+          desc: 'Jogo de combinar 3 peças iguais no universo da informática: HD, mouse, chip, pendrive, disquete e monitor. Tem 25 fases em 5 zonas (Placa-mãe, Memória RAM, Rede Wi-Fi, Nuvem e Servidor Central), especiais, objetivos variados e estrelas até o Megastar. Cada vitória rende até 49,57 moedas do Saldo HC, conforme as estrelas.',
+          como: [
+            'Tela de carregamento com curiosidades de informática, menu (Jogar, Como jogar, som) e mapa das fases com o caminho e as estrelas de cada uma',
+            'Arrastar uma peça (ou tocar em duas vizinhas) troca de lugar; 3 ou mais iguais em linha somem e as de cima caem',
+            'Especiais: 4 em fila = Varredura (limpa a linha ou a coluna); L ou T = Sobrecarga (explode 3×3); 5 em fila = Nuvem (troque com uma peça e todas daquele tipo somem)',
+            'Especiais juntos: Varredura + Varredura faz uma cruz; Varredura + Sobrecarga limpa 3 linhas e 3 colunas; Sobrecarga + Sobrecarga explode 5×5; Nuvem + especial transforma todas daquele tipo; Nuvem + Nuvem limpa o tabuleiro',
+            'Objetivos das fases: pontos, juntar peças, criar especiais, limpar vírus (1 ou 2 camadas), quebrar blocos corrompidos e baixar arquivos (levar até a saída embaixo)',
+            'Pontos na escala de 13.000: 5 estrelas a cada 2.000, Superstar em 11.000 e Megastar em 12.000; vencer a fase garante pelo menos 1 estrela',
+            'Moedas a cada vitória: 7,00 por estrela, +6,57 no Superstar e +8,00 no Megastar (até 49,57). A barra enche mais rápido que a do robô de calibragem (FACIL = 0,62 em combo.js)',
+            'Sobrou jogada? "Overclock": cada uma vira uma Varredura que dispara e soma pontos',
+            'Reforços com o Saldo HC: Martelo de Debug (12,00), Embaralhar (8,00) e +5 jogadas quando acabam (25,00)',
+            'Progresso salvo na conta do aluno (informatica_progresso, linha "jogo-JC-01"): melhor pontuação de cada fase',
+          ],
+          campos: [['mov', 'Jogadas da fase'], ['cores', 'Quantos tipos de peça (5 ou 6)'], ['mapa', 'O tabuleiro, linha por linha: . casa, # buraco, v/V vírus, b/B bloco, f arquivo'], ['obj', 'pontos, coletar, esp (especiais), virus, blocos, arquivos'], ['teto', 'Pontos brutos que valem 13.000 (calibrado por um robô de teste)']],
+        },
+      ],
+    },
   ];
 
   /* ---------- lê as lições para saber onde cada item aparece ---------- */
@@ -582,6 +609,7 @@
 
   /* "onde aparece": uma linha por lição, um chip por nível */
   function usage(item, list) {
+    if (item.g === 'jc') return `<p class="av-note">Na tela do curso, seção “Jogos para celular”, abaixo dos Minijogos. ${item.fases} fases.</p>`;
     if (!item.match) return '<p class="av-note">Aparece em todas as lições, em volta dos níveis.</p>';
     const rows = list.map((L) => {
       const hits = L.niveis.map((n, i) => [n, i]).filter(([n]) => item.match(n));
@@ -596,12 +624,12 @@
     const c = countOf(it, list);
     return `<button type="button" class="av-card${on ? ' on' : ''}" data-it="${it.cod}" aria-pressed="${on}">
       <span class="av-card-prev">${prevOf(it)}</span>
-      <span class="av-card-txt"><span class="av-cod">${it.cod}</span><strong>${esc(it.nome)}</strong><small>${c == null ? 'Em todas as lições' : `${c} ${c === 1 ? 'nível' : 'níveis'}`}</small></span>
+      <span class="av-card-txt"><span class="av-cod">${it.cod}</span><strong>${esc(it.nome)}</strong><small>${it.fases ? `${it.fases} fases` : c == null ? 'Em todas as lições' : `${c} ${c === 1 ? 'nível' : 'níveis'}`}</small></span>
     </button>`;
   };
 
   /* card grande da lista (como os de "Mantenha-se conectado"): capa animada, resumo e "Acessar" */
-  const KICK = { dg: 'Nível de digitação', mj: 'Minijogo', pc: 'Peça de toda lição' };
+  const KICK = { dg: 'Nível de digitação', mj: 'Minijogo', pc: 'Peça de toda lição', jc: 'Jogo para celular' };
   const resumo = (t) => { const i = t.indexOf('. '); return i > 0 && i < 170 ? t.slice(0, i + 1) : t.length > 170 ? t.slice(0, 168) + '…' : t; };
   const tileHTML = (it, list) => {
     const c = countOf(it, list);
@@ -615,7 +643,7 @@
         </span>
         <span class="av-tile-bar">
           <span class="av-tile-ico">${it.cod.slice(0, 2)}</span>
-          <span class="av-tile-who"><b>${esc(it.nome)}</b><small>${c == null ? 'Em todas as lições' : `${c} ${c === 1 ? 'nível' : 'níveis'} nas lições`}</small></span>
+          <span class="av-tile-who"><b>${esc(it.nome)}</b><small>${it.fases ? `${it.fases} fases` : c == null ? 'Em todas as lições' : `${c} ${c === 1 ? 'nível' : 'níveis'} nas lições`}</small></span>
           <span class="av-tile-go">Acessar</span>
         </span>
       </a>`;
@@ -649,11 +677,11 @@
       <div class="av-det-top">
         <div class="av-det-prev">${prevOf(it)}</div>
         <div class="av-det-head">
-          <div class="av-det-tags"><span class="av-cod">${it.cod}</span>${c != null ? `<span class="av-count">${c} ${c === 1 ? 'nível' : 'níveis'}</span>` : '<span class="av-count">Todas as lições</span>'}</div>
+          <div class="av-det-tags"><span class="av-cod">${it.cod}</span>${it.fases ? `<span class="av-count">${it.fases} fases</span>` : c != null ? `<span class="av-count">${c} ${c === 1 ? 'nível' : 'níveis'}</span>` : '<span class="av-count">Todas as lições</span>'}</div>
           <h3>${esc(it.nome)}</h3>
           <p>${esc(it.desc)}</p>
           <div class="av-det-act">
-            <a class="av-test" href="#config/informatica/teste/${it.cod}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></svg>Testar</a>
+            <a class="av-test" href="${it.abrir || `#config/informatica/teste/${it.cod}`}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></svg>${it.abrir ? 'Jogar' : 'Testar'}</a>
             <p class="av-ask">Para mudar: peça <b>“no ${it.cod}, …”</b></p>
           </div>
           ${it.teste?.auto ? `<p class="av-test-note">O teste abre um nível curto e já mostra ${it.teste.auto === 'xp' ? 'a tela de XP' : 'a tela final com as moedas'} (nada é salvo).</p>` : ''}
@@ -738,10 +766,10 @@
           <div class="av-ip-head">
             <small class="av-ip-kick">${KICK[it.g]}</small>
             <h2>${esc(it.nome)}</h2>
-            <div class="av-det-tags"><span class="av-cod">${it.cod}</span>${countOf(it, list) != null ? `<span class="av-count">${countOf(it, list)} ${countOf(it, list) === 1 ? 'nível' : 'níveis'}</span>` : '<span class="av-count">Todas as lições</span>'}</div>
+            <div class="av-det-tags"><span class="av-cod">${it.cod}</span>${it.fases ? `<span class="av-count">${it.fases} fases</span>` : countOf(it, list) != null ? `<span class="av-count">${countOf(it, list)} ${countOf(it, list) === 1 ? 'nível' : 'níveis'}</span>` : '<span class="av-count">Todas as lições</span>'}</div>
             <p class="av-ip-desc">${esc(it.desc)}</p>
             <div class="av-det-act">
-              <a class="av-test" href="#config/informatica/teste/${it.cod}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></svg>Testar</a>
+              <a class="av-test" href="${it.abrir || `#config/informatica/teste/${it.cod}`}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></svg>${it.abrir ? 'Jogar' : 'Testar'}</a>
               <p class="av-ask">Para mudar: peça <b>“no ${it.cod}, …”</b></p>
             </div>
             ${it.teste?.auto ? `<p class="av-test-note">O teste abre um nível curto e já mostra ${it.teste.auto === 'xp' ? 'a tela de XP' : 'a tela final com as moedas'} (nada é salvo).</p>` : ''}

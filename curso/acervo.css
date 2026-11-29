@@ -519,3 +519,28 @@
   zoom: 1.5; width: 100%; height: 100%; box-sizing: border-box; border-radius: 0; box-shadow: none; }
 :is(.av-tile[data-g="mj"] .av-tile-cover, .av-ip-cover[data-g="mj"], .pf-mj-img) .av-pv-term { display: flex; flex-direction: column; justify-content: center; padding: 0 14px 10%; }
 .av-ip-cover[data-g="mj"] { position: relative; }
+
+/* ---------- jogos para celular (JC-xx): capa com o tabuleiro ---------- */
+[data-g="jc"] .av-card-prev, [data-g="jc"] .av-det-prev { background: linear-gradient(150deg, #be185d, #3b0764 70%); }
+.av-tile[data-g="jc"] { --g1: #be185d; --g2: #3b0764; }
+.av-item-page[data-g="jc"] { --g1: #be185d; --g2: #3b0764; }
+:is(.av-tile[data-g="jc"] .av-tile-cover, .av-ip-cover[data-g="jc"], .pf-jc-img) .av-tile-art { position: absolute; inset: 0; display: block; width: auto; transform: none; }
+.av-tile[data-g="jc"]:hover .av-tile-art { transform: none; }
+.av-ip-cover[data-g="jc"] { position: relative; }
+.av-pv-combo { position: relative; display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden;
+  background: radial-gradient(70% 60% at 50% 0%, rgba(236, 72, 153, .55), transparent 70%), radial-gradient(60% 50% at 100% 100%, rgba(59, 130, 246, .45), transparent 70%), linear-gradient(180deg, #2a0f55, #160828); }
+.av-pv-combo .g { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4%; width: 78%; padding: 3%; border-radius: 10%; background: rgba(30, 20, 70, .7); box-shadow: 0 10px 24px rgba(0, 0, 0, .4); rotate: -6deg; }
+.av-pv-combo .g i { aspect-ratio: 1; padding: 14%; border-radius: 28%; background: radial-gradient(circle at 30% 22%, rgba(255, 255, 255, .7), transparent 42%), linear-gradient(160deg, var(--c1), var(--c2)); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .22); }
+.av-pv-combo .g svg { width: 100%; height: 100%; display: block; }
+.av-pv-combo .t0 { --c1: #ff6b6b; --c2: #c81e1e; } .av-pv-combo .t1 { --c1: #60a5fa; --c2: #1d4ed8; } .av-pv-combo .t2 { --c1: #4ade80; --c2: #15803d; }
+.av-pv-combo .t3 { --c1: #fdba3c; --c2: #d97706; } .av-pv-combo .t4 { --c1: #c084fc; --c2: #7e22ce; }
+.av-pv-combo .sp { background: repeating-linear-gradient(0deg, rgba(255, 255, 255, .55) 0 2px, transparent 2px 6px), radial-gradient(circle at 30% 22%, rgba(255, 255, 255, .7), transparent 42%), linear-gradient(160deg, var(--c1), var(--c2)) !important; box-shadow: 0 0 0 2px #fff, 0 0 10px #fff !important; }
+.av-pv-combo .hl { box-shadow: 0 0 0 2px #fde047, 0 0 12px #fde047 !important; }
+.av-pv-combo .w { position: absolute; right: 8%; top: 9%; font-size: 15px; font-weight: 900; color: #fde047; rotate: 8deg; text-shadow: 0 2px 0 #6d1a4c; }
+.pf-jccard .pf-lesson-tag { display: inline-flex; align-items: center; gap: 5px; }
+.pf-jccard .pf-lesson-tag svg { width: 13px; height: 13px; }
+.pf-jc-prog { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 12.5px; font-weight: 700; }
+.pf-jc-prog b { flex: 1; height: 6px; border-radius: 99px; background: rgba(0, 0, 0, .25); overflow: hidden; }
+.pf-jc-prog b i { display: block; height: 100%; border-radius: inherit; background: #4ade80; }
+.pf-jc-prog em { display: inline-flex; align-items: center; gap: 3px; font-style: normal; color: #fde047; }
+.pf-jc-prog em svg { width: 13px; height: 13px; }

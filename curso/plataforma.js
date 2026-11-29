@@ -966,6 +966,19 @@ window.HC_cashFmt = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR', {
   });
   /* minijogos livres (curso/treino.js): a seção usa as prévias desenhadas do acervo */
   const TREINO_FILES = ['curso/acervo.css', 'curso/acervo.js', 'curso/treino.js'];
+  /* jogos para celular (curso/jogos.js): seção abaixo dos Minijogos e a tela do jogo */
+  const JOGOS_FILES = ['curso/acervo.css', 'curso/acervo.js', 'curso/jogos.js'];
+  function jogosSection(view) {
+    const box = view.querySelector('#pf-jcs'); if (!box) return;
+    Promise.all(JOGOS_FILES.map(load)).then(() => box.isConnected && window.HC_jogos.section(box, rowDots)).catch(() => box.remove());
+  }
+  async function openJogo(view, cod) {
+    view.innerHTML = '<div class="wrap"><p class="me-loading">Abrindo o jogo…</p></div>';
+    try { await Promise.all(JOGOS_FILES.map(load)); }
+    catch { view.innerHTML = '<div class="wrap"><p class="me-loading">Não foi possível abrir o jogo. Verifique a internet e tente de novo.</p></div>'; return; }
+    if (!view.isConnected) return;
+    window.HC_jogos.open(view, cod, load);
+  }
   function treinoSection(view) {
     const box = view.querySelector('#pf-mjs'); if (!box) return;
     Promise.all(TREINO_FILES.map(load)).then(() => box.isConnected && window.HC_treino.section(box, rowDots)).catch(() => box.remove());
@@ -1610,10 +1623,11 @@ window.HC_cashFmt = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR', {
   }
 
   function render(view, sub = '') {
-    const ln = /^licao-(\d+)$/.exec(sub), cn = /^conteudo-([\w-]+)$/.exec(sub), dn = /^disciplina-([\w-]+)$/.exec(sub), mj = /^minijogo-(MJ-\d+)(?:-(\d+))?$/.exec(sub);
+    const ln = /^licao-(\d+)$/.exec(sub), cn = /^conteudo-([\w-]+)$/.exec(sub), dn = /^disciplina-([\w-]+)$/.exec(sub), mj = /^minijogo-(MJ-\d+)(?:-(\d+))?$/.exec(sub); const jg = /^jogo-(JC-\d+)$/.exec(sub);
     mergeExtras();
     if (ln) return openLesson(view, +ln[1]);
     if (mj) return openTreino(view, mj[1], +mj[2] || 0);
+    if (jg) return openJogo(view, jg[1]);
     if (cn) return openContPage(view, cn[1]);
     if (dn) return discPage(view, dn[1]);
     const m = HC_CURSO.modulos[mod];
@@ -1688,10 +1702,12 @@ window.HC_cashFmt = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR', {
       <div class="pf-mod-open${openMod !== null ? ' show' : ''}" id="pf-mod-open"><div class="pf-mod-inner" id="pf-mod-inner">${openMod !== null ? modBody(openMod) : ''}</div></div>
       ${contsSection()}
       <section class="pf-conts pf-mjs" id="pf-mjs" aria-label="Minijogos"></section>
+      <section class="pf-conts pf-mjs pf-jcs" id="pf-jcs" aria-label="Jogos para celular"></section>
     </div>`;
 
     bindLessons(view, view);
     treinoSection(view);
+    jogosSection(view);
     bindConts(view);
     heroCarousel(view);
     view.querySelector('.slide-cta[data-lesson]')?.addEventListener('click', (e) => openN(+e.currentTarget.dataset.lesson));
