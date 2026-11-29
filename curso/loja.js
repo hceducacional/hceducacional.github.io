@@ -10,6 +10,9 @@
    ========================================================= */
 (() => {
   const ICO = {
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',
+    smile: '<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.3 2.2 2 3.5 2s2.5-.7 3.5-2M9 9.5h.01M15 9.5h.01"/>',
+    party: '<path d="M4 20l4.5-12L16 15.5 4 20z"/><path d="M13 4.5c.6 1.2.6 2.4 0 3.5M18 8c1-.6 2.2-.7 3.3-.2M15.5 3l.5 1.5M20 11.5l1.5.5M17.5 5.5l-2.5 2.5"/>',
     martelo: '<path d="M14 6l4 4M5 19l8.5-8.5M12 4.5l2-2 7.5 7.5-2 2zM9.5 8l5 5"/>',
     embaralhar: '<path d="M4 7h3c4 0 6 10 10 10h3M17 14l3 3-3 3M4 17h3c1.6 0 2.8-1.5 3.8-3.5M13.2 9.5C14.2 8 15.4 7 17 7h3M17 4l3 3-3 3"/>',
     pulso: '<path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12z"/><path d="M2 12h2M20 12h2"/>',
@@ -32,10 +35,10 @@
   const COIN = 'assets/moeda/moeda.webp';
   const fmt = (v) => window.HC_cashFmt(v);
   const TABS = [
-    { cat: 'personagens', nome: 'Personagens', tipo: 'Personagem com poder', slot: 'personagem' },
-    { cat: 'avatares', nome: 'Avatares', tipo: 'Avatar', slot: 'avatar' },
-    { cat: 'parabens', nome: 'Parabéns', tipo: 'Estilo do “Parabéns!”', slot: 'parabens' },
-    { cat: 'poderes', nome: 'Poderes', tipo: 'Poder do Overclock Match', slot: null },
+    { cat: 'personagens', nome: 'Personagens', tipo: 'Personagem com poder', slot: 'personagem', ico: 'user', a: '#4aa3ff', b: '#0a5fd7' },
+    { cat: 'avatares', nome: 'Avatares', tipo: 'Avatar', slot: 'avatar', ico: 'smile', a: '#34c759', b: '#1f9d55' },
+    { cat: 'parabens', nome: 'Parabéns', tipo: 'Estilo do “Parabéns!”', slot: 'parabens', ico: 'party', a: '#ff6fb5', b: '#e0287a' },
+    { cat: 'poderes', nome: 'Poderes', tipo: 'Poder do Overclock Match', slot: null, ico: 'bolt', a: '#ffb340', b: '#f08a00' },
   ];
   const WORD = 'Parabéns!';
   const letters = (w) => [...w].map((c, n) => `<span class="lr-ch" style="--n:${n}">${c}</span>`).join('');
@@ -61,7 +64,7 @@
     const tileArt = (it) => it.cat === 'personagens'
       ? `<span class="lj-ta-shape"></span><img class="lj-ta-char" src="${it.img}" alt="" draggable="false" decoding="async"><span class="lj-ta-pw">${svg(H.PODERES[it.poder]?.ico)}</span>`
       : it.cat === 'avatares' ? `<span class="lj-ta-av">${H.avatarSVG(it)}</span>`
-        : it.cat === 'poderes' ? `<span class="lj-ta-pw2" style="--c1:${it.cores[0]};--c2:${it.cores[1]}"><i>${svg(it.ico)}</i></span>`
+        : it.cat === 'poderes' ? `<span class="lj-ta-pw2" style="--c1:${it.cores[0]};--c2:${it.cores[1]}">${it.img ? `<img class="lj-pw-img" src="${it.img}" alt="" draggable="false" decoding="async">` : `<i>${svg(it.ico)}</i>`}</span>`
         : `<span class="lj-ta-pb" style="--f1:${it.fundo[0]};--f2:${it.fundo[1]}"><b class="hcpb hcpb-${it.estilo}">${letters(WORD)}</b></span>`;
     const tile = (it, i) => `
       <button class="lj-tile k-${it.cat}" type="button" role="option" data-id="${it.id}" aria-selected="false" style="--i:${i};--c1:${it.cores?.[0] || '#93c5fd'};--c2:${it.cores?.[1] || '#2563eb'}">
@@ -79,7 +82,7 @@
           ${[0, 1, 2, 3, 4].map((k) => `<i class="lj-st-spk" style="--k:${k}"></i>`).join('')}
         </div>`;
       }
-      if (it.cat === 'poderes') return `<div class="lj-st k-pw" style="--c1:${it.cores[0]};--c2:${it.cores[1]}"><span class="lj-st-rays">${[0, 1, 2, 3, 4, 5].map((k) => `<i style="--k:${k}"></i>`).join('')}</span><span class="lj-pw-big"><i>${svg(it.ico)}</i></span><b class="lj-pw-n">×${H.quantos(it.id)}</b>${[0, 1, 2, 3, 4].map((k) => `<i class="lj-st-spk" style="--k:${k}"></i>`).join('')}</div>`;
+      if (it.cat === 'poderes') return `<div class="lj-st k-pw" style="--c1:${it.cores[0]};--c2:${it.cores[1]}"><span class="lj-st-rays">${[0, 1, 2, 3, 4, 5].map((k) => `<i style="--k:${k}"></i>`).join('')}</span>${it.img ? `<img class="lj-pw-img big" src="${it.img}" alt="" draggable="false" decoding="async">` : `<span class="lj-pw-big"><i>${svg(it.ico)}</i></span>`}<b class="lj-pw-n">×${H.quantos(it.id)}</b>${[0, 1, 2, 3, 4].map((k) => `<i class="lj-st-spk" style="--k:${k}"></i>`).join('')}</div>`;
       if (it.cat === 'avatares') return `<div class="lj-st k-a"><span class="lj-st-orbit"></span><span class="lj-st-av">${H.avatarSVG(it)}</span>${[0, 1, 2, 3, 4].map((k) => `<i class="lj-st-spk" style="--k:${k}"></i>`).join('')}</div>`;
       return `<div class="lj-st k-b" style="--f1:${it.fundo[0]};--f2:${it.fundo[1]}"><span class="lj-st-rays">${[0, 1, 2, 3, 4, 5].map((k) => `<i style="--k:${k}"></i>`).join('')}</span><b class="lj-st-word hcpb hcpb-${it.estilo}">${letters(WORD)}</b><small>como fica na tela final das lições</small></div>`;
     };
@@ -130,8 +133,8 @@
           <span class="lj-wal-txt"><small>Saldo HC</small><b class="lj-cash">0,00</b></span>
           <span class="lj-wal-tip" aria-live="assertive"></span>
         </div>
-        <nav class="lj-tabs" role="tablist" aria-label="Tipos de item"><i class="lj-tab-pill" aria-hidden="true"></i>
-          ${TABS.map((t, k) => `<button class="lj-tab" type="button" role="tab" data-tab="${k}" aria-selected="false">${t.nome}<small>${items(t.cat).length}</small></button>`).join('')}
+        <nav class="lj-tabs ap-pills" role="tablist" aria-label="Tipos de item"><span class="ap-pill-ind lj-tab-pill" aria-hidden="true"></span>
+          ${TABS.map((t, k) => `<button class="lj-tab ap-pill" type="button" role="tab" data-tab="${k}" aria-selected="false" style="--a:${t.a};--b:${t.b}"><i>${svg(t.ico)}</i><span>${t.nome}</span><small>${items(t.cat).length}</small></button>`).join('')}
         </nav>
         <div class="lj-grid" role="listbox" aria-label="Itens"></div>
         <div class="lj-eq" aria-label="Equipados"><p class="lj-eq-t">Equipados</p><div class="lj-eq-row"></div></div>
@@ -168,7 +171,7 @@
     function paintTabs() {
       stage.querySelectorAll('.lj-tab').forEach((b, k) => { b.classList.toggle('on', k === tab); b.setAttribute('aria-selected', k === tab); });
       const b = stage.querySelectorAll('.lj-tab')[tab], pill = $('.lj-tab-pill');
-      if (b) { pill.style.width = `${b.offsetWidth}px`; pill.style.transform = `translateX(${b.offsetLeft}px)`; }
+      if (b) { pill.style.width = `${b.offsetWidth}px`; pill.style.transform = `translateX(${b.offsetLeft}px)`; pill.style.setProperty('--a', TABS[tab].a); pill.style.setProperty('--b', TABS[tab].b); }
       // no celular as abas não cabem: a barra rola para o lado e a aba escolhida vem para o meio
       const nav = $('.lj-tabs');
       if (b && nav && nav.scrollWidth > nav.clientWidth + 2) nav.scrollTo({ left: b.offsetLeft - (nav.clientWidth - b.offsetWidth) / 2, behavior: reduce ? 'auto' : 'smooth' });

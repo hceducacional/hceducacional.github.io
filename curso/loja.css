@@ -174,14 +174,6 @@
 .lj-wal-tip.show { opacity: 1; transform: none; }
 
 /* abas */
-.lj-tabs { position: relative; align-self: flex-start; display: flex; padding: 5px; border-radius: 99px; background: rgba(255, 255, 255, .1); box-shadow: 0 0 0 1px rgba(255, 255, 255, .14) inset; }
-.lj-tab-pill { position: absolute; left: 0; top: 5px; bottom: 5px; border-radius: 99px; background: #fff; box-shadow: 0 8px 18px -8px rgba(0, 0, 0, .5); transition: transform .5s var(--spring), width .5s var(--spring); }
-.lj-tab { position: relative; display: inline-flex; align-items: center; gap: 7px; padding: 10px 18px; border: 0; border-radius: 99px; background: none; cursor: pointer;
-  font: 700 14px/1 inherit; color: rgba(255, 255, 255, .8); transition: color .3s; }
-.lj-tab small { min-width: 20px; padding: 3px 6px; border-radius: 99px; font-size: 11px; background: rgba(255, 255, 255, .16); transition: background .3s; }
-.lj-tab.on { color: var(--ink); }
-.lj-tab.on small { background: #e0f2fe; color: #0369a1; }
-.lj-tab:focus-visible { outline: 2px solid #7dd3fc; outline-offset: 2px; }
 
 /* grade de itens (rola por dentro quando não cabe) */
 .lj-grid { flex: 1; min-height: 0; overflow: auto; display: grid; gap: clamp(10px, 1.2vw, 16px); align-content: start;
@@ -307,7 +299,6 @@
   .lj-stage { height: 250px; scroll-margin-top: 90px; }
   .lj-shelf { margin-top: 70px; }
   .lj-wallet { align-self: stretch; justify-content: center; }
-  .lj-tabs { align-self: stretch; } .lj-tab { flex: 1; justify-content: center; padding: 10px 8px; font-size: 13px; }
   .lj-grid { overflow: visible; margin: -14px 0 0; padding: 20px 0 6px; }
   .lj-grid.g-personagens { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lj-grid.g-avatares { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -328,7 +319,6 @@
   .lj-name { font-size: 48px; }
   .lj-power b { font-size: 18px; } .lj-power p { font-size: 14.5px; }
   .lj-btn { padding: 17px 32px; font-size: 18px; }
-  .lj-tab { padding: 12px 22px; font-size: 15px; }
 }
 
 /* prévias do "Parabéns!" na prateleira e na faixa dos equipados: paradas, e animam só com o mouse em cima
@@ -356,11 +346,19 @@
 .lj-ta-pw2 > i svg { width: 52%; height: 52%; display: block; }
 .lj-pw-n { right: 12%; bottom: 12%; }
 
-/* abas: cabem na tela do celular (rolam para o lado, sem barra de rolagem, com o fade nas pontas) */
-.lj-tabs { max-width: 100%; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; scroll-padding: 0 24px; }
-.lj-tabs::-webkit-scrollbar { display: none; }
-.lj-tab { flex: none; white-space: nowrap; }
-@media (max-width: 699px) {
-  .lj-tabs { align-self: stretch; -webkit-mask: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%); mask: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%); }
-  .lj-tab { padding: 9px 14px; }
-}
+
+/* poderes do Overclock Match com a peça 3D no lugar do desenho */
+.lj-pw-img { width: 74%; height: 74%; object-fit: contain; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, .35)); animation: ljPwBob 3s ease-in-out infinite; }
+.lj-pw-img.big { position: relative; z-index: 1; width: 52%; max-width: 220px; height: auto; aspect-ratio: 1; filter: drop-shadow(0 18px 24px rgba(0, 0, 0, .4)) drop-shadow(0 0 30px rgba(255, 255, 255, .35)); }
+@keyframes ljPwBob { 0%, 100% { translate: 0 0; rotate: -4deg; } 50% { translate: 0 -6px; rotate: 4deg; } }
+@media (prefers-reduced-motion: reduce) { .lj-pw-img { animation: none; } }
+/* os raios do palco dos poderes não passam da borda (no celular empurravam a loja para o lado) */
+.lj-st.k-pw .lj-st-rays { overflow: hidden; border-radius: inherit; }
+
+/* abas: o mesmo menu deslizante das Notícias, Secretaria e Semipresencial (.ap-pills em styles.css):
+   barra branca de vidro e uma pílula na cor da aba escolhida que desliza até ela */
+.lj .lj-tabs.ap-pills { align-self: flex-start; margin: 0; }
+.lj-tab.ap-pill i { place-items: center; }
+.lj-tab.ap-pill svg { width: 100%; height: 100%; }
+@media (max-width: 860px) { .lj .lj-tabs.ap-pills { align-self: stretch; } }
+@media (max-width: 420px) { .lj .lj-tab.ap-pill { padding: 0 6px; gap: 5px; font-size: 13px; letter-spacing: -.02em; } }

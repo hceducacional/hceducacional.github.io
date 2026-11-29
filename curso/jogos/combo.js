@@ -7,7 +7,7 @@
    e Megastar em 12.000). As estrelas rendem moedas do Saldo HC na hora
    em que acendem no arco (7,00 cada, +6,57 no Superstar e +8,00 no Megastar: até 49,57 por
    partida); as moedas descem girando até o saldo, embaixo no centro.
-   Reforços pagos com o Saldo HC: Martelo de Debug, Embaralhar e +5 jogadas (quando acabam).
+   Reforços pagos com o Saldo HC: Caneta Laser, Loop Infinito (embaralha) e +5 jogadas (quando acabam).
    ========================================================= */
 (() => {
   const Mo = window.HC_comboMotor, { FASES, ZONAS } = window.HC_comboFases;
@@ -21,10 +21,11 @@
   const PRECO = { mais5: 25 };
   /* poderes do jogo: comprados em quantidade na Loja de itens (categoria Poderes, curso/loja-itens.js) */
   const PODERES_JOGO = [
-    { id: 'pw-martelo', b: 'martelo', curto: 'Martelo', nome: 'Martelo de Debug', dica: 'Toque na peça que quer quebrar' },
-    { id: 'pw-embaralhar', b: 'embaralhar', curto: 'Embaralhar', nome: 'Embaralhar', dica: '' },
-    { id: 'pw-pulso', b: 'pulso', curto: 'Pulso', nome: 'Pulso Elétrico', dica: 'Toque numa peça para soltar a descarga em cruz' },
+    { id: 'pw-martelo', b: 'martelo', curto: 'Caneta', nome: 'Caneta Laser', dica: 'Toque na peça que quer apagar', img: 'caneta', cor: '#fb923c' },
+    { id: 'pw-embaralhar', b: 'embaralhar', curto: 'Loop', nome: 'Loop Infinito', dica: 'Peças misturadas', img: 'infinito', cor: '#38bdf8' },
+    { id: 'pw-pulso', b: 'pulso', curto: 'Pulso', nome: 'Pulso Elétrico', dica: 'Toque numa peça para soltar a descarga em cruz', img: 'raio', cor: '#e879f9' },
   ];
+  const PW_IMG = (pw) => `assets/jogos/combo/poderes/${pw.img}.webp`;
   const qtdPw = (id) => window.HC_loja?.quantos?.(id) || 0;
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -163,6 +164,111 @@
     } catch {}
   }
   const PENTA = [196, 220, 262, 294, 330, 392, 440, 523]; // Sol 3 … Dó 5
+  /* motor do OVERCLOCK: um ronco grave e elétrico que fica ligado enquanto o modo overclock dura
+     (dois serrotes levemente desafinados + um quadrado uma oitava acima, num filtro que pulsa rápido).
+     Ao desligar, a rotação cai (a altura desce) e o som some, como uma máquina desacelerando */
+  /* músicas: tela inicial (musica-menu.mp3, ~74 s), mapa (musica-mapa.mp3, ~97 s) e OVERCLOCK (musica-overclock.mp3,
+     ~80 s; começa sem fade quando a logo bate e segue pela tela de resultado), em assets/jogos/combo/som/.
+     Tocam pelo Web Audio, num canal próprio (sem o filtro dos efeitos), com entrada suave; cada uma com o
+     volume acertado para as duas soarem iguais (a do mapa é gravada mais baixa).
+     - Perto do fim, em vez de recomeçar seco: o volume cai e o som vai "fechando" (filtro), um efeito de fita
+       rebobinando cobre a emenda e a música volta do começo com um brilho e entrada suave.
+     - Ao tocar em JOGAR (tela inicial) ou em JOGAR de uma fase (mapa): "parada de fita" (a rotação cai, o som
+       abafa e some), misturada com o som de entrada, para não cortar seco.
+     - Trocar de tela (mapa ⇄ tela inicial): a que sai some num fade e a outra entra suave.
+     - Ao sair do jogo ou desligar o som: some num fade curto */
+  const MUS = { menu: { url: 'assets/jogos/combo/som/musica-menu.mp3', vol: .3 }, mapa: { url: 'assets/jogos/combo/som/musica-mapa.mp3', vol: .55 },
+    oc: { url: 'assets/jogos/combo/som/musica-overclock.mp3', vol: .3 } }; // oc: entra seca no OVERCLOCK e vai até a tela de resultado
+  const musicaBuf = {}, musicaLoad = {};
+  let musica = null, musicaQuer = null; // musicaQuer: qual música a tela atual quer ('menu', 'mapa' ou null)
+  function carregaMusica(a, k) {
+    if (musicaBuf[k]) return Promise.resolve(musicaBuf[k]);
+    musicaLoad[k] ||= fetch(MUS[k].url).then((r) => r.arrayBuffer())
+      .then((b) => new Promise((ok, erro) => a.decodeAudioData(b, ok, erro)))
+      .then((buf) => (musicaBuf[k] = buf)).catch(() => { musicaLoad[k] = null; return null; });
+    return musicaLoad[k];
+  }
+  async function musicaToca(k, entrada = 1.6) {
+    musicaQuer = k;
+    if (!somOn) return;
+    if (musica && musica.k === k) return; // já está tocando esta
+    if (musica) musicaSai('fade', false); // outra música: sai num fade enquanto esta entra
+    const a = audio(); if (!a) return;
+    if (a.state === 'suspended') document.addEventListener('pointerdown', () => { audio(); }, { once: true }); // iOS: libera no 1º toque
+    const buf = await carregaMusica(a, k);
+    if (!buf || musicaQuer !== k || !somOn || musica) return;
+    try {
+      const t = a.currentTime + .05, src = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain();
+      src.buffer = buf; fl.type = 'lowpass'; fl.frequency.value = 18000; fl.Q.value = .7;
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(MUS[k].vol, t + entrada);
+      src.connect(fl); fl.connect(g); g.connect(a.destination); src.start(t);
+      const m = { k, src, fl, g };
+      musica = m;
+      // emenda do fim: 3 s antes de acabar começa a transição para recomeçar
+      m.timer = setTimeout(() => musicaEmenda(m), Math.max(1, buf.duration - 3) * 1000);
+    } catch {}
+  }
+  function musicaEmenda(m) {
+    if (musica !== m || !ac) return;
+    try {
+      const t = ac.currentTime;
+      m.g.gain.cancelScheduledValues(t); m.g.gain.setValueAtTime(m.g.gain.value, t); m.g.gain.exponentialRampToValueAtTime(.0001, t + 2.6);
+      m.fl.frequency.cancelScheduledValues(t); m.fl.frequency.setValueAtTime(18000, t); m.fl.frequency.exponentialRampToValueAtTime(700, t + 2.6);
+      m.src.stop(t + 2.8);
+    } catch {}
+    // fita rebobinando (chiado que desce rápido e um "piu" subindo), bem no meio do fade
+    ruido(.9, { vol: .05, de: 4200, ate: 380, q: 2.2, at: .25, quando: 1.5 });
+    nota(330, { d: .9, tipo: 'triangle', vol: .03, glide: 3.2, corte: 2400, at: .3, quando: 1.6 });
+    setTimeout(() => {
+      if (musica !== m) return;
+      musica = null;
+      if (musicaQuer !== m.k || !somOn) return;
+      [523, 659, 784, 1047].forEach((f, k) => nota(f, { d: .7, tipo: 'triangle', vol: .035, quando: k * .07, corte: 2600 })); // brilho da volta
+      musicaToca(m.k, 2.2);
+    }, 2700);
+  }
+  /* tira a música que está tocando: 'jogar' = parada de fita; 'fade' = some em meio segundo */
+  function musicaSai(modo, esquece = true) {
+    if (esquece) musicaQuer = null;
+    const m = musica; musica = null; if (!m || !ac) return;
+    clearTimeout(m.timer);
+    try {
+      const t = ac.currentTime, fita = modo === 'jogar', d = fita ? .85 : .6;
+      m.g.gain.cancelScheduledValues(t); m.g.gain.setValueAtTime(m.g.gain.value, t); m.g.gain.exponentialRampToValueAtTime(.0001, t + d);
+      if (fita) { // parada de fita: a rotação cai e o som abafa
+        m.src.playbackRate.setValueAtTime(1, t); m.src.playbackRate.exponentialRampToValueAtTime(.45, t + d);
+        m.fl.frequency.cancelScheduledValues(t); m.fl.frequency.setValueAtTime(18000, t); m.fl.frequency.exponentialRampToValueAtTime(350, t + d);
+      }
+      m.src.stop(t + d + .05);
+    } catch {}
+  }
+  const musicaPara = (modo = 'fade') => musicaSai(modo, true);
+  let motorOC = null;
+  function motor(liga) {
+    if (!liga) {
+      const m = motorOC; motorOC = null; if (!m || !ac) return;
+      try {
+        const t = ac.currentTime;
+        m.oscs.forEach((o) => { o.frequency.cancelScheduledValues(t); o.frequency.setValueAtTime(o.frequency.value, t); o.frequency.exponentialRampToValueAtTime(o.frequency.value * .35, t + .9); o.stop(t + 1); });
+        m.g.gain.cancelScheduledValues(t); m.g.gain.setValueAtTime(m.g.gain.value, t); m.g.gain.exponentialRampToValueAtTime(.0001, t + .9);
+        m.lfo.stop(t + 1);
+      } catch {}
+      return;
+    }
+    const a = audio(); if (!a || motorOC) return;
+    try {
+      const t = a.currentTime, g = a.createGain(), lp = a.createBiquadFilter(), lfo = a.createOscillator(), lfoG = a.createGain();
+      lp.type = 'lowpass'; lp.frequency.value = 420; lp.Q.value = 6;
+      lfo.frequency.value = 7.5; lfoG.gain.value = 220; lfo.connect(lfoG); lfoG.connect(lp.frequency); // o "tremor" do motor
+      const oscs = [[55, 'sawtooth'], [55.6, 'sawtooth'], [110, 'square']].map(([f, tipo]) => {
+        const o = a.createOscillator(); o.type = tipo; o.frequency.setValueAtTime(f * .5, t); o.frequency.exponentialRampToValueAtTime(f, t + .6); // liga acelerando
+        o.connect(lp); o.start(t); return o;
+      });
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.05, t + .5);
+      lp.connect(g); g.connect(bus); lfo.start(t);
+      motorOC = { oscs, g, lfo };
+    } catch {}
+  }
   const SOM = {
     ui: () => { nota(190, { d: .1, tipo: 'triangle', vol: .09, glide: .65, corte: 900 }); ruido(.05, { vol: .03, de: 1200, q: 2 }); },
     abre: () => { nota(196, { d: .45, vol: .07, at: .04 }); nota(294, { d: .45, vol: .05, at: .05, quando: .05 }); ruido(.3, { vol: .04, de: 300, ate: 1400, at: .12 }); },
@@ -185,6 +291,60 @@
     vitoria: () => { [262, 330, 392, 523].forEach((f, k) => nota(f, { d: .45, tipo: 'triangle', vol: .08, quando: k * .14, corte: 1800 })); [131, 196, 262, 330].forEach((f) => nota(f, { d: 1.4, vol: .05, quando: .6, at: .05 })); },
     derrota: () => { [294, 262, 220, 196].forEach((f, k) => nota(f, { d: .4, tipo: 'triangle', vol: .07, quando: k * .16, corte: 1200 })); nota(98, { d: 1, vol: .06, quando: .6 }); },
     pausa: () => { nota(220, { d: .2, vol: .07, glide: .8 }); },
+    /* entrada do OVERCLOCK, no tempo da animação da logo:
+       0s     a máquina "carrega": serrote subindo e um chiado que sobe junto;
+       0,42s  a logo bate na tela (com o clarão): impacto grave + acorde de força brilhante;
+       0,7s   o MATCH salta: um zap subindo;  0,8s  as peças entram: brilhos;
+       1,1s   estalos elétricos dos raios */
+    overclock: () => {
+      nota(70, { d: .44, tipo: 'sawtooth', vol: .07, glide: 6, corte: 1400, at: .3 });
+      ruido(.44, { vol: .08, de: 300, ate: 4200, q: 1.3, at: .35 });
+      ruido(.6, { vol: .3, de: 420, ate: 50, tipo: 'lowpass', q: .7, at: .004, quando: .42 });
+      nota(62, { d: .7, vol: .26, glide: .45, at: .004, quando: .42 });
+      [220, 277, 330, 440].forEach((f) => nota(f, { d: 1.1, tipo: 'sawtooth', vol: .035, at: .01, corte: 2200, quando: .42 }));
+      nota(880, { d: .9, tipo: 'triangle', vol: .04, quando: .44 });
+      nota(440, { d: .22, tipo: 'square', vol: .035, glide: 4, corte: 2400, quando: .7 });
+      [880, 1109, 1319, 1760].forEach((f, k) => nota(f, { d: .35, tipo: 'triangle', vol: .04, quando: .8 + k * .06, corte: 2600 }));
+      [0, .09, .2, .27].forEach((q) => ruido(.06, { vol: .07, de: 2600, tipo: 'highpass', q: .8, at: .002, quando: 1.1 + q }));
+    },
+    /* cada jogada extra que vira Varredura: um "carregar" curto que fica mais agudo a cada uma */
+    carga: (k) => { const f = 330 * 2 ** (Math.min(k, 14) / 7); nota(f, { d: .16, tipo: 'square', vol: .035, glide: 1.6, corte: 2200 }); nota(f * 1.5, { d: .12, tipo: 'triangle', vol: .03, quando: .05, corte: 2400 }); },
+    motor,
+    /* poder ativado: sopro subindo enquanto a peça voa, um "tchum" de impacto com brilho quando ela chega
+       ao meio, e um acorde curto quando o nome aparece */
+    poder: () => {
+      ruido(.45, { vol: .08, de: 400, ate: 3200, q: 1.1, at: .2 });
+      nota(196, { d: .42, tipo: 'sawtooth', vol: .035, glide: 3, corte: 1800, at: .2 });
+      nota(98, { d: .4, vol: .18, glide: .55, at: .004, quando: .42 }); ruido(.25, { vol: .1, de: 2400, ate: 400, q: .9, at: .004, quando: .42 });
+      [523, 659, 784, 1047].forEach((f, k) => nota(f, { d: .5, tipo: 'triangle', vol: .045, quando: .5 + k * .045, corte: 2600 }));
+      nota(1568, { d: .5, vol: .025, quando: .62 });
+    },
+    /* JOGAR na tela inicial (0 a 0,64s), no tempo da animação:
+       o botão afunda (baque); a logo sobe e o terreno afunda (sopro descendo); os raios de luz saem do
+       botão (arrancada em velocidade da luz: chiado e serrote subindo, com brilhos); no auge, um zap */
+    decola: () => {
+      nota(110, { d: .16, vol: .2, glide: .55, at: .003 }); ruido(.05, { vol: .06, de: 1400, q: 2, at: .002 });
+      ruido(.5, { vol: .07, de: 420, ate: 70, tipo: 'lowpass', q: .8, at: .03, quando: .04 });
+      ruido(.58, { vol: .1, de: 500, ate: 6000, tipo: 'highpass', q: .7, at: .3, quando: .06 });
+      nota(110, { d: .56, tipo: 'sawtooth', vol: .05, glide: 8, corte: 2400, at: .25, quando: .06 });
+      [523, 659, 784, 1047, 1319].forEach((f, k) => nota(f, { d: .22, tipo: 'triangle', vol: .03, quando: .12 + k * .08, corte: 2600 }));
+      nota(1760, { d: .2, tipo: 'triangle', vol: .05, glide: .5, quando: .58 }); ruido(.12, { vol: .08, de: 3000, tipo: 'highpass', at: .003, quando: .58 });
+    },
+    /* entrada do mapa (logo depois do JOGAR), no tempo da animação do mapa:
+       0s      o círculo do céu abre (um sopro que se expande, com um grave inchando);
+       0,35s+  as fases saltam da atual para fora: um "plop" por fileira, subindo de altura;
+       0,55s   a estrada se desenha: um zíper que sobe;  0,6s  os cartazes das zonas deslizam;
+       1,2s    o "Você" cai na fase atual (plim-plim);  1,5s  a estrada começa a correr: brilho de pronto */
+    mapaEntra: () => {
+      ruido(.75, { vol: .09, de: 220, ate: 2600, q: .9, at: .25 });
+      nota(80, { d: .8, vol: .1, glide: 2, at: .3 });
+      [392, 440, 523, 587, 659, 784, 880, 1047, 1175, 1319].forEach((f, e) => { nota(f, { d: .16, vol: .06, glide: 1.35, at: .004, quando: .35 + e * .07 }); nota(f * 2, { d: .06, tipo: 'triangle', vol: .015, quando: .35 + e * .07, corte: 2600 }); });
+      ruido(1, { vol: .03, de: 700, ate: 3200, q: 5, at: .2, quando: .55 });
+      nota(300, { d: 1, tipo: 'triangle', vol: .02, glide: 3, corte: 1800, at: .2, quando: .55 });
+      ruido(.3, { vol: .05, de: 900, ate: 2400, q: 1.4, at: .08, quando: .6 });
+      nota(784, { d: .2, vol: .08, at: .004, quando: 1.25 }); nota(1047, { d: .35, vol: .08, at: .004, quando: 1.36 });
+      [523, 659, 784, 1047].forEach((f, k) => nota(f, { d: .9, tipo: 'triangle', vol: .03, quando: 1.5 + k * .05, at: .02, corte: 2600 }));
+    },
   };
   const vibra = (ms) => { try { navigator.vibrate?.(ms); } catch {} };
 
@@ -210,7 +370,10 @@
     });
     let vivo = true, timers = [];
     const later = (fn, ms) => { const t = setTimeout(() => vivo && fn(), ms); timers.push(t); return t; };
-    const sair = () => { vivo = false; timers.forEach(clearTimeout); document.body.classList.remove('cd-open'); jogo?.stop(); if (!location.hash.startsWith('#informatica/jogo-') && topoOriginal) { if (meta && topoOriginal.meta) meta.content = topoOriginal.meta; document.documentElement.style.backgroundColor = topoOriginal.bg; topoOriginal = null; } };
+    // app em segundo plano (trocou de aba, bloqueou o celular): a música some e volta ao retornar à tela inicial
+    const visivel = () => { if (document.hidden) musicaPara(); else if (dev.querySelector('.cd-s-menu:not(.cd-go)')) musicaToca('menu', 1.2); else if (dev.querySelector('.cd-s-map')) musicaToca('mapa', 1.2); else if (dev.querySelector('.cd-s-game.oc-mode, .cd-modal.rs')) musicaToca('oc', 1.2); };
+    document.addEventListener('visibilitychange', visivel);
+    const sair = () => { vivo = false; timers.forEach(clearTimeout); SOM.motor(false); musicaPara(); document.removeEventListener('visibilitychange', visivel); document.body.classList.remove('cd-open'); jogo?.stop(); if (!location.hash.startsWith('#informatica/jogo-') && topoOriginal) { if (meta && topoOriginal.meta) meta.content = topoOriginal.meta; document.documentElement.style.backgroundColor = topoOriginal.bg; topoOriginal = null; } };
     window.addEventListener('hashchange', sair, { once: true });
     const saldo = () => window.HC_cash?.get().saldo || 0;
     const prog = () => J.progresso(COD).f;
@@ -254,6 +417,52 @@
           </div>
         </div>`;
     };
+    /* widget do topo (tela inicial e fases): uma placa que gira entre as suas faces, como um prisma.
+       Tela inicial: distintivo ⇄ saldo HC. Fase: jogadas e objetivos → distintivo → saldo HC.
+       Alterna sozinha; um toque passa para a próxima. Na fase, cada estrela conquistada gira a placa
+       até o saldo e a animação do dinheiro acontece ali dentro */
+    const swapHTML = (mini, info = '') => {
+      const faces = [
+        info && { t: 6000, h: `<div class="oc-info">${info}</div>` },
+        { t: 5000, h: distintivo(mini ? 'mini' : '') },
+        { t: 3500, saldo: 1, h: `
+                <div class="oc-wcard" aria-live="polite"><i class="ocw-shine" aria-hidden="true"></i>
+                  <span class="cc-arrows" aria-hidden="true">${Array.from({ length: 7 }, (_, i) => `<i style="--x:${8 + i * 14}%;--dl:${(i * 0.17) % 0.7}s;--s:${0.7 + (i % 3) * 0.2}"><svg viewBox="0 0 24 24"><path d="m5 14 7-7 7 7"/></svg></i>`).join('')}</span>
+                  <span class="ocw-coin"><i class="cc-ring"></i><i></i><img src="${COIN}" alt=""></span>
+                  <span class="ocw-t"><small>Saldo HC</small><b class="ocw-v">${fmtC(saldo())}</b>${mini ? '' : '<em>Vença fases para ganhar mais</em>'}</span>
+                  <span class="ocw-gain"><b>+0,00</b><i class="cc-up"><svg viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></i></span>
+                </div>` },
+      ].filter(Boolean);
+      return `
+          <div class="oc-swap${mini ? ' mini' : ''}" role="button" tabindex="0" aria-label="Alternar informações">
+            <div class="oc-swap-in">${faces.map((f, k) => `<div class="oc-face${k ? '' : ' on'}${f.saldo ? ' sd' : ''}" data-t="${f.t}">${f.h}</div>`).join('')}</div>
+            <span class="oc-swap-dots" aria-hidden="true">${faces.map((_, k) => `<i${k ? '' : ' class="on"'}></i>`).join('')}</span>
+          </div>`;
+    };
+    function ligaSwap(sw) {
+      const inn = sw.querySelector('.oc-swap-in'), faces = [...sw.querySelectorAll('.oc-face')], dots = [...sw.querySelectorAll('.oc-swap-dots i')];
+      const N = faces.length, A = 360 / N, iSaldo = faces.findIndex((f) => f.classList.contains('sd'));
+      let pos = 0, t = 0, preso = false;
+      const atual = () => ((pos % N) + N) % N;
+      const poe = () => {
+        const R = N > 2 ? inn.offsetHeight / 2 / Math.tan(Math.PI / N) : 0; // raio do prisma (2 faces: placa fina)
+        faces.forEach((f, k) => { f.style.transform = `rotateX(${k * A}deg) translateZ(${R}px)`; f.classList.toggle('on', k === atual()); });
+        inn.style.transform = `translateZ(${-R}px) rotateX(${-pos * A}deg)`;
+        dots.forEach((d, k) => d.classList.toggle('on', k === atual()));
+      };
+      const vai = (k) => { let d = ((k - atual()) % N + N) % N; pos += d; poe(); return d; }; // sempre gira para o mesmo lado
+      const agenda = () => { clearTimeout(t); if (preso) return; t = setTimeout(() => { if (!vivo || !sw.isConnected || preso) return; vai(atual() + 1); agenda(); }, +faces[atual()].dataset.t || 4000); };
+      const toque = () => { if (preso) return; vai(atual() + 1); agenda(); };
+      sw.addEventListener('click', toque);
+      sw.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toque(); } });
+      inn.style.transition = 'none'; poe(); void inn.offsetWidth; inn.style.transition = '';
+      if (window.ResizeObserver) new ResizeObserver(() => sw.isConnected && poe()).observe(inn);
+      agenda();
+      return {
+        saldo() { clearTimeout(t); preso = true; return iSaldo < 0 ? 0 : vai(iSaldo) ? 800 : 0; }, // gira até o saldo e segura ali
+        solta() { preso = false; agenda(); },
+      };
+    }
     /* cenário da tela inicial e do carregamento, no mesmo estilo do mapa: céu com circuitos e estrelinhas,
        peças 3D flutuando e o terreno de placa de circuito embaixo */
     const cenario = (n = 8) => `
@@ -296,11 +505,11 @@
 
     /* ---------- 2. menu ---------- */
     function menu() {
+      musicaToca('menu');
       const s = tela(`
         ${cenario(8)}
-        <header class="cd-top"><a class="cd-ib" href="#informatica/cursos" aria-label="Sair do jogo">${ico('x')}</a><span class="oc-wallet" aria-label="Saldo HC: ${fmtC(saldo())} moedas"><span class="ocw-coin"><i></i><img src="${COIN}" alt=""></span><span class="ocw-t"><small>Saldo HC</small><b>${fmtC(saldo())}</b></span><i class="ocw-shine" aria-hidden="true"></i></span></header>
         <div class="cd-menu">
-          ${distintivo()}
+          ${swapHTML(false)}
           ${logoOC(true)}
           <p class="cd-menu-sub">Combine as peças do computador e limpe o sistema</p>
           <div class="cd-menu-stats oc-stats">
@@ -312,13 +521,15 @@
             <button type="button" class="cd-btn soft oc-sec" data-a="ajuda">${ico('ajuda')}Como jogar</button>
             <button type="button" class="cd-btn soft sq oc-sec" data-a="som" aria-label="Som">${ico(somOn ? 'som' : 'mudo')}</button>
           </div>
+          <a class="cd-ib oc-exit" href="#informatica/cursos" aria-label="Sair do jogo">${ico('x')}</a>
         </div>`, 'cd-s-menu');
+      ligaSwap(s.querySelector('.oc-swap'));
       /* JOGAR: a tela inicial se desmonta (logo sobe, botões descem, terreno afunda), raios de luz saem do
          botão e um círculo do céu do mapa cobre tudo; aí o mapa entra com a sua própria animação */
       s.querySelector('[data-a="jogar"]').addEventListener('click', (e) => {
-        SOM.entrar();
         if (s.classList.contains('cd-go')) return;
-        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return mapa();
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) { SOM.entrar(); musicaPara(); return mapa(); }
+        SOM.decola(); musicaPara('jogar');
         const b = e.currentTarget.getBoundingClientRect(), d = dev.getBoundingClientRect();
         const w = document.createElement('div'); w.className = 'cd-warp';
         w.style.setProperty('--wx', `${b.left + b.width / 2 - d.left}px`); w.style.setProperty('--wy', `${b.top + b.height / 2 - d.top}px`);
@@ -327,7 +538,7 @@
         later(() => mapa(undefined, true), 640);
       });
       s.querySelector('[data-a="ajuda"]').addEventListener('click', ajuda);
-      s.querySelector('[data-a="som"]').addEventListener('click', (e) => { somOn = !somOn; try { localStorage.setItem('cd-som', somOn ? '1' : '0'); } catch {} e.currentTarget.innerHTML = ico(somOn ? 'som' : 'mudo'); SOM.troca(); });
+      s.querySelector('[data-a="som"]').addEventListener('click', (e) => { somOn = !somOn; try { localStorage.setItem('cd-som', somOn ? '1' : '0'); } catch {} e.currentTarget.innerHTML = ico(somOn ? 'som' : 'mudo'); SOM.troca(); if (somOn) musicaToca('menu', .8); else musicaPara(); });
     }
     function modal(html, cls = '') {
       const m = document.createElement('div'); m.className = 'cd-modal ' + cls;
@@ -369,6 +580,8 @@
           <span class="cd-top-t">Mapa<small>${zAtual + 1}. ${esc(ZONAS[zAtual].nome)}</small></span>
           <span class="cd-chip">${ico('star')}${totalEstrelas()}</span><span class="cd-wallet-s"><img src="${COIN}" alt="">${fmtC(saldo())}</span></header>
         <div class="cd-map" id="cd-map"><div class="cd-map-in" id="cd-map-in" style="height:${H}px"></div></div>`, 'cd-s-map' + (entrada ? ' cd-entra' : ''));
+      if (entrada) SOM.mapaEntra();
+      musicaToca('mapa', entrada ? 2.2 : 1.4); // na entrada animada, chega devagar depois da parada de fita da tela inicial
       const alvoI = (foco || lib) - 1;
       const box = s.querySelector('#cd-map'), inn = s.querySelector('#cd-map-in');
       const W = Math.max(300, box.clientWidth || 375);
@@ -504,13 +717,15 @@
       const foraDoMapa = !dev.querySelector('.cd-s-map');
       if (foraDoMapa) m.classList.add('fixo');
       m.querySelector('[data-x]').addEventListener('click', () => { fecha(); if (foraDoMapa) later(() => mapa(n), 200); });
-      m.querySelector('[data-go]').addEventListener('click', () => { SOM.entrar(); fecha(); later(() => partida(n), 160); });
+      m.querySelector('[data-go]').addEventListener('click', () => { SOM.entrar(); musicaPara('jogar'); fecha(); later(() => partida(n), 160); });
     }
 
     /* =========================================================
        5. a partida
        ========================================================= */
     function partida(n, extra = null) {
+      musicaPara(); // durante a fase não tem música (se ainda houver alguma tocando, some num fade)
+      { const a = audio(); if (a) carregaMusica(a, 'oc'); } // deixa a do OVERCLOCK pronta para entrar sem atraso
       jogo?.stop();
       const lv = JSON.parse(JSON.stringify(FASES[n - 1])), z = ZONAS[lv.zona];
       const M = Mo.criar(lv), O = Mo.objetivo(lv, M);
@@ -527,21 +742,11 @@
           <g class="tp"><circle cx="110" cy="136" r="3.5"/><circle cx="360" cy="140" r="3.5"/></g>
         </svg>
         ${[[6, 8, 0], [38, 6, 3.6], [-10, 18, 7.1]].map(([x, y, dl], k) => `<i class="cd-shoot" style="left:${x}%;top:${y}%;--dl:${dl}s;--t:${9 + k * 2.5}s"></i>`).join('')}
-        <header class="cd-hud">
-          <button type="button" class="cd-ib" data-a="pausa" aria-label="Pausar">${ico('pause')}</button>
-          <div class="cd-mov"><b id="cd-mov">${mov}</b><small>jogadas</small></div>
-          <div class="cd-objs" id="cd-objs"></div>
-        </header>
         <div class="cd-score">
-          ${distintivo('mini')}
+          ${swapHTML(true, `<div class="cd-mov"><b id="cd-mov">${mov}</b><small>jogadas</small></div><div class="oc-info-obj"><small>Objetivo</small><div class="cd-objs" id="cd-objs"></div></div>`)}
           <div class="cd-lin" id="cd-arc">
             <div class="cd-lin-top">
               <div class="cd-pts"><b id="cd-pts">0</b><small>pontos</small></div>
-              <div class="cd-cash" id="cd-cash" aria-live="polite">
-                <span class="cd-cash-coin"><i class="cc-rays"></i><i class="cc-ring"></i><i></i><img src="${COIN}" alt=""></span>
-                <span class="cc-card"><span class="cc-arrows" aria-hidden="true">${Array.from({ length: 7 }, (_, i) => `<i style="--x:${8 + i * 14}%;--dl:${(i * 0.17) % 0.7}s;--s:${0.7 + (i % 3) * 0.2}"><svg viewBox="0 0 24 24"><path d="m5 14 7-7 7 7"/></svg></i>`).join('')}</span>
-                  <span class="cc-in"><b id="cd-cash-v">+0,00</b><small>Saldo HC <em id="cd-cash-s">${fmtC(saldo())}</em><i class="cc-up"><svg viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></i></small></span></span>
-              </div>
             </div>
             <div class="cd-lbar">
               <i class="trk"><i class="fill" id="cd-afill"></i></i>
@@ -551,11 +756,13 @@
         </div>
         <div class="cd-stage" id="cd-stage"><div class="cd-board" id="cd-board"></div><div class="cd-fx" id="cd-fx"></div></div>
         <footer class="cd-boost">
-          ${PODERES_JOGO.map((pw) => `<button type="button" class="cd-bt" data-b="${pw.b}"><i class="cd-bt-ic">${ico(pw.b)}</i><span>${pw.curto}</span><em class="cd-bt-n" data-n="${pw.id}">×${qtdPw(pw.id)}</em></button>`).join('')}
+          <button type="button" class="cd-bt oc-pause" data-a="pausa" aria-label="Pausar"><i class="cd-bt-ic">${ico('pause')}</i><span>Pausa</span></button>
+          ${PODERES_JOGO.map((pw) => `<button type="button" class="cd-bt" data-b="${pw.b}"><i class="cd-bt-ic"><img src="${PW_IMG(pw)}" alt="" draggable="false"></i><span>${pw.curto}</span><em class="cd-bt-n" data-n="${pw.id}">${qtdPw(pw.id) || '+'}</em></button>`).join('')}
         </footer>
 
         <div class="cd-banner" id="cd-banner"></div>`, 'cd-s-game');
       const board = s.querySelector('#cd-board'), fx = s.querySelector('#cd-fx'), stage = s.querySelector('#cd-stage');
+      const swap = s.querySelector('.oc-swap') ? ligaSwap(s.querySelector('.oc-swap')) : null; // distintivo ⇄ saldo no topo
       s.style.setProperty('--zc', z.cor); // o tabuleiro usa a cor da zona para se destacar do fundo
       const els = new Map();
       let cell = 40;
@@ -627,24 +834,24 @@
         s.appendChild(e); setTimeout(() => e.remove(), 1500);
       }
       let filaMoedas = Promise.resolve();
-      function setSaldo(v) { saldoTela = v; const b = s.querySelector('#cd-cash-s'); if (b) b.textContent = fmtC(v); }
+      function setSaldo(v) { saldoTela = v; const b = s.querySelector('.oc-swap .ocw-v'); if (b) b.textContent = fmtC(v); }
       function chuvaMoedas(de, valor) { filaMoedas = filaMoedas.then(() => vivo && moedasNoArco(de, valor)); }
-      /* moedas de uma estrela, em três tempos:
-         1) a pontuação some e a moeda grande surge sozinha, girando, com um estouro de raios e um anel;
-         2) um cartão se abre ao lado: as moedinhas voam da estrela até a moeda, o "+0,00" sobe até o valor
-            ganho, setas verdes sobem no cartão e o Saldo HC cresce (fica verde, com a seta para cima);
-         3) o valor brilha, o cartão se fecha de volta na moeda e a pontuação retorna */
+      /* moedas de uma estrela, dentro do widget do topo:
+         1) a placa vira do distintivo para o saldo (o mesmo giro da alternância);
+         2) a moeda gira, as moedinhas voam da estrela até ela, o "+0,00" sobe até o valor ganho, setas verdes
+            sobem na placa e o Saldo HC cresce;
+         3) o valor brilha, o "+" some e a placa volta a alternar sozinha */
       async function moedasNoArco(de, valor) {
-        const arc = s.querySelector('#cd-arc'), cash = s.querySelector('#cd-cash'), alvo = cash?.querySelector('.cd-cash-coin');
-        if (!arc || !alvo || !de.isConnected) { setSaldo(saldoTela + valor); return; }
-        const vEl = s.querySelector('#cd-cash-v');
+        const card = s.querySelector('.oc-swap .oc-wcard'), alvo = card?.querySelector('.ocw-coin');
+        if (!card || !de.isConnected || !swap) { setSaldo(saldoTela + valor); return; }
+        const vEl = card.querySelector('.ocw-gain b');
         let ganho = 0; vEl.textContent = '+' + fmtC(0);
         setSaldo(saldoTela);
-        cash.classList.remove('fin', 'open'); arc.classList.add('cash'); SOM.moeda(); vibra(15);
-        await sleep(650); // 1) só a moeda
+        card.classList.remove('fin', 'ganha');
+        await sleep(swap.saldo()); // 1) vira para o saldo
         if (!vivo) return;
-        cash.classList.add('open'); // 2) o cartão abre e o dinheiro entra
-        await sleep(260);
+        card.classList.add('ganha'); SOM.moeda(); vibra(15); // 2) o dinheiro entra
+        await sleep(300);
         const sb0 = s.getBoundingClientRect(), a = de.getBoundingClientRect(), b = alvo.getBoundingClientRect();
         const x0 = a.left + a.width / 2 - sb0.left, y0 = a.top + a.height / 2 - sb0.top;
         const x1 = b.left + b.width / 2 - sb0.left, y1 = b.top + b.height / 2 - sb0.top;
@@ -671,12 +878,12 @@
           }
         });
         setSaldo(saldo()); // o valor exato da conta
-        cash.classList.add('fin'); // 3) brilho final
-        await sleep(1000);
-        cash.classList.remove('open');
-        await sleep(320);
-        cash.classList.remove('fin'); arc.classList.remove('cash');
-        await sleep(420);
+        card.classList.add('fin'); // 3) brilho final
+        await sleep(1100);
+        card.classList.remove('ganha');
+        await sleep(400);
+        card.classList.remove('fin');
+        swap.solta();
       }
 
       /* ---------- efeitos ---------- */
@@ -866,7 +1073,8 @@
           <span class="ocx-tag">Objetivo cumprido!</span>
           <div class="ocx-logo">${logoOC(true)}</div>
           <span class="ocx-sub"><b>${mov}</b> ${mov > 1 ? 'jogadas extras viram' : 'jogada extra vira'} Varredura${mov > 1 ? 's' : ''}</span>`;
-        s.appendChild(o); SOM.vitoria(); vibra(60);
+        s.appendChild(o); SOM.overclock(); vibra(60);
+        musicaToca('oc', .02); // sem fade: entra junto com a logo e vai até o resultado
         await sleep(2300);
         o.classList.add('out'); setTimeout(() => o.remove(), 500);
         stage.classList.add('oc-on'); fundoOC(true);
@@ -876,13 +1084,13 @@
          sobem e as peças 3D voam rápido de baixo para cima (como na tela inicial, só que acelerado) */
       function fundoOC(liga) {
         const velho = s.querySelector('.cd-ocbg');
-        if (!liga) { if (velho) { velho.classList.add('out'); s.classList.remove('oc-mode'); setTimeout(() => velho.remove(), 600); } return; }
+        if (!liga) { SOM.motor(false); if (velho) { velho.classList.add('out'); s.classList.remove('oc-mode'); setTimeout(() => velho.remove(), 600); } return; }
         if (velho) return;
         const w = document.createElement('div'); w.className = 'cd-ocbg'; w.setAttribute('aria-hidden', 'true');
         w.innerHTML = `<i class="ocb-glow"></i><i class="ocb-rays"></i>`
           + Array.from({ length: 14 }, (_, i) => `<i class="ocb-ln" style="--x:${(i * 41 + 7) % 100}%;--d:${.55 + (i % 4) * .18}s;--dl:${-(i * .23)}s;--h:${60 + (i % 3) * 40}px"></i>`).join('')
           + flutuantes(16);
-        s.insertBefore(w, s.querySelector('.cd-gterrain')); s.classList.add('oc-mode');
+        s.insertBefore(w, s.querySelector('.cd-gterrain')); s.classList.add('oc-mode'); SOM.motor(true);
       }
       /* aviso no meio do tabuleiro: cartão que surge com um pulo, brilho passando e sai subindo */
       function banner(t, cls = '', ms = 1500) {
@@ -910,8 +1118,10 @@
         if (mov > 0) await overclock();
         else { banner('<b>Fase concluída!</b>', 'win'); SOM.vitoria(); await sleep(1300); }
         // overclock: cada jogada que sobrou vira uma Varredura que dispara
+        let carga = 0;
         while (mov > 0 && vivo) {
           const c = M.turbo(); if (!c) break;
+          SOM.carga(carga++);
           const p = M.pc[c[0]][c[1]], el = els.get(p.id);
           if (el) { el.classList.add('s-' + p.s, 'born'); }
           mov--; raw += 300; hud();
@@ -975,7 +1185,7 @@
         if (ganho) later(() => { const c = m.querySelector('.rs-coin'); if (!c) return; c.querySelector('em').textContent = fmtC(saldo()); c.classList.add('in'); SOM.moeda(); }, T0 + 5 * 280 + (rk ? 600 : 250));
         later(() => m.querySelector('.rs-act')?.classList.add('in'), T0 + 5 * 280 + (rk ? 900 : 500));
         m.querySelector('[data-a="prox"]')?.addEventListener('click', () => { m.remove(); antes(n + 1); });
-        m.querySelector('[data-a="de-novo"]').addEventListener('click', () => { m.remove(); partida(n); });
+        m.querySelector('[data-a="de-novo"]').addEventListener('click', () => { musicaPara('jogar'); m.remove(); partida(n); });
         m.querySelector('[data-a="mapa"]').addEventListener('click', () => { m.remove(); mapa(n + 1); });
       }
       function derrota() {
@@ -1057,12 +1267,31 @@
 
       /* ---------- reforços ---------- */
       /* poderes: cada uso gasta 1 do inventário da loja; sem nenhum, mostra o caminho até a loja */
-      const pinta = () => PODERES_JOGO.forEach((pw) => { const e = s.querySelector(`[data-n="${pw.id}"]`); if (e) { const n = qtdPw(pw.id); e.textContent = '×' + n; e.closest('.cd-bt').classList.toggle('zero', !n); } });
+      const pinta = () => PODERES_JOGO.forEach((pw) => { const e = s.querySelector(`[data-n="${pw.id}"]`); if (e) { const n = qtdPw(pw.id); e.textContent = n || '+'; e.closest('.cd-bt').classList.toggle('zero', !n); } });
       pinta();
       const sairModo = () => { modo = ''; s.classList.remove('hammer', 'pulse'); };
+      /* poder ativado: o tabuleiro escurece na cor do poder, raios giram, a peça 3D sai voando do botão
+         girando até o meio da tela, uma onda de choque e faíscas, e o nome entra no estilo da logo;
+         depois tudo some subindo. Devolve uma promessa que termina quando dá para seguir */
+      function poderFx(pw, btn) {
+        const sr = s.getBoundingClientRect(), b = btn.getBoundingClientRect();
+        const fx = document.createElement('div'); fx.className = 'cd-pwfx'; fx.setAttribute('role', 'status');
+        fx.style.setProperty('--pc', pw.cor);
+        fx.style.setProperty('--dx', `${b.left + b.width / 2 - (sr.left + sr.width / 2)}px`);
+        fx.style.setProperty('--dy', `${b.top + b.height / 2 - (sr.top + sr.height / 2)}px`);
+        fx.innerHTML = `<i class="pwf-bg"></i><i class="pwf-rays"></i><i class="pwf-ring"></i><i class="pwf-ring r2"></i>
+          ${Array.from({ length: 12 }, (_, i) => `<i class="pwf-sp" style="--a:${i * 30 + (i % 2) * 12}deg;--d:${90 + (i % 3) * 36}px"></i>`).join('')}
+          <img class="pwf-ic" src="${PW_IMG(pw)}" alt="">
+          <span class="pwf-kick">Poder ativado</span>
+          <b class="pwf-nome"><span class="s">${esc(pw.nome)}</span><span class="f">${esc(pw.nome)}</span></b>`;
+        s.appendChild(fx); SOM.poder(); vibra(25);
+        setTimeout(() => fx.classList.add('out'), 1150);
+        setTimeout(() => fx.remove(), 1600);
+        return sleep(1250);
+      }
       function semPoder(pw) {
         const { m, fecha } = modal(`
-          <span class="cd-semp-ic">${ico(pw.b)}</span>
+          <span class="cd-semp-ic"><img src="${PW_IMG(pw)}" alt=""></span>
           <h3>Sem ${esc(pw.nome)}</h3>
           <p>Você não tem mais este poder. Compre na <b>Loja de itens</b>, na categoria <b>Poderes</b>, e volte para usar aqui.</p>
           <button type="button" class="cd-btn big oc-play" data-a="loja"><span class="oc-play-ic">${ico('loja')}</span><span class="oc-play-t">LOJA</span></button>
@@ -1080,17 +1309,21 @@
         if (tipo === 'pulso') { SOM.raio(); vibra(30); } else { SOM.martelo(); vibra(30); faisca(r, c, '#fde047', 12); }
         (async () => { await mostra(ev, 1); await assenta(); await cascata(2); hud(); await depois(); })();
       }
-      PODERES_JOGO.forEach((pw) => s.querySelector(`[data-b="${pw.b}"]`).addEventListener('click', async () => {
+      PODERES_JOGO.forEach((pw) => s.querySelector(`[data-b="${pw.b}"]`).addEventListener('click', async (e) => {
         if (ocupado || acabou) return;
         if (modo === pw.b) return sairModo();
         if (qtdPw(pw.id) < 1) return semPoder(pw);
+        const btn = e.currentTarget;
         if (pw.b === 'embaralhar') {
           if (!window.HC_loja.usar(pw.id)) return semPoder(pw);
-          pinta(); sairModo(); ocupado = true; dica(false); SOM.embaralhar(); hud();
-          M.embaralhar(); await reposiciona(); ocupado = false; ocioso();
+          pinta(); sairModo(); ocupado = true; dica(false); hud();
+          await poderFx(pw, btn); if (!vivo) return;
+          SOM.embaralhar(); M.embaralhar(); await reposiciona(); ocupado = false; ocioso();
           return;
         }
-        sairModo(); modo = pw.b; s.classList.add(pw.b === 'martelo' ? 'hammer' : 'pulse');
+        sairModo(); ocupado = true; dica(false);
+        await poderFx(pw, btn); if (!vivo) return;
+        ocupado = false; modo = pw.b; s.classList.add(pw.b === 'martelo' ? 'hammer' : 'pulse');
         banner(`<b>${esc(pw.nome)}</b><small>${esc(pw.dica)}</small>`);
       }));
       const offLoja = window.HC_loja?.onChange?.(pinta);
@@ -1117,9 +1350,19 @@
         m.querySelector('[data-a="volta"]').addEventListener('click', fecha);
         m.querySelector('[data-a="re"]').addEventListener('click', () => { m.remove(); partida(n); });
         m.querySelector('[data-a="mapa"]').addEventListener('click', () => { m.remove(); mapa(n); });
-        m.querySelector('[data-a="som"]').addEventListener('click', (e) => { somOn = !somOn; try { localStorage.setItem('cd-som', somOn ? '1' : '0'); } catch {} e.currentTarget.innerHTML = somTxt(); });
+        m.querySelector('[data-a="som"]').addEventListener('click', (e) => { somOn = !somOn; if (!somOn) SOM.motor(false); try { localStorage.setItem('cd-som', somOn ? '1' : '0'); } catch {} e.currentTarget.innerHTML = somTxt(); });
       });
 
+      /* nomes dos poderes: o maior possível sem passar da largura do botão (se algum nome ficar comprido) */
+      // primeiro estreita as letras (como numa fonte condensada, mantendo a altura); só se ainda não couber, diminui
+      const cabeNomes = () => s.querySelectorAll('.cd-boost .cd-bt:not(.oc-pause) > span').forEach((sp) => {
+        sp.style.fontSize = ''; sp.style.transform = '';
+        const cabe = sp.parentElement.clientWidth - 20; let f = parseFloat(getComputedStyle(sp).fontSize);
+        while (sp.offsetWidth * .78 > cabe && f > 10) { f -= .5; sp.style.fontSize = f + 'px'; }
+        const k = Math.min(1, cabe / sp.offsetWidth); if (k < 1) sp.style.transform = `skewX(-4deg) scaleX(${k.toFixed(3)})`;
+      });
+      const roNomes = new ResizeObserver(cabeNomes); roNomes.observe(s.querySelector('.cd-boost'));
+      document.fonts?.ready.then(() => vivo && cabeNomes());
       const ro = new ResizeObserver(() => medir()); ro.observe(stage);
       medir(); fundo(); pecas(); hud();
       // entrada: as peças caem no tabuleiro
@@ -1129,7 +1372,7 @@
       later(() => { board.classList.remove('intro'); s.classList.remove('monta'); ocupado = false; ocioso(); }, 2100);
       later(() => banner(`<span class="bn-kick">${esc(z.nome)}</span><b class="bn-big"><span class="s">FASE ${n}</span><span class="f">FASE ${n}</span></b><div class="bn-objs">${objHTML(lv, M, O, 0)}</div><small>${O.itens(0).map(objTxt).join(' · ')}</small>`, 'fase', 2300), 1500);
       ocioso();
-      jogo = { stop: () => { ro.disconnect(); clearTimeout(ociosoT); offLoja?.(); }, M, jogada, livre: () => !ocupado && !acabou }; // M/jogada: para testes
+      jogo = { stop: () => { ro.disconnect(); roNomes.disconnect(); clearTimeout(ociosoT); offLoja?.(); }, M, jogada, livre: () => !ocupado && !acabou }; // M/jogada: para testes
       atual = jogo;
       return jogo;
     }

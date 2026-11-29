@@ -1139,7 +1139,68 @@ body.cd-open .cd-root { visibility: visible; }
 .rs-coin-chips span.xp i { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font-size: 8.5px; font-style: normal; font-weight: 900; color: #1e0838; background: linear-gradient(180deg, #fff7c2, #fde047); }
 
 /* distintivo um pouco mais alto, com folga em relação à logo */
-.cd-s-menu .oc-badge { margin: -26px 0 18px; }
+/* widget do topo da tela inicial: distintivo ⇄ saldo, virando a placa a cada poucos segundos */
+.oc-swap { position: relative; width: min(100%, 320px); margin: max(6px, env(safe-area-inset-top)) 0 18px; perspective: 900px; cursor: pointer; -webkit-tap-highlight-color: transparent; outline: none; animation: ocbdIn .6s .1s cubic-bezier(.3, 1.5, .5, 1) both; }
+.oc-swap-in { display: grid; transform-style: preserve-3d; transition: transform .8s cubic-bezier(.4, 1.45, .5, 1); }
+.oc-face { grid-area: 1 / 1; display: grid; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.oc-swap .oc-badge { width: 100%; animation: none; }
+.oc-swap:active .oc-swap-in { scale: .97; }
+.oc-wcard { position: relative; display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 22px; overflow: hidden; isolation: isolate; text-align: left;
+  background: radial-gradient(circle at 18% 50%, rgba(253, 224, 71, .25), transparent 55%), linear-gradient(180deg, #3b1d0a, #1f0f05);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), inset 0 0 0 2px #fbbf24, inset 0 0 0 4px rgba(120, 53, 15, .7), 0 14px 30px rgba(0, 0, 0, .45), 0 0 26px rgba(251, 191, 36, .35); }
+.oc-wcard .ocw-coin { width: 64px; height: 64px; border-radius: 50%; flex: none; }
+.oc-wcard .ocw-coin img { width: 52px; height: 52px; }
+.oc-wcard .ocw-t { gap: 2px; }
+.oc-wcard .ocw-t small { font-size: 11px; }
+.oc-wcard .ocw-t b { font-size: 30px; line-height: 1; }
+.oc-wcard .ocw-t em { font-size: 10.5px; font-style: normal; font-weight: 700; color: rgba(253, 230, 138, .7); }
+.oc-swap-dots { position: absolute; left: 50%; bottom: -13px; translate: -50% 0; display: flex; gap: 5px; }
+.oc-swap-dots i { width: 6px; height: 6px; border-radius: 99px; background: rgba(255, 255, 255, .3); transition: width .3s, background .3s; }
+.oc-swap-dots i.on { width: 16px; background: #fde047; }
+.cd-go .oc-swap { animation: cdGoUp .45s cubic-bezier(.55, 0, .8, .4) both; }
+/* botão de sair, embaixo do Como jogar */
+.cd-s-menu .oc-exit { margin-top: 4px; }
+.cd-go .oc-exit { animation: cdGoDown .45s .1s cubic-bezier(.55, 0, .8, .4) both; }
+@media (prefers-reduced-motion: reduce) { .oc-swap, .oc-swap-in { animation: none; transition: none; } }
+.oc-face:not(.on) { pointer-events: none; }
+/* face de jogadas e objetivos (fase) */
+.oc-info { display: flex; align-items: center; gap: 12px; height: 100%; padding: 8px 12px 8px 9px; border-radius: 18px; position: relative; isolation: isolate; overflow: hidden;
+  background: linear-gradient(135deg, #3b0d3a, #120a28 65%); box-shadow: inset 0 0 0 2px rgba(236, 72, 153, .75), 0 14px 30px rgba(0, 0, 0, .45), 0 0 24px rgba(236, 72, 153, .3); }
+.oc-info .cd-mov { flex: none; }
+.oc-info-obj { flex: 1; min-width: 0; display: grid; gap: 4px; justify-items: end; }
+.oc-info-obj > small { font-size: 10px; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; color: rgba(255, 255, 255, .6); }
+.oc-info .cd-objs { justify-content: flex-end; gap: 5px; }
+.oc-info .cd-obj { padding: 3px 10px 3px 3px; border-radius: 14px; font-size: 16px; background: linear-gradient(180deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .05)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18); }
+.oc-info .cd-obj.ok { background: linear-gradient(180deg, #22c55e, #15803d); color: #fff; }
+.oc-info .cd-oi { width: 30px; height: 30px; }
+/* versão da fase (menor) */
+.oc-swap.mini { width: min(100%, 300px); margin: 0; }
+.oc-swap.mini .oc-swap-dots { bottom: -10px; }
+.oc-swap.mini .oc-wcard { gap: 11px; padding: 8px 14px 8px 9px; border-radius: 18px; }
+.oc-swap.mini .oc-wcard .ocw-coin { width: 48px; height: 48px; }
+.oc-swap.mini .oc-wcard .ocw-coin img { width: 40px; height: 40px; }
+.oc-swap.mini .oc-wcard .ocw-t b { font-size: 24px; }
+.cd-s-game.monta .oc-swap.mini { animation: ocbdIn .6s .05s cubic-bezier(.3, 1.5, .5, 1) both; }
+/* animação do dinheiro dentro da placa do saldo */
+.oc-wcard .ocw-t { flex: 1; min-width: 0; }
+.oc-wcard .cc-arrows { z-index: 0; }
+.oc-wcard .ocw-coin { z-index: 1; perspective: 300px; }
+.oc-wcard .cc-ring { position: absolute; inset: -3px; border-radius: 50%; border: 3px solid #fde047; box-shadow: 0 0 14px rgba(253, 224, 71, .9); opacity: 0; background: none; animation: none; }
+.oc-wcard.ganha .ocw-coin img { animation: cdCashSpin 1s linear infinite; }
+.oc-wcard.ganha .cc-ring { animation: ccRing .7s .1s ease-out both; }
+.oc-wcard.fin .cc-ring { animation: ccRing .7s ease-out both; }
+.oc-wcard .ocw-coin.hit img { scale: 1.18; transition: scale .12s; }
+.oc-wcard.ganha .cc-arrows i { animation: ccArrow .9s var(--dl) ease-out infinite; }
+.ocw-gain { position: relative; z-index: 1; display: flex; align-items: center; gap: 5px; flex: none; padding: 5px 10px; border-radius: 12px; opacity: 0; scale: .5; translate: 10px 0;
+  background: linear-gradient(180deg, #16a34a, #065f46); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 0 16px rgba(74, 222, 128, .5);
+  transition: opacity .25s, scale .4s cubic-bezier(.3, 1.6, .5, 1), translate .4s cubic-bezier(.3, 1.6, .5, 1); }
+.ocw-gain b { font-size: 17px; font-weight: 900; font-variant-numeric: tabular-nums; color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, .3); }
+.ocw-gain b.tick { animation: ccTick .22s ease; }
+.oc-wcard.ganha .ocw-gain { opacity: 1; scale: 1; translate: 0 0; }
+.oc-wcard.ganha .cc-up { animation: ccUp .6s ease-in-out infinite alternate; }
+.oc-wcard.fin { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), inset 0 0 0 2px #fde047, inset 0 0 0 4px rgba(120, 53, 15, .7), 0 0 34px rgba(253, 224, 71, .75), 0 14px 30px rgba(0, 0, 0, .45); transition: box-shadow .3s; }
+.oc-wcard.fin .ocw-t b, .oc-wcard.fin .ocw-gain b { animation: cdStarPop .45s cubic-bezier(.2, .9, .3, 1.6); }
+@media (prefers-reduced-motion: reduce) { .oc-wcard .ocw-coin img, .oc-wcard .cc-arrows i, .oc-wcard .cc-up { animation: none !important; } }
 
 /* saldo de moedas da tela inicial: placa dourada maior, moeda girando com brilho atrás,
    "Saldo HC" em cima do valor e um reflexo que passa de tempos em tempos */
@@ -1298,3 +1359,125 @@ body.cd-open .cd-root { visibility: visible; }
 /* especial ativado com dois toques: cresce e brilha antes de disparar */
 .cd-p.ativa .cd-pi { animation: cdAtiva .2s ease-out forwards; }
 @keyframes cdAtiva { to { scale: 1.3; filter: brightness(1.8) drop-shadow(0 0 12px #fff); } }
+
+/* pausa embaixo, ao lado dos poderes, com a mesma altura deles */
+.cd-boost { align-items: stretch; }
+.cd-bt.oc-pause { min-width: 70px; align-content: center; background: linear-gradient(180deg, #8b5cf6, #5b21b6); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .35), inset 0 -5px 0 rgba(0, 0, 0, .22), 0 8px 18px rgba(91, 33, 182, .45); }
+.cd-bt.oc-pause .cd-bt-ic { color: #5b21b6; }
+.cd-s-game.monta .cd-bt:nth-child(4) { animation-delay: 1.45s; }
+@media (max-width: 420px) {
+  .cd-boost { gap: 8px; padding-left: 12px; padding-right: 12px; }
+  .cd-boost .cd-bt { flex: 1 1 0; min-width: 0; max-width: 100px; padding-left: 6px; padding-right: 6px; }
+  .cd-boost .cd-bt span { font-size: 12.5px; }
+  .cd-bt.oc-pause { flex: 0 0 60px; }
+}
+
+/* ===== poderes: peça 3D no botão e animação de ativação ===== */
+.cd-bt-ic { overflow: visible; background: none !important; box-shadow: none !important; }
+.cd-bt-ic img { width: 42px; height: 42px; object-fit: contain; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .35)); transition: transform .2s; }
+.cd-bt:active .cd-bt-ic img { transform: scale(1.12) rotate(-8deg); }
+.cd-semp-ic img { width: 70%; height: 70%; object-fit: contain; }
+.cd-s-game > .cd-pwfx { position: absolute !important; inset: 0; z-index: 45 !important; display: grid; place-content: center; justify-items: center; gap: 2px; pointer-events: none; overflow: hidden; }
+.cd-pwfx > * { position: relative; }
+.pwf-bg { position: absolute !important; inset: 0; background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--pc) 45%, transparent), rgba(11, 6, 26, .82) 68%); animation: cdFade .25s ease both; }
+.pwf-rays { position: absolute !important; left: 50%; top: 50%; width: 640px; height: 640px; margin: -320px; border-radius: 50%; opacity: 0;
+  background: repeating-conic-gradient(color-mix(in srgb, var(--pc) 40%, transparent) 0 9deg, transparent 9deg 24deg); -webkit-mask: radial-gradient(closest-side, #000 18%, transparent 72%); mask: radial-gradient(closest-side, #000 18%, transparent 72%);
+  animation: pwfRays .5s .35s ease-out both, cdSpin 7s linear infinite; }
+@keyframes pwfRays { from { opacity: 0; scale: .3; } to { opacity: 1; scale: 1; } }
+.pwf-ic { width: 150px; height: 150px; object-fit: contain; margin-bottom: 6px; filter: drop-shadow(0 14px 18px rgba(0, 0, 0, .5)) drop-shadow(0 0 26px color-mix(in srgb, var(--pc) 80%, transparent));
+  animation: pwfVoa .55s cubic-bezier(.3, .7, .3, 1) both, pwfPulo .5s .55s cubic-bezier(.3, 1.8, .5, 1) both, cdBob 1.4s 1.05s ease-in-out infinite; }
+@keyframes pwfVoa { from { translate: var(--dx) calc(var(--dy) + 60px); scale: .22; rotate: -200deg; opacity: .6; } 80% { scale: 1.25; } to { translate: 0 0; scale: 1.1; rotate: 0deg; opacity: 1; } }
+@keyframes pwfPulo { from { scale: 1.1; } 40% { scale: .92; } to { scale: 1; } }
+.pwf-ring { position: absolute !important; left: 50%; top: 50%; width: 120px; height: 120px; margin: -96px 0 0 -60px; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 0 18px var(--pc), inset 0 0 14px var(--pc); opacity: 0; animation: pwfRing .7s .45s ease-out both; }
+.pwf-ring.r2 { border-color: var(--pc); animation-delay: .58s; }
+@keyframes pwfRing { from { opacity: 1; scale: .4; } to { opacity: 0; scale: 3.2; } }
+.pwf-sp { position: absolute !important; left: 50%; top: 50%; width: 10px; height: 10px; margin: -41px 0 0 -5px; border-radius: 50%; background: #fff; box-shadow: 0 0 10px var(--pc), 0 0 4px #fff; opacity: 0;
+  animation: pwfSp .65s .45s cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes pwfSp { from { opacity: 1; transform: rotate(var(--a)) translateY(0) scale(1.2); } to { opacity: 0; transform: rotate(var(--a)) translateY(calc(var(--d) * -1)) scale(.3); } }
+.pwf-kick { padding: 4px 14px; border-radius: 99px; font-size: 12px; font-weight: 900; letter-spacing: .16em; text-transform: uppercase; color: #fff;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--pc) 85%, #000), var(--pc)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 4px 12px rgba(0, 0, 0, .35); animation: mtPop .4s .6s cubic-bezier(.2, .9, .3, 1.6) both; }
+.pwf-nome { display: grid; margin-top: 4px; font-size: 38px; font-weight: 900; font-style: italic; letter-spacing: -.01em; line-height: 1.05; text-transform: uppercase; text-align: center; animation: pwfNome .5s .55s cubic-bezier(.2, .9, .3, 1.5) both; }
+.pwf-nome > span { grid-area: 1 / 1; }
+.pwf-nome .s { color: transparent; -webkit-text-stroke: 8px #1e0838; translate: 0 4px; }
+.pwf-nome .f { background: linear-gradient(180deg, #fff 15%, color-mix(in srgb, var(--pc) 55%, #fff) 55%, var(--pc)); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 14px color-mix(in srgb, var(--pc) 70%, transparent)); }
+@keyframes pwfNome { from { opacity: 0; scale: 2.2; letter-spacing: .3em; filter: blur(6px); } to { opacity: 1; scale: 1; letter-spacing: -.01em; filter: none; } }
+.cd-pwfx.out { animation: pwfOut .42s ease-in forwards; }
+.cd-pwfx.out .pwf-ic { animation: pwfIcOut .42s ease-in forwards; }
+@keyframes pwfOut { to { opacity: 0; } }
+@keyframes pwfIcOut { to { translate: 0 -60px; scale: .5; opacity: 0; } }
+@media (max-width: 420px) { .pwf-nome { font-size: 32px; } .pwf-ic { width: 130px; height: 130px; } }
+@media (prefers-reduced-motion: reduce) { .cd-pwfx *, .cd-pwfx { animation-duration: .01s !important; animation-delay: 0s !important; } }
+
+/* ===== botões dos poderes e da pausa (redesenho) =====
+   botões de game em 3D: cor em degradê com brilho de vidro em cima e uma base mais escura embaixo
+   (afundam ao tocar), a peça 3D saltando para fora do botão e flutuando, e a quantidade numa bolinha
+   no canto; sem unidades o botão fica apagado e a bolinha vira um "+" verde (comprar na Loja) */
+.cd-s-game .cd-boost { gap: 10px; padding: 24px 12px 6px; align-items: stretch; }
+.cd-s-game .cd-boost .cd-bt { --c1: #fdba74; --c2: #f97316; --c3: #9a3412; --c4: #c2410c;
+  position: relative; flex: 1 1 0; min-width: 0; max-width: 104px; display: grid; justify-items: center; align-content: end; gap: 0;
+  height: 72px; padding: 0 6px 9px; border-radius: 22px; overflow: visible; isolation: isolate;
+  background: linear-gradient(180deg, var(--c1), var(--c2) 55%, var(--c4));
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .55), inset 0 -3px 0 rgba(0, 0, 0, .18), 0 6px 0 var(--c3), 0 14px 22px -4px rgba(0, 0, 0, .55), 0 0 22px -6px var(--c2);
+  transition: transform .12s, box-shadow .12s, filter .3s; animation: none; }
+.cd-s-game .cd-boost .cd-bt::before { content: ""; position: absolute; left: 6px; right: 6px; top: 4px; height: 42%; z-index: -1; border-radius: 18px 18px 40% 40% / 18px 18px 14px 14px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, 0)); pointer-events: none; }
+.cd-s-game .cd-boost .cd-bt::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(circle at 50% 0%, rgba(255, 255, 255, .45), transparent 55%); opacity: .7; }
+.cd-s-game .cd-boost .cd-bt:active { transform: translateY(5px); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .45), inset 0 -2px 0 rgba(0, 0, 0, .18), 0 1px 0 var(--c3), 0 6px 12px -4px rgba(0, 0, 0, .5); }
+.cd-s-game .cd-boost .cd-bt[data-b="embaralhar"] { --c1: #7dd3fc; --c2: #3b82f6; --c3: #1e3a8a; --c4: #1d4ed8; }
+.cd-s-game .cd-boost .cd-bt[data-b="pulso"] { --c1: #f5d0fe; --c2: #c026d3; --c3: #581c87; --c4: #7e22ce; }
+.cd-s-game .cd-boost .cd-bt.oc-pause { --c1: #c4b5fd; --c2: #7c3aed; --c3: #3b0764; --c4: #5b21b6; flex: 0 0 58px; max-width: 58px; align-content: center; padding: 0 0 6px; }
+/* a peça 3D sai por cima do botão e flutua */
+.cd-s-game .cd-boost .cd-bt .cd-bt-ic { position: absolute; left: 50%; top: -24px; width: 56px; height: 56px; margin-left: -28px; background: none !important; box-shadow: none !important; border-radius: 0; }
+.cd-s-game .cd-boost .cd-bt .cd-bt-ic img { width: 100%; height: 100%; filter: drop-shadow(0 6px 6px rgba(0, 0, 0, .45)) drop-shadow(0 0 10px rgba(255, 255, 255, .35)); animation: btFloat 2.6s ease-in-out infinite; }
+.cd-s-game .cd-boost .cd-bt[data-b="embaralhar"] .cd-bt-ic img { animation-delay: -.9s; }
+.cd-s-game .cd-boost .cd-bt[data-b="pulso"] .cd-bt-ic img { animation-delay: -1.7s; }
+@keyframes btFloat { 0%, 100% { translate: 0 0; rotate: -5deg; } 50% { translate: 0 -4px; rotate: 5deg; } }
+.cd-s-game .cd-boost .cd-bt:active .cd-bt-ic img { scale: 1.12; }
+/* pausa: ícone branco dentro do botão */
+.cd-s-game .cd-boost .cd-bt.oc-pause .cd-bt-ic { position: static; margin: 0; width: 30px; height: 30px; color: #fff; }
+.cd-s-game .cd-boost .cd-bt.oc-pause .cd-bt-ic svg { width: 26px; height: 26px; stroke: #fff; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .25)); }
+.cd-s-game .cd-boost .cd-bt.oc-pause span { font-size: 11px; }
+/* nome */
+.cd-s-game .cd-boost .cd-bt span { font-size: 13px; font-weight: 900; letter-spacing: -.01em; color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, .28); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+/* quantidade: bolinha branca no canto */
+.cd-s-game .cd-boost .cd-bt .cd-bt-n { position: absolute; top: -8px; right: -6px; z-index: 2; display: grid; place-items: center; min-width: 26px; height: 26px; padding: 0 7px !important;
+  border-radius: 99px; font-size: 13px !important; font-style: normal; font-weight: 900; line-height: 1; color: var(--c4) !important; background: #fff !important;
+  box-shadow: 0 0 0 2.5px var(--c4), 0 3px 0 2.5px var(--c3), 0 6px 10px rgba(0, 0, 0, .35); }
+/* sem unidades: apagado, com o "+" verde para comprar */
+.cd-s-game .cd-boost .cd-bt.zero { filter: saturate(.35) brightness(.8); }
+.cd-s-game .cd-boost .cd-bt.zero .cd-bt-ic img { animation: none; opacity: .75; }
+.cd-s-game .cd-boost .cd-bt.zero .cd-bt-n { filter: saturate(2.8) brightness(1.25); color: #fff !important; background: linear-gradient(180deg, #4ade80, #16a34a) !important; box-shadow: 0 0 0 2.5px #fff, 0 3px 0 2.5px #166534, 0 6px 10px rgba(0, 0, 0, .35); font-size: 17px !important; }
+/* poder escolhido esperando o toque na peça: anel branco pulsando */
+.cd-s-game.hammer .cd-boost .cd-bt[data-b="martelo"], .cd-s-game.pulse .cd-boost .cd-bt[data-b="pulso"] { transform: translateY(-3px); animation: btSel 1s ease-in-out infinite; }
+@keyframes btSel { 0%, 100% { box-shadow: inset 0 2px 0 rgba(255, 255, 255, .55), 0 6px 0 var(--c3), 0 0 0 3px #fff, 0 0 18px 2px var(--c2); } 50% { box-shadow: inset 0 2px 0 rgba(255, 255, 255, .55), 0 6px 0 var(--c3), 0 0 0 3px #fff, 0 0 34px 8px var(--c2); } }
+.cd-s-game.monta .cd-boost .cd-bt { animation: mtUp .55s cubic-bezier(.2, .9, .3, 1.3) both; }
+@media (max-width: 420px) {
+  .cd-s-game .cd-boost { gap: 8px; padding: 22px 10px 4px; }
+  .cd-s-game .cd-boost .cd-bt { height: 66px; padding-bottom: 8px; border-radius: 20px; }
+  .cd-s-game .cd-boost .cd-bt .cd-bt-ic { width: 50px; height: 50px; margin-left: -25px; top: -22px; }
+  .cd-s-game .cd-boost .cd-bt span { font-size: 12.5px; }
+  .cd-s-game .cd-boost .cd-bt.oc-pause { flex-basis: 52px; max-width: 52px; }
+}
+@media (prefers-reduced-motion: reduce) { .cd-s-game .cd-boost .cd-bt .cd-bt-ic img, .cd-s-game.hammer .cd-boost .cd-bt, .cd-s-game.pulse .cd-boost .cd-bt { animation: none; } }
+.cd-s-game.monta .cd-boost .cd-bt:nth-child(1) { animation-delay: 1.1s; } .cd-s-game.monta .cd-boost .cd-bt:nth-child(2) { animation-delay: 1.2s; }
+.cd-s-game.monta .cd-boost .cd-bt:nth-child(3) { animation-delay: 1.3s; } .cd-s-game.monta .cd-boost .cd-bt:nth-child(4) { animation-delay: 1.4s; }
+/* espaço embaixo para a base 3D dos botões não ser cortada */
+.cd-s-game .cd-boost { padding-bottom: 14px !important; }
+/* aviso "Sem poder": entra sem o quique da mola e sem subir (o cartão vinha de baixo, passava do lugar
+   e voltava, e o ícone e o texto pareciam dar um saltinho para cima); agora só cresce a partir do centro */
+.cd-semp .cd-sheet { transform: scale(.92); transform-origin: 50% 50%; transition: transform .28s cubic-bezier(.2, .8, .2, 1); }
+.cd-semp.in .cd-sheet { transform: none; }
+
+/* nomes dos poderes no estilo do jogo: maiúsculas grossas em itálico, brancas com contorno escuro na
+   cor do botão e sombra embaixo (como a logo), um pouco inclinadas */
+.cd-s-game .cd-boost .cd-bt:not(.oc-pause) > span { display: block; width: 100%; padding: 0 2px; overflow: hidden; text-overflow: clip; text-align: center;
+  font-size: 16px; font-weight: 900; font-style: italic; letter-spacing: -.01em; text-transform: uppercase; line-height: 1.1; color: #fff;
+  text-shadow: -1.5px -1.5px 0 var(--c3), 1.5px -1.5px 0 var(--c3), -1.5px 1.5px 0 var(--c3), 1.5px 1.5px 0 var(--c3), 0 -1.5px 0 var(--c3), 0 1.5px 0 var(--c3), -1.5px 0 0 var(--c3), 1.5px 0 0 var(--c3), 0 3.5px 0 var(--c3), 0 5px 8px rgba(0, 0, 0, .45); }
+.cd-s-game .cd-boost .cd-bt.zero:not(.oc-pause) > span { color: rgba(255, 255, 255, .85); }
+.cd-s-game .cd-boost .cd-bt.oc-pause > span { font-size: 11.5px; font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: .02em;
+  text-shadow: 0 1.5px 0 var(--c3), 0 -1px 0 var(--c3), 1px 0 0 var(--c3), -1px 0 0 var(--c3); }
+@media (max-width: 420px) { .cd-s-game .cd-boost .cd-bt:not(.oc-pause) > span { font-size: 15px; } }
+
+/* o nome fica do tamanho do texto e, se for comprido (Embaralhar), é estreitado no lugar de diminuir */
+.cd-s-game .cd-boost .cd-bt:not(.oc-pause) > span { display: inline-block; width: auto; max-width: none; overflow: visible; justify-self: center; padding: 0; transform: skewX(-4deg); transform-origin: 50% 50%; }

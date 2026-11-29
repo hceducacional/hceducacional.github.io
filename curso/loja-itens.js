@@ -73,11 +73,11 @@
     /* poderes dos jogos para celular: comprados em QUANTIDADE (cada compra = 1 unidade; usar gasta 1).
        jogo: código do jogo onde funcionam; img: a peça 3D que ilustra; ico: o desenho do botão no jogo */
     poderes: [
-      { id: 'pw-martelo', nome: 'Martelo de Debug', preco: 12, qtd: true, jogo: 'JC-01', cores: ['#fdba74', '#c2410c'], ico: 'martelo',
-        frase: 'Quebra a peça que você escolher, sem gastar jogada. Se for um especial, ele dispara.' },
-      { id: 'pw-embaralhar', nome: 'Embaralhar', preco: 8, qtd: true, jogo: 'JC-01', cores: ['#7dd3fc', '#1d4ed8'], ico: 'embaralhar',
-        frase: 'Mistura todas as peças do tabuleiro quando as jogadas ficam difíceis.' },
-      { id: 'pw-pulso', nome: 'Pulso Elétrico', preco: 18, qtd: true, jogo: 'JC-01', cores: ['#f0abfc', '#7e22ce'], ico: 'pulso',
+      { id: 'pw-martelo', nome: 'Caneta Laser', preco: 12, qtd: true, jogo: 'JC-01', cores: ['#fdba74', '#c2410c'], ico: 'martelo', img: 'assets/jogos/combo/poderes/caneta.webp',
+        frase: 'Apaga a peça que você escolher, sem gastar jogada. Se for um especial, ele dispara.' },
+      { id: 'pw-embaralhar', nome: 'Loop Infinito', preco: 8, qtd: true, jogo: 'JC-01', cores: ['#7dd3fc', '#1d4ed8'], ico: 'embaralhar', img: 'assets/jogos/combo/poderes/infinito.webp',
+        frase: 'Embaralha todas as peças do tabuleiro quando as jogadas ficam difíceis.' },
+      { id: 'pw-pulso', nome: 'Pulso Elétrico', preco: 18, qtd: true, jogo: 'JC-01', cores: ['#f0abfc', '#7e22ce'], ico: 'pulso', img: 'assets/jogos/combo/poderes/raio.webp',
         frase: 'Toque numa peça: ela solta uma descarga em cruz e limpa a linha e a coluna inteiras.' },
     ],
   };
