@@ -291,12 +291,21 @@
       return [r, c];
     }
     function dispara(r, c, mult = 1) { const ev = evNovo(); processa([[r, c, false]], ev, mult); return ev; }
+    /* pulso elétrico: descarga em cruz a partir da peça escolhida (linha e coluna inteiras) */
+    function pulso(r, c) {
+      if (!jogavel(r, c) || !pc[r][c]) return null;
+      const ev = evNovo(), h = area('h', r, c), v = area('v', r, c);
+      ev.beams.push({ k: 'h', r, c, cells: h }, { k: 'v', r, c, cells: v });
+      processa([...h, ...v].map(([y, x]) => [y, x, false]), ev, 1);
+      ev.pts += 400;
+      return ev;
+    }
     function martelo(r, c) { if (!jogavel(r, c) || !pc[r][c] || pc[r][c].t === 'f') return null; return dispara(r, c); }
 
     const contar = () => { let virus = 0, blocos = 0; for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) { virus += cell[r][c].virus; blocos += cell[r][c].block; } return { virus, blocos }; };
 
     encher();
-    return { st, R, C, cell, pc, jogavel, podeTrocar, trocar, combo, passo, queda, baixar, jogadas, temJogada, embaralhar, turbo, dispara, martelo, contar };
+    return { st, R, C, cell, pc, jogavel, podeTrocar, trocar, combo, passo, queda, baixar, jogadas, temJogada, embaralhar, turbo, dispara, martelo, pulso, contar };
   }
 
   /* jogada inteira sem animação (robô de calibragem). Devolve os pontos brutos ou null se a troca não vale */

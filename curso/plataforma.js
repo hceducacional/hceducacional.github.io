@@ -1523,7 +1523,7 @@ window.HC_cashFmt = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR', {
      No computador esses dois ficam escondidos e o card do estágio continua sozinho. */
   function extraCardsHTML(j) {
     const x = window.HC_xp.get(), rk = window.HC_xp.rankOf(x.xp), L = window.HC_loja;
-    const meus = L ? L.get().itens.length : 0, tot = L ? L.ALL.length : 0;
+    const meus = L ? L.get().itens.length : 0, tot = L ? L.ALL.filter((x) => !x.qtd).length : 0; // poderes em quantidade não contam como item
     const card = (href, c, c2, ico, small, strong, msg, stats, go) => `
             <a class="pf-jr pf-jr-x" href="${href}" style="--c:${c};--c2:${c2}">
               <div class="pf-jr-head">

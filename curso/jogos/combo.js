@@ -17,7 +17,14 @@
   /* facilidade: a barra enche mais rápido que a do robô de calibragem (teto × FACIL) */
   const FACIL = .62;
   const PTS_MAX = 13000, STAR_AT = [2000, 4000, 6000, 8000, 10000], SUPER_AT = 11000, MEGA_AT = 12000;
-  const PRECO = { martelo: 12, embaralhar: 8, mais5: 25 };
+  const PRECO = { mais5: 25 };
+  /* poderes do jogo: comprados em quantidade na Loja de itens (categoria Poderes, curso/loja-itens.js) */
+  const PODERES_JOGO = [
+    { id: 'pw-martelo', b: 'martelo', curto: 'Martelo', nome: 'Martelo de Debug', dica: 'Toque na peça que quer quebrar' },
+    { id: 'pw-embaralhar', b: 'embaralhar', curto: 'Embaralhar', nome: 'Embaralhar', dica: '' },
+    { id: 'pw-pulso', b: 'pulso', curto: 'Pulso', nome: 'Pulso Elétrico', dica: 'Toque numa peça para soltar a descarga em cruz' },
+  ];
+  const qtdPw = (id) => window.HC_loja?.quantos?.(id) || 0;
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const fmtC = (v) => (window.HC_cashFmt ? window.HC_cashFmt(v) : (+v).toFixed(2).replace('.', ','));
@@ -60,6 +67,9 @@
     refresh: '<path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5"/>',
     mapa: '<path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/>',
     mais: '<path d="M12 5v14M5 12h14"/>',
+    pulso: '<path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12z"/>',
+    loja: '<path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+    luz: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3Z"/>',
   };
   const ico = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
   const OBJ_ICO = {
@@ -76,28 +86,79 @@
   const PLURAL = ['cartões', 'cursores', 'chips', 'pendrives', 'disquetes', 'monitores'];
   const objTxt = (it) => (it.k[0] === 'p' && it.k !== 'pontos' ? `Junte ${PLURAL[it.t]}` : OBJ_TXT[it.k]);
 
-  /* ---------- sons curtinhos (Web Audio, sem arquivos) ---------- */
+  /* ---------- sons do jogo (Web Audio, sem arquivos) ----------
+     Timbres mais graves e macios: tudo passa por um filtro que corta os agudos, um compressor
+     e um eco curto (sala). Notas na região média-grave (Sol 2 a Dó 5), em escala pentatônica. */
   let somOn = true; try { somOn = localStorage.getItem('cd-som') !== '0'; } catch {}
-  let ac = null;
-  const tom = (f, d = .09, tipo = 'sine', vol = .06, quando = 0) => {
-    if (!somOn) return;
+  let ac = null, bus = null;
+  function audio() {
+    if (!somOn) return null;
     try {
-      ac ||= new (window.AudioContext || window.webkitAudioContext)();
-      const t = ac.currentTime + quando, o = ac.createOscillator(), g = ac.createGain();
-      o.type = tipo; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 1.5, t + d);
-      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
-      o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + .02);
+      if (!ac) {
+        ac = new (window.AudioContext || window.webkitAudioContext)();
+        const comp = ac.createDynamicsCompressor(); comp.threshold.value = -20; comp.ratio.value = 4; comp.attack.value = .004; comp.release.value = .2;
+        const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; lp.Q.value = .5;
+        const rev = ac.createConvolver(), len = Math.floor(ac.sampleRate * 1.2), buf = ac.createBuffer(2, len, ac.sampleRate);
+        for (let ch = 0; ch < 2; ch++) { const d = buf.getChannelData(ch); for (let k = 0; k < len; k++) d[k] = (Math.random() * 2 - 1) * (1 - k / len) ** 3; }
+        rev.buffer = buf;
+        const wet = ac.createGain(); wet.gain.value = .16;
+        const master = ac.createGain(); master.gain.value = .9;
+        bus = ac.createGain();
+        bus.connect(lp); lp.connect(comp); bus.connect(rev); rev.connect(wet); wet.connect(comp); comp.connect(master); master.connect(ac.destination);
+      }
+      if (ac.state === 'suspended') ac.resume();
+      return ac;
+    } catch { return null; }
+  }
+  /* uma nota: f (Hz), duração, timbre, volume, ataque, deslize de altura (glide = multiplicador no fim) e filtro próprio */
+  function nota(f, { d = .25, tipo = 'sine', vol = .12, at = .008, glide = 0, corte = 0, quando = 0 } = {}) {
+    const a = audio(); if (!a) return;
+    try {
+      const t = a.currentTime + quando, o = a.createOscillator(), g = a.createGain();
+      o.type = tipo; o.frequency.setValueAtTime(f, t);
+      if (glide) o.frequency.exponentialRampToValueAtTime(Math.max(20, f * glide), t + d);
+      let saida = o;
+      if (corte) { const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = corte; o.connect(lp); saida = lp; }
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + at); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+      saida.connect(g); g.connect(bus); o.start(t); o.stop(t + d + .05);
     } catch {}
-  };
+  }
+  /* ruído filtrado (sopros, explosões, passadas de vento): de 'de' Hz até 'ate' Hz */
+  let ruidoBuf = null;
+  function ruido(d, { vol = .1, de = 600, ate = 0, tipo = 'bandpass', q = .9, quando = 0, at = .01 } = {}) {
+    const a = audio(); if (!a) return;
+    try {
+      if (!ruidoBuf) { ruidoBuf = a.createBuffer(1, a.sampleRate, a.sampleRate); const x = ruidoBuf.getChannelData(0); for (let k = 0; k < x.length; k++) x[k] = Math.random() * 2 - 1; }
+      const t = a.currentTime + quando, src = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain();
+      src.buffer = ruidoBuf; src.loop = true;
+      fl.type = tipo; fl.Q.value = q; fl.frequency.setValueAtTime(de, t); if (ate) fl.frequency.exponentialRampToValueAtTime(ate, t + d);
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + at); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+      src.connect(fl); fl.connect(g); g.connect(bus); src.start(t); src.stop(t + d + .05);
+    } catch {}
+  }
+  const PENTA = [196, 220, 262, 294, 330, 392, 440, 523]; // Sol 3 … Dó 5
   const SOM = {
-    pop: (n) => tom(420 + n * 70, .1, 'triangle', .05),
-    troca: () => tom(300, .06, 'sine', .035),
-    erro: () => { tom(180, .12, 'square', .03); },
-    esp: () => { tom(520, .18, 'sawtooth', .03); tom(780, .2, 'triangle', .03, .05); },
-    boom: () => { tom(90, .3, 'square', .05); tom(140, .25, 'sawtooth', .03, .03); },
-    vitoria: () => [523, 659, 784, 1047].forEach((f, i) => tom(f, .22, 'triangle', .06, i * .12)),
-    moeda: () => { tom(1320, .08, 'square', .025); tom(1760, .12, 'square', .02, .06); },
-    estrela: (i) => tom(660 + i * 110, .16, 'triangle', .05),
+    ui: () => { nota(190, { d: .1, tipo: 'triangle', vol: .09, glide: .65, corte: 900 }); ruido(.05, { vol: .03, de: 1200, q: 2 }); },
+    abre: () => { nota(196, { d: .45, vol: .07, at: .04 }); nota(294, { d: .45, vol: .05, at: .05, quando: .05 }); ruido(.3, { vol: .04, de: 300, ate: 1400, at: .12 }); },
+    fecha: () => { nota(262, { d: .18, tipo: 'triangle', vol: .06, glide: .7, corte: 1200 }); },
+    nivel: () => { nota(147, { d: .26, vol: .16, glide: 1.5 }); nota(294, { d: .18, tipo: 'triangle', vol: .05, quando: .06, corte: 1400 }); },
+    entrar: () => { ruido(.55, { vol: .09, de: 220, ate: 1800, at: .2 }); [196, 247, 294, 392].forEach((f, k) => nota(f, { d: .5, tipo: 'triangle', vol: .06, quando: .12 + k * .06, corte: 1600 })); },
+    troca: () => { ruido(.13, { vol: .05, de: 350, ate: 900, q: 1.4 }); nota(220, { d: .11, vol: .05, glide: 1.25 }); },
+    erro: () => { nota(123, { d: .16, tipo: 'triangle', vol: .12, corte: 600 }); nota(98, { d: .2, tipo: 'triangle', vol: .12, quando: .11, corte: 500 }); },
+    pop: (n) => { const f = PENTA[Math.min(Math.max(n - 1, 0), PENTA.length - 1)]; nota(f, { d: .3, vol: .14, at: .004 }); nota(f * 2, { d: .12, tipo: 'triangle', vol: .03, corte: 1500 }); ruido(.04, { vol: .03, de: 900, q: 3 }); },
+    esp: () => { nota(130, { d: .38, tipo: 'sawtooth', vol: .05, glide: 2, corte: 700 }); nota(392, { d: .5, vol: .06, quando: .1 }); nota(523, { d: .45, vol: .035, quando: .16 }); },
+    raio: () => { ruido(.38, { vol: .12, de: 250, ate: 2200, q: 1.2 }); nota(98, { d: .35, tipo: 'sawtooth', vol: .05, glide: 2.2, corte: 500 }); },
+    boom: () => { ruido(.55, { vol: .32, de: 380, ate: 50, tipo: 'lowpass', q: .7, at: .005 }); nota(72, { d: .55, vol: .26, glide: .5, at: .004 }); },
+    nuvem: () => { [196, 247, 294, 392, 494].forEach((f, k) => nota(f, { d: .7, vol: .05, quando: k * .05, at: .02 })); ruido(.6, { vol: .04, de: 1500, ate: 400, tipo: 'bandpass', at: .15 }); },
+    estrela: (i) => { const f = [262, 294, 330, 392, 440, 523, 587][Math.min(i, 6)]; nota(f, { d: .7, vol: .11, at: .006 }); nota(f * 2.01, { d: .4, vol: .025 }); nota(f / 2, { d: .5, tipo: 'triangle', vol: .05, corte: 600 }); },
+    moeda: () => { nota(659, { d: .16, tipo: 'triangle', vol: .05, corte: 1800 }); nota(880, { d: .14, tipo: 'triangle', vol: .03, quando: .05, corte: 1800 }); },
+    baixar: () => { nota(523, { d: .35, vol: .08, glide: .5 }); nota(262, { d: .3, tipo: 'triangle', vol: .05, quando: .12 }); },
+    embaralhar: () => { ruido(.5, { vol: .07, de: 500, ate: 1500, q: 1.5 }); [0, 1, 2, 3, 4].forEach((k) => nota(196 + k * 25, { d: .07, tipo: 'triangle', vol: .04, quando: k * .07, corte: 1000 })); },
+    martelo: () => { nota(90, { d: .28, vol: .22, glide: .6, at: .003 }); ruido(.18, { vol: .12, de: 900, ate: 200, q: 1 }); },
+    frase: () => { [262, 330, 392].forEach((f) => nota(f, { d: .6, tipo: 'triangle', vol: .05, corte: 1600 })); nota(131, { d: .6, vol: .07 }); },
+    vitoria: () => { [262, 330, 392, 523].forEach((f, k) => nota(f, { d: .45, tipo: 'triangle', vol: .08, quando: k * .14, corte: 1800 })); [131, 196, 262, 330].forEach((f) => nota(f, { d: 1.4, vol: .05, quando: .6, at: .05 })); },
+    derrota: () => { [294, 262, 220, 196].forEach((f, k) => nota(f, { d: .4, tipo: 'triangle', vol: .07, quando: k * .16, corte: 1200 })); nota(98, { d: 1, vol: .06, quando: .6 }); },
+    pausa: () => { nota(220, { d: .2, vol: .07, glide: .8 }); },
   };
   const vibra = (ms) => { try { navigator.vibrate?.(ms); } catch {} };
 
@@ -109,6 +170,12 @@
     view.innerHTML = `<div class="cd-root" id="cd-root"><div class="cd-dev" id="cd-dev"></div></div>`;
     const root = view.querySelector('#cd-root'), dev = root.querySelector('#cd-dev');
     document.body.classList.add('cd-open');
+    // toque em qualquer botão do jogo: um "toc" grave (os que têm som próprio não repetem)
+    dev.addEventListener('pointerdown', (e) => {
+      const b = e.target.closest('button, a'); if (!b || b.disabled) return;
+      if (b.matches('[data-f], [data-go], [data-a="jogar"], [data-a="pausa"]')) return;
+      SOM.ui();
+    });
     let vivo = true, timers = [];
     const later = (fn, ms) => { const t = setTimeout(() => vivo && fn(), ms); timers.push(t); return t; };
     const sair = () => { vivo = false; timers.forEach(clearTimeout); document.body.classList.remove('cd-open'); jogo?.stop(); };
@@ -192,7 +259,7 @@
             <button type="button" class="cd-btn soft sq oc-sec" data-a="som" aria-label="Som">${ico(somOn ? 'som' : 'mudo')}</button>
           </div>
         </div>`, 'cd-s-menu');
-      s.querySelector('[data-a="jogar"]').addEventListener('click', () => { SOM.troca(); mapa(); });
+      s.querySelector('[data-a="jogar"]').addEventListener('click', () => { SOM.entrar(); mapa(); });
       s.querySelector('[data-a="ajuda"]').addEventListener('click', ajuda);
       s.querySelector('[data-a="som"]').addEventListener('click', (e) => { somOn = !somOn; try { localStorage.setItem('cd-som', somOn ? '1' : '0'); } catch {} e.currentTarget.innerHTML = ico(somOn ? 'som' : 'mudo'); SOM.troca(); });
     }
@@ -200,8 +267,8 @@
       const m = document.createElement('div'); m.className = 'cd-modal ' + cls;
       m.innerHTML = `<div class="cd-sheet">${html}</div>`;
       dev.appendChild(m);
-      requestAnimationFrame(() => m.classList.add('in'));
-      const fecha = () => { m.classList.remove('in'); setTimeout(() => m.remove(), 260); };
+      requestAnimationFrame(() => m.classList.add('in')); SOM.abre();
+      const fecha = () => { SOM.fecha(); m.classList.remove('in'); setTimeout(() => m.remove(), 260); };
       m.addEventListener('click', (e) => { if (e.target === m && !m.classList.contains('fixo')) fecha(); });
       return { m, fecha };
     }
@@ -292,7 +359,7 @@
       }).join('');
       inn.innerHTML = h;
       s.querySelector('[data-a="menu"]').addEventListener('click', menu);
-      s.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => { SOM.troca(); antes(+b.dataset.f); }));
+      s.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => { SOM.nivel(); antes(+b.dataset.f); }));
       const alvo = s.querySelector(`[data-f="${foco || lib}"]`);
       requestAnimationFrame(() => { if (alvo) box.scrollTop = alvo.offsetTop - box.clientHeight * .55; });
     }
@@ -308,18 +375,25 @@
       const lv = FASES[n - 1], z = ZONAS[lv.zona], pts = prog()[n] || 0;
       const M = Mo.criar(JSON.parse(JSON.stringify(lv))), O = Mo.objetivo(JSON.parse(JSON.stringify(lv)), M);
       const st = starsOf(pts), rk = rankOf(pts), kind = rk === 'mega' ? 'megastar' : rk === 'super' ? 'superstar' : 'amarela';
+      const enfeite = [2, 0, 1, 5, 4][lv.zona];
       const { m, fecha } = modal(`
+        <i class="lv-glow" aria-hidden="true"></i>
+        <img class="lv-peek a" src="${IMG3D(enfeite)}" alt=""><img class="lv-peek b" src="${IMG3D((enfeite + 3) % 6)}" alt="">
         <button type="button" class="cd-x" data-x aria-label="Fechar">${ico('x')}</button>
-        <small class="cd-kick" style="--zc:${z.cor}">${esc(z.nome)}</small>
-        <h3>Fase ${n}</h3>
-        <div class="cd-rec">${Array.from({ length: 5 }, (_, k) => `<img src="assets/estrelas/estrela-${k < st ? kind : 'vazia'}.png" alt="">`).join('')}</div>
-        ${pts ? `<p class="cd-rec-t">Seu recorde: <b>${fmtP(pts)}</b> pontos${rk ? ` · ${rk === 'mega' ? 'Megastar' : 'Superstar'}` : ''}</p>` : `<p class="cd-rec-t">Cada vitória rende até <b>${fmtC(MOEDAS)}</b> moedas</p>`}
-        <div class="cd-objs big">${objHTML(lv, M, O, 0, true)}</div>
-        <p class="cd-dica">${esc(lv.dica)}</p>
-        <div class="cd-mv-info"><b>${lv.mov}</b> jogadas</div>
-        <button type="button" class="cd-btn big" data-go>${ico('play')}Jogar</button>`, 'cd-pre');
+        <span class="lv-zone"><b>${lv.zona + 1}</b>${esc(z.nome)}</span>
+        <div class="lv-num"><small>Fase</small><span class="lv-n"><span class="s">${n}</span><span class="f">${n}</span></span></div>
+        <div class="lv-stars${st ? '' : ' none'}">${Array.from({ length: 5 }, (_, k) => `<img src="assets/estrelas/estrela-${k < st ? kind : 'vazia'}.png" alt="" style="--k:${k}">`).join('')}</div>
+        ${rk ? `<img class="lv-rank" src="assets/estrelas/titulo-${kind}.png" alt="${rk === 'mega' ? 'Megastar' : 'Superstar'}">` : ''}
+        ${pts ? `<span class="lv-rec">${ico('star')}Recorde <b>${fmtP(pts)}</b></span>` : `<span class="lv-rec new"><img src="${COIN}" alt="">Até <b>${fmtC(MOEDAS)}</b> moedas por vitória</span>`}
+        <div class="lv-sec"><small>Objetivo</small><div class="cd-objs big">${objHTML(lv, M, O, 0, true)}</div></div>
+        <p class="lv-dica"><i>${ico('luz')}</i><span>${esc(lv.dica)}</span></p>
+        <div class="lv-go">
+          <span class="lv-mov"><b>${lv.mov}</b><small>jogadas</small></span>
+          <button type="button" class="cd-btn big oc-play" data-go><span class="oc-play-ic">${ico('play')}</span><span class="oc-play-t">JOGAR</span></button>
+        </div>`, 'cd-pre');
+      m.querySelector('.cd-sheet').style.setProperty('--zc', z.cor);
       m.querySelector('[data-x]').addEventListener('click', fecha);
-      m.querySelector('[data-go]').addEventListener('click', () => { fecha(); later(() => partida(n), 160); });
+      m.querySelector('[data-go]').addEventListener('click', () => { SOM.entrar(); fecha(); later(() => partida(n), 160); });
     }
 
     /* =========================================================
@@ -333,7 +407,15 @@
       let raw = 0, piso = 0, ganhoFase = 0, saldoTela = saldo(), mov = lv.mov, ocupado = false, acabou = false, modo = '', sel = null, ociosoT = 0;
       const pts13 = () => Math.max(piso, Math.round((raw * PTS_MAX) / (lv.teto * FACIL))); // passa de 13.000 à vontade (as conquistas vão até o Megastar)
       const s = tela(`
-        <div class="cd-bg game" style="--zc:${z.cor}"></div>
+        <div class="cd-zone z${lv.zona} cd-gamebg" style="--zc:${z.cor}"></div>
+        <svg class="cd-gterrain" style="--zc:${z.cor}" viewBox="0 0 400 160" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 56 C 70 22, 140 30, 210 50 S 340 14, 400 40 V160 H0Z" class="t1"/>
+          <path d="M0 92 C 90 64, 170 86, 250 76 S 360 58, 400 80 V160 H0Z" class="t2"/>
+          <path d="M0 126 C 110 106, 210 124, 300 114 S 380 110, 400 120 V160 H0Z" class="t3"/>
+          <g class="tr" fill="none" stroke-width="2" stroke-linecap="round"><path d="M28 148 h46 v-12 h36"/><path d="M262 154 h52 v-14 h46"/></g>
+          <g class="tp"><circle cx="110" cy="136" r="3.5"/><circle cx="360" cy="140" r="3.5"/></g>
+        </svg>
+        ${[[6, 8, 0], [38, 6, 3.6], [-10, 18, 7.1]].map(([x, y, dl], k) => `<i class="cd-shoot" style="left:${x}%;top:${y}%;--dl:${dl}s;--t:${9 + k * 2.5}s"></i>`).join('')}
         <header class="cd-hud">
           <button type="button" class="cd-ib" data-a="pausa" aria-label="Pausar">${ico('pause')}</button>
           <div class="cd-mov"><b id="cd-mov">${mov}</b><small>jogadas</small></div>
@@ -341,16 +423,15 @@
         </header>
         <div class="cd-score">
           <div class="cd-arc" id="cd-arc">
-            <svg viewBox="0 0 200 100" aria-hidden="true"><path class="trk" d="M 10 100 A 90 90 0 0 1 190 100"/><path class="fill" id="cd-afill" pathLength="100" d="M 10 100 A 90 90 0 0 1 190 100"/></svg>
-            ${MARCAS.slice(1).map((t, k) => { const [x, y] = arcXY(barPct(t)); const id = k < 5 ? k : k === 5 ? 'super' : 'mega', img = k < 5 ? 'amarela' : k === 5 ? 'superstar' : 'megastar'; return `<span class="cd-sm${k >= 5 ? ' rk' : ''}" style="left:${x}%;top:${y}%" data-s="${id}"><img class="e" src="assets/estrelas/estrela-vazia.png" alt=""><img class="f" src="assets/estrelas/estrela-${img}.png" alt=""></span>`; }).join('')}
+            <svg viewBox="0 0 200 100" aria-hidden="true"><path class="trk" pathLength="100" d="M 10 100 A 90 90 0 0 1 190 100"/><path class="fill" id="cd-afill" pathLength="100" d="M 10 100 A 90 90 0 0 1 190 100"/></svg>
+            ${MARCAS.slice(1).map((t, k) => { const [x, y] = arcXY(barPct(t)); const id = k < 5 ? k : k === 5 ? 'super' : 'mega', img = k < 5 ? 'amarela' : k === 5 ? 'superstar' : 'megastar'; return `<span class="cd-sm${k >= 5 ? ' rk' : ''}" style="left:${x}%;top:${y}%;--i:${k}" data-s="${id}"><img class="e" src="assets/estrelas/estrela-vazia.png" alt=""><img class="f" src="assets/estrelas/estrela-${img}.png" alt=""></span>`; }).join('')}
             <div class="cd-pts"><b id="cd-pts">0</b><small>pontos</small></div>
             <div class="cd-cash" id="cd-cash" aria-live="polite"><span class="cd-cash-coin"><i></i><img src="${COIN}" alt=""></span><span class="cd-cash-t"><b id="cd-cash-v">+0,00</b><small>Saldo HC <em id="cd-cash-s">${fmtC(saldo())}</em></small></span></div>
           </div>
         </div>
         <div class="cd-stage" id="cd-stage"><div class="cd-board" id="cd-board"></div><div class="cd-fx" id="cd-fx"></div></div>
         <footer class="cd-boost">
-          <button type="button" class="cd-bt" data-b="martelo"><i class="cd-bt-ic">${ico('martelo')}</i><span>Martelo</span><em><img src="${COIN}" alt="">${fmtC(PRECO.martelo)}</em></button>
-          <button type="button" class="cd-bt" data-b="embaralhar"><i class="cd-bt-ic">${ico('embaralhar')}</i><span>Embaralhar</span><em><img src="${COIN}" alt="">${fmtC(PRECO.embaralhar)}</em></button>
+          ${PODERES_JOGO.map((pw) => `<button type="button" class="cd-bt" data-b="${pw.b}"><i class="cd-bt-ic">${ico(pw.b)}</i><span>${pw.curto}</span><em class="cd-bt-n" data-n="${pw.id}">×${qtdPw(pw.id)}</em></button>`).join('')}
         </footer>
 
         <div class="cd-banner" id="cd-banner"></div>`, 'cd-s-game');
@@ -479,11 +560,11 @@
           const [x0, y0] = centro(b.r, b.c);
           const sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); sv.setAttribute('class', 'cd-zap'); sv.setAttribute('viewBox', `0 0 ${M.C * cell} ${M.R * cell}`);
           sv.innerHTML = b.cells.map(([r, c]) => { const [x, y] = centro(r, c); return `<line x1="${x0}" y1="${y0}" x2="${x}" y2="${y}"/>`; }).join('') + `<circle cx="${x0}" cy="${y0}" r="${cell * .7}"/>`;
-          fx.appendChild(sv); setTimeout(() => sv.remove(), 700); SOM.esp(); vibra(30);
+          fx.appendChild(sv); setTimeout(() => sv.remove(), 700); SOM.nuvem(); vibra(30);
           if (b.k === 'cc') { stage.classList.add('flash'); setTimeout(() => stage.classList.remove('flash'), 600); }
           return;
         }
-        if (b.k === 'h' || b.k === 'v') SOM.esp();
+        if (b.k === 'h' || b.k === 'v') SOM.raio();
         fx.appendChild(e); setTimeout(() => e.remove(), 650);
       }
 
@@ -497,8 +578,8 @@
           const el = els.get(x.id); if (!el) return;
           els.delete(x.id);
           el.style.setProperty('--dl', Math.min(i * 6, 120) + 'ms');
-          el.classList.add('out'); setTimeout(() => el.remove(), 340);
-          if (i % 2 === 0) faisca(x.r, x.c, cores[x.t] || '#fde047', 4);
+          el.classList.add('out'); setTimeout(() => el.remove(), 360);
+          if (i % (ev.clears.length > 14 ? 4 : 2) === 0) faisca(x.r, x.c, cores[x.t] || '#fde047', 3);
         });
         if (ev.clears.length) { SOM.pop(mult); const m = ev.clears[Math.floor(ev.clears.length / 2)]; texto(m.r, m.c, '+' + fmtP((ev.pts * PTS_MAX) / (lv.teto * FACIL))); }
         atualizaFundo(ev);
@@ -506,24 +587,38 @@
         hud();
         await sleep(rapido ? 170 : 290);
       }
+      /* queda: o motor calcula a queda inteira e cada peça desliza de uma vez só até o lugar final
+         (antes era casa por casa, aos trancos). Peças novas entram de cima, empilhadas por coluna. */
       async function assenta(rapido = false) {
         for (;;) {
-          const g = M.queda();
-          if (g) {
-            board.style.setProperty('--fall', rapido ? '55ms' : '85ms');
-            g.spawns.forEach((x) => { const el = pecaEl(x, x.r - 1, x.c); el.classList.add('fall', 'new'); requestAnimationFrame(() => { el.classList.remove('new'); pos(el, x.r, x.c); }); });
-            g.moves.forEach((m) => { const el = els.get(m.id); if (el) { el.classList.add('fall'); pos(el, m.para[0], m.para[1]); } });
-            await sleep(rapido ? 60 : 92);
-            continue;
+          const fim = new Map(), ini = new Map(), novos = [], porCol = {};
+          let g;
+          while ((g = M.queda())) {
+            g.spawns.forEach((x) => { porCol[x.c] = (porCol[x.c] || 0) + 1; ini.set(x.id, [-porCol[x.c], x.c]); novos.push(x); fim.set(x.id, [x.r, x.c]); });
+            g.moves.forEach((m) => { if (!ini.has(m.id)) ini.set(m.id, m.de); fim.set(m.id, m.para); });
+          }
+          if (fim.size) {
+            novos.forEach((x) => { const [r, c] = ini.get(x.id); pecaEl(x, r, c).classList.add('new'); });
+            void board.offsetHeight; // aplica a posição de partida das novas antes de animar
+            let maior = 0;
+            for (const [id, [r, c]] of fim) {
+              const el = els.get(id); if (!el) continue;
+              const dist = Math.max(1, r - (ini.get(id)?.[0] ?? r));
+              const ms = Math.min(rapido ? 320 : 480, (rapido ? 110 : 160) + dist * (rapido ? 32 : 50));
+              maior = Math.max(maior, ms);
+              el.classList.remove('new'); el.classList.add('fall'); el.style.transitionDuration = ms + 'ms';
+              pos(el, r, c);
+            }
+            await sleep(maior + 20);
+            board.querySelectorAll('.cd-p.fall').forEach((e) => { e.classList.remove('fall'); e.style.transitionDuration = ''; });
           }
           const fs = M.baixar();
           if (fs.length) {
             fs.forEach(({ r, c, id }) => { const el = els.get(id); els.delete(id); if (el) { el.classList.add('saiu'); setTimeout(() => el.remove(), 500); } texto(r, c, 'Baixado!', 'ok'); faisca(r, c, '#fde047', 10); });
-            SOM.moeda(); hud(); await sleep(380); continue;
+            SOM.baixar(); hud(); await sleep(380); continue;
           }
           break;
         }
-        board.querySelectorAll('.cd-p.fall').forEach((e) => e.classList.remove('fall'));
       }
       async function cascata(mult, rapido = false) {
         let ev, n = 0;
@@ -565,7 +660,7 @@
       }
       async function depois() {
         if (fim()) return;
-        if (!M.temJogada()) { banner('Sem jogadas: embaralhando…'); await sleep(700); M.embaralhar(); await reposiciona(); }
+        if (!M.temJogada()) { banner('Sem jogadas: embaralhando…'); await sleep(700); SOM.embaralhar(); M.embaralhar(); await reposiciona(); }
         ocupado = false; ocioso();
       }
       async function reposiciona() {
@@ -575,7 +670,7 @@
       }
       function frase(t) {
         const b = document.createElement('b'); b.className = 'cd-word'; b.textContent = t; stage.appendChild(b);
-        setTimeout(() => b.remove(), 1300); SOM.vitoria();
+        setTimeout(() => b.remove(), 1300); SOM.frase();
       }
       function banner(t, cls = '') {
         const b = s.querySelector('#cd-banner'); b.className = 'cd-banner in ' + cls; b.innerHTML = t;
@@ -649,6 +744,7 @@
         m.querySelector('[data-a="mapa"]').addEventListener('click', () => { m.remove(); mapa(n + 1); });
       }
       function derrota() {
+        SOM.derrota();
         ocupado = true; dica(false);
         const pode = saldo() >= PRECO.mais5;
         const { m, fecha } = modal(`
@@ -673,7 +769,7 @@
       board.addEventListener('pointerdown', (e) => {
         if (ocupado || acabou) return;
         const [r, c] = casa(e); if (!M.jogavel(r, c) || !M.pc[r][c]) return;
-        if (modo === 'martelo') return usarMartelo(r, c);
+        if (modo === 'martelo' || modo === 'pulso') return usarNaPeca(modo, r, c);
         toque = { r, c, x: e.clientX, y: e.clientY, foi: false };
         try { board.setPointerCapture(e.pointerId); } catch {}
       });
@@ -707,29 +803,48 @@
       }
 
       /* ---------- reforços ---------- */
-      const semSaldo = () => banner('<b>Saldo insuficiente</b><small>Vença fases para ganhar moedas</small>', 'err');
-      function usarMartelo(r, c) {
-        if (!window.HC_cash?.spend(PRECO.martelo, `jogo-${COD}:martelo`)) { modo = ''; s.classList.remove('hammer'); return semSaldo(); }
-        modo = ''; s.classList.remove('hammer'); ocupado = true; dica(false); setSaldo(saldo());
-        const ev = M.martelo(r, c); if (!ev) { ocupado = false; return; }
-        SOM.boom(); vibra(30); faisca(r, c, '#fde047', 12);
+      /* poderes: cada uso gasta 1 do inventário da loja; sem nenhum, mostra o caminho até a loja */
+      const pinta = () => PODERES_JOGO.forEach((pw) => { const e = s.querySelector(`[data-n="${pw.id}"]`); if (e) { const n = qtdPw(pw.id); e.textContent = '×' + n; e.closest('.cd-bt').classList.toggle('zero', !n); } });
+      pinta();
+      const sairModo = () => { modo = ''; s.classList.remove('hammer', 'pulse'); };
+      function semPoder(pw) {
+        const { m, fecha } = modal(`
+          <span class="cd-semp-ic">${ico(pw.b)}</span>
+          <h3>Sem ${esc(pw.nome)}</h3>
+          <p>Você não tem mais este poder. Compre na <b>Loja de itens</b>, na categoria <b>Poderes</b>, e volte para usar aqui.</p>
+          <button type="button" class="cd-btn big oc-play" data-a="loja"><span class="oc-play-ic">${ico('loja')}</span><span class="oc-play-t">LOJA</span></button>
+          <button type="button" class="cd-btn soft sm" data-a="ok">Continuar jogando</button>`, 'cd-semp');
+        m.querySelector('[data-a="loja"]').addEventListener('click', () => { location.hash = '#informatica/loja'; });
+        m.querySelector('[data-a="ok"]').addEventListener('click', fecha);
+      }
+      function usarNaPeca(tipo, r, c) {
+        const pw = PODERES_JOGO.find((x) => x.b === tipo);
+        sairModo();
+        if (!window.HC_loja?.usar(pw.id)) { pinta(); return semPoder(pw); }
+        pinta(); ocupado = true; dica(false);
+        const ev = tipo === 'pulso' ? M.pulso(r, c) : M.martelo(r, c);
+        if (!ev) { ocupado = false; return; }
+        if (tipo === 'pulso') { SOM.raio(); vibra(30); } else { SOM.martelo(); vibra(30); faisca(r, c, '#fde047', 12); }
         (async () => { await mostra(ev, 1); await assenta(); await cascata(2); hud(); await depois(); })();
       }
-      s.querySelector('[data-b="martelo"]').addEventListener('click', () => {
+      PODERES_JOGO.forEach((pw) => s.querySelector(`[data-b="${pw.b}"]`).addEventListener('click', async () => {
         if (ocupado || acabou) return;
-        if (modo === 'martelo') { modo = ''; s.classList.remove('hammer'); return; }
-        if (saldo() < PRECO.martelo) return semSaldo();
-        modo = 'martelo'; s.classList.add('hammer'); banner('<b>Martelo de Debug</b><small>Toque na peça que quer quebrar</small>');
-      });
-      s.querySelector('[data-b="embaralhar"]').addEventListener('click', async () => {
-        if (ocupado || acabou) return;
-        if (!window.HC_cash?.spend(PRECO.embaralhar, `jogo-${COD}:embaralhar`)) return semSaldo();
-        ocupado = true; dica(false); SOM.esp(); setSaldo(saldo()); hud();
-        M.embaralhar(); await reposiciona(); ocupado = false; ocioso();
-      });
+        if (modo === pw.b) return sairModo();
+        if (qtdPw(pw.id) < 1) return semPoder(pw);
+        if (pw.b === 'embaralhar') {
+          if (!window.HC_loja.usar(pw.id)) return semPoder(pw);
+          pinta(); sairModo(); ocupado = true; dica(false); SOM.embaralhar(); hud();
+          M.embaralhar(); await reposiciona(); ocupado = false; ocioso();
+          return;
+        }
+        sairModo(); modo = pw.b; s.classList.add(pw.b === 'martelo' ? 'hammer' : 'pulse');
+        banner(`<b>${esc(pw.nome)}</b><small>${esc(pw.dica)}</small>`);
+      }));
+      const offLoja = window.HC_loja?.onChange?.(pinta);
 
       /* ---------- pausa ---------- */
       s.querySelector('[data-a="pausa"]').addEventListener('click', () => {
+        SOM.pausa();
         const { m, fecha } = modal(`
           <h3>Pausa</h3>
           <div class="cd-objs big">${objHTML(lv, M, O, pts13(), true)}</div>
@@ -745,10 +860,13 @@
       const ro = new ResizeObserver(() => medir()); ro.observe(stage);
       medir(); fundo(); pecas(); hud();
       // entrada: as peças caem no tabuleiro
-      board.classList.add('intro'); later(() => board.classList.remove('intro'), 900);
-      banner(`<b>Fase ${n}</b><small>${O.itens(0).map(objTxt).join(' · ')}</small>`);
+      // entrada: a tela se monta em sequência (topo desce, arco se desenha e as estrelas acendem,
+      // as casas do tabuleiro aparecem em onda, as peças caem, os poderes sobem); só depois dá para jogar
+      s.classList.add('monta'); board.classList.add('intro'); ocupado = true;
+      later(() => { board.classList.remove('intro'); s.classList.remove('monta'); ocupado = false; ocioso(); }, 2100);
+      later(() => banner(`<b>Fase ${n}</b><small>${O.itens(0).map(objTxt).join(' · ')}</small>`), 1500);
       ocioso();
-      jogo = { stop: () => { ro.disconnect(); clearTimeout(ociosoT); }, M, jogada, livre: () => !ocupado && !acabou }; // M/jogada: para testes
+      jogo = { stop: () => { ro.disconnect(); clearTimeout(ociosoT); offLoja?.(); }, M, jogada, livre: () => !ocupado && !acabou }; // M/jogada: para testes
       atual = jogo;
       return jogo;
     }

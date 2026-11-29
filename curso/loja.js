@@ -10,6 +10,9 @@
    ========================================================= */
 (() => {
   const ICO = {
+    martelo: '<path d="M14 6l4 4M5 19l8.5-8.5M12 4.5l2-2 7.5 7.5-2 2zM9.5 8l5 5"/>',
+    embaralhar: '<path d="M4 7h3c4 0 6 10 10 10h3M17 14l3 3-3 3M4 17h3c1.6 0 2.8-1.5 3.8-3.5M13.2 9.5C14.2 8 15.4 7 17 7h3M17 4l3 3-3 3"/>',
+    pulso: '<path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12z"/><path d="M2 12h2M20 12h2"/>',
     back: '<path d="M15 18l-6-6 6-6"/>',
     shield: '<path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3Z"/><path d="M9 12l2 2 4-4"/>',
     wand: '<path d="M15 4V2M15 10V8M11 6h2M17 6h2M4 20 14 10"/><path d="M19 13l1 1M19 1l1 1M11 1l-1 1"/>',
@@ -32,6 +35,7 @@
     { cat: 'personagens', nome: 'Personagens', tipo: 'Personagem com poder', slot: 'personagem' },
     { cat: 'avatares', nome: 'Avatares', tipo: 'Avatar', slot: 'avatar' },
     { cat: 'parabens', nome: 'Parabéns', tipo: 'Estilo do “Parabéns!”', slot: 'parabens' },
+    { cat: 'poderes', nome: 'Poderes', tipo: 'Poder do Overclock Match', slot: null },
   ];
   const WORD = 'Parabéns!';
   const letters = (w) => [...w].map((c, n) => `<span class="lr-ch" style="--n:${n}">${c}</span>`).join('');
@@ -51,12 +55,13 @@
     let shown = 0; // saldo mostrado na carteira (para contar até o novo valor)
 
     /* ---------- pedaços de HTML ---------- */
-    const status = (it) => (H.equipped(it.slot)?.id === it.id ? 'eq' : H.owns(it.id) ? 'own' : 'buy');
+    const status = (it) => (it.qtd ? 'buy' : H.equipped(it.slot)?.id === it.id ? 'eq' : H.owns(it.id) ? 'own' : 'buy');
     const priceTag = (v) => `<span class="lj-price"><img src="${COIN}" alt="" draggable="false">${fmt(v)}</span>`;
-    const tileFoot = (it) => ({ eq: `<span class="lj-badge eq">${svg('check')}Equipado</span>`, own: '<span class="lj-badge own">No inventário</span>', buy: priceTag(it.preco) }[status(it)]);
+    const tileFoot = (it) => it.qtd ? `${priceTag(it.preco)}<span class="lj-qtd">×${H.quantos(it.id)}</span>` : ({ eq: `<span class="lj-badge eq">${svg('check')}Equipado</span>`, own: '<span class="lj-badge own">No inventário</span>', buy: priceTag(it.preco) }[status(it)]);
     const tileArt = (it) => it.cat === 'personagens'
       ? `<span class="lj-ta-shape"></span><img class="lj-ta-char" src="${it.img}" alt="" draggable="false" decoding="async"><span class="lj-ta-pw">${svg(H.PODERES[it.poder]?.ico)}</span>`
       : it.cat === 'avatares' ? `<span class="lj-ta-av">${H.avatarSVG(it)}</span>`
+        : it.cat === 'poderes' ? `<span class="lj-ta-pw2" style="--c1:${it.cores[0]};--c2:${it.cores[1]}"><i>${svg(it.ico)}</i></span>`
         : `<span class="lj-ta-pb" style="--f1:${it.fundo[0]};--f2:${it.fundo[1]}"><b class="hcpb hcpb-${it.estilo}">${letters(WORD)}</b></span>`;
     const tile = (it, i) => `
       <button class="lj-tile k-${it.cat}" type="button" role="option" data-id="${it.id}" aria-selected="false" style="--i:${i};--c1:${it.cores?.[0] || '#93c5fd'};--c2:${it.cores?.[1] || '#2563eb'}">
@@ -74,12 +79,15 @@
           ${[0, 1, 2, 3, 4].map((k) => `<i class="lj-st-spk" style="--k:${k}"></i>`).join('')}
         </div>`;
       }
+      if (it.cat === 'poderes') return `<div class="lj-st k-pw" style="--c1:${it.cores[0]};--c2:${it.cores[1]}"><span class="lj-st-rays">${[0, 1, 2, 3, 4, 5].map((k) => `<i style="--k:${k}"></i>`).join('')}</span><span class="lj-pw-big"><i>${svg(it.ico)}</i></span><b class="lj-pw-n">×${H.quantos(it.id)}</b>${[0, 1, 2, 3, 4].map((k) => `<i class="lj-st-spk" style="--k:${k}"></i>`).join('')}</div>`;
       if (it.cat === 'avatares') return `<div class="lj-st k-a"><span class="lj-st-orbit"></span><span class="lj-st-av">${H.avatarSVG(it)}</span>${[0, 1, 2, 3, 4].map((k) => `<i class="lj-st-spk" style="--k:${k}"></i>`).join('')}</div>`;
       return `<div class="lj-st k-b" style="--f1:${it.fundo[0]};--f2:${it.fundo[1]}"><span class="lj-st-rays">${[0, 1, 2, 3, 4, 5].map((k) => `<i style="--k:${k}"></i>`).join('')}</span><b class="lj-st-word hcpb hcpb-${it.estilo}">${letters(WORD)}</b><small>como fica na tela final das lições</small></div>`;
     };
     const infoHTML = (it) => {
       const t = TABS.find((x) => x.cat === it.cat), st = status(it), pd = it.cat === 'personagens' ? H.PODERES[it.poder] : null;
-      const action = st === 'buy'
+      const action = it.qtd
+        ? `<span class="lj-have${H.quantos(it.id) ? ' on' : ''}">Você tem <b>${H.quantos(it.id)}</b></span>${priceTag(it.preco)}<button class="lj-btn buy" type="button" data-act="buy">${svg('bag')}Comprar +1</button>`
+        : st === 'buy'
         ? `${priceTag(it.preco)}<button class="lj-btn buy" type="button" data-act="buy">${svg('bag')}Comprar</button>`
         : st === 'own' ? `<span class="lj-have">${svg('check')}Você já tem</span><button class="lj-btn equip" type="button" data-act="equip">Equipar</button>`
           : `<span class="lj-have on">${svg('check')}Equipado</span><button class="lj-btn off" type="button" data-act="off">Tirar</button>`;
@@ -92,6 +100,7 @@
           <p class="lj-note">Equipe e use o poder nas lições de teclado: clique no cartão do personagem ou aperte <kbd>Ctrl</kbd> + <kbd>Enter</kbd>.</p>` : ''}
         ${it.cat === 'avatares' ? '<p class="lj-note">O avatar equipado aparece no lugar da sua foto em toda a Plataforma de Informática.</p>' : ''}
         ${it.cat === 'parabens' ? '<p class="lj-note">O estilo equipado aparece na palavra “Parabéns!” quando você termina uma lição.</p>' : ''}
+        ${it.cat === 'poderes' ? '<p class="lj-note">Use no jogo Overclock Match (Jogos para celular), nos botões embaixo do tabuleiro. Cada uso gasta 1; compre quantos quiser.</p>' : ''}
         <div class="lj-act">${action}</div>`;
     };
     const eqSlot = (t, k) => {
@@ -182,7 +191,7 @@
       info.querySelector('[data-act]')?.addEventListener('click', primary);
     }
     function paintEq(popSlot) {
-      $('.lj-eq-row').innerHTML = TABS.map(eqSlot).join('');
+      $('.lj-eq-row').innerHTML = TABS.map((t, k) => (t.slot ? eqSlot(t, k) : '')).join('');
       stage.querySelectorAll('.lj-eq-slot').forEach((b) => {
         b.addEventListener('click', () => { const k = +b.dataset.tab, it = H.equipped(b.dataset.slot); setTab(k); if (it) pick(it.id); });
         if (popSlot && b.dataset.slot === popSlot) replay(b, 'pop');
@@ -235,7 +244,7 @@
         <div class="lj-mbox" role="dialog" aria-modal="true" aria-labelledby="lj-m-t">
           <span class="lj-m-art k-${it.cat}" style="--c1:${it.cores?.[0] || '#93c5fd'};--c2:${it.cores?.[1] || '#2563eb'}">${tileArt(it)}</span>
           <h3 id="lj-m-t">Comprar ${esc(it.nome)}?</h3>
-          <p class="lj-m-sub">${t.tipo}${it.poder ? ` · ${esc(H.PODERES[it.poder].nome)}` : ''}</p>
+          <p class="lj-m-sub">${t.tipo}${it.poder ? ` · ${esc(H.PODERES[it.poder].nome)}` : ''}${it.qtd ? ` · você tem ${H.quantos(it.id)} → ${H.quantos(it.id) + 1}` : ''}</p>
           <dl class="lj-m-calc">
             <dt>Seu saldo</dt><dd>${fmt(saldo)}</dd>
             <dt>Preço</dt><dd class="neg">− ${fmt(it.preco)}</dd>
@@ -263,7 +272,7 @@
       replay(wallet, 'spend');
       setTimeout(() => {
         if (!alive()) return;
-        burst('buy', 'Novo!');
+        burst('buy', it.qtd ? '+1!' : 'Novo!');
         paintShow(false); refreshTile(it.id);
         info.querySelector('.lj-btn')?.focus({ preventScroll: true });
       }, reduce ? 0 : 700);

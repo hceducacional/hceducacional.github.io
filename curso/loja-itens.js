@@ -70,10 +70,20 @@
       { id: 'pb-chiclete', nome: 'Chiclete 3D', preco: 250, estilo: 'chiclete', fundo: ['#831843', '#3b0764'], frase: 'Letras gordinhas que pulam uma por uma.' },
       { id: 'pb-contorno', nome: 'Contorno', preco: 200, estilo: 'contorno', fundo: ['#0f172a', '#1e293b'], frase: 'Só o contorno, que se enche de luz.' },
     ],
+    /* poderes dos jogos para celular: comprados em QUANTIDADE (cada compra = 1 unidade; usar gasta 1).
+       jogo: código do jogo onde funcionam; img: a peça 3D que ilustra; ico: o desenho do botão no jogo */
+    poderes: [
+      { id: 'pw-martelo', nome: 'Martelo de Debug', preco: 12, qtd: true, jogo: 'JC-01', cores: ['#fdba74', '#c2410c'], ico: 'martelo',
+        frase: 'Quebra a peça que você escolher, sem gastar jogada. Se for um especial, ele dispara.' },
+      { id: 'pw-embaralhar', nome: 'Embaralhar', preco: 8, qtd: true, jogo: 'JC-01', cores: ['#7dd3fc', '#1d4ed8'], ico: 'embaralhar',
+        frase: 'Mistura todas as peças do tabuleiro quando as jogadas ficam difíceis.' },
+      { id: 'pw-pulso', nome: 'Pulso Elétrico', preco: 18, qtd: true, jogo: 'JC-01', cores: ['#f0abfc', '#7e22ce'], ico: 'pulso',
+        frase: 'Toque numa peça: ela solta uma descarga em cruz e limpa a linha e a coluna inteiras.' },
+    ],
   };
   /* --------------------------------------------------------------- */
 
-  const SLOTS = { personagens: 'personagem', avatares: 'avatar', parabens: 'parabens' };
+  const SLOTS = { personagens: 'personagem', avatares: 'avatar', parabens: 'parabens', poderes: null };
   const ALL = Object.entries(CATALOGO).flatMap(([cat, list]) => list.map((it) => ({ ...it, cat, slot: SLOTS[cat] })));
   const find = (id) => ALL.find((it) => it.id === id) || null;
 
@@ -130,7 +140,8 @@
   const key = () => `hc:info:${uid()}:${ID}`;
   const read = () => { try { return JSON.parse(localStorage.getItem(key()) || 'null'); } catch { return null; } };
   const write = (d) => { try { localStorage.setItem(key(), JSON.stringify(d)); } catch {} };
-  const cur = () => { const d = read() || {}; return { itens: d.itens || [], eq: { personagem: null, avatar: null, parabens: null, ...(d.eq || {}) }, eqAt: d.eqAt || 0, savedAt: d.savedAt || 0 }; };
+  // qtd/uso: totais que só crescem de cada poder comprado em quantidade (quantos tem = qtd − uso)
+  const cur = () => { const d = read() || {}; return { itens: d.itens || [], eq: { personagem: null, avatar: null, parabens: null, ...(d.eq || {}) }, eqAt: d.eqAt || 0, savedAt: d.savedAt || 0, qtd: d.qtd || {}, uso: d.uso || {} }; };
   const online = () => auth?.user && typeof sb !== 'undefined' && sb;
   let timer = 0;
   const push = () => {
@@ -145,8 +156,22 @@
 
   const owns = (id) => cur().itens.includes(id);
   /* compra: confere o saldo, gasta as moedas (HC_cash.spend) e guarda o item */
+  /* quantos poderes daquele tipo o aluno tem */
+  const quantos = (id) => { const d = cur(); return Math.max(0, (d.qtd[id] || 0) - (d.uso[id] || 0)); };
+  /* usa um (no jogo); devolve false se não tiver */
+  function usar(id) {
+    if (quantos(id) < 1) return false;
+    const d = cur(); d.uso = { ...d.uso, [id]: (d.uso[id] || 0) + 1 }; save(d);
+    return true;
+  }
   function buy(id) {
     const it = find(id); if (!it) return { ok: false, motivo: 'item' };
+    if (it.qtd) { // poder em quantidade: cada compra soma 1
+      const saldo = window.HC_cash?.get().saldo || 0;
+      if (saldo < it.preco || !window.HC_cash.spend(it.preco, `loja:${id}`)) return { ok: false, motivo: 'saldo', falta: Math.round((it.preco - saldo) * 100) / 100 };
+      const d = cur(); d.qtd = { ...d.qtd, [id]: (d.qtd[id] || 0) + 1 }; save(d);
+      return { ok: true, tem: quantos(id) };
+    }
     if (owns(id)) return { ok: true, ja: true };
     const saldo = window.HC_cash?.get().saldo || 0;
     if (saldo < it.preco) return { ok: false, motivo: 'saldo', falta: Math.round((it.preco - saldo) * 100) / 100 };
@@ -168,10 +193,15 @@
     const local = cur();
     const itens = [...new Set([...local.itens, ...remote.itens])];
     const useRemoteEq = (remote.eqAt || 0) > local.eqAt;
-    const d = { itens, eq: useRemoteEq ? { ...local.eq, ...remote.eq } : local.eq, eqAt: Math.max(local.eqAt, remote.eqAt || 0), savedAt: Math.max(local.savedAt, remote.savedAt || 0) };
-    const changed = itens.length !== local.itens.length || useRemoteEq;
+    // poderes em quantidade: fica o maior de cada total (comprados e usados), então nenhum aparelho perde nada
+    const maxi = (a = {}, b = {}) => { const o = { ...a }; for (const [k, v] of Object.entries(b)) o[k] = Math.max(o[k] || 0, +v || 0); return o; };
+    const qtd = maxi(local.qtd, remote.qtd), uso = maxi(local.uso, remote.uso);
+    const d = { itens, eq: useRemoteEq ? { ...local.eq, ...remote.eq } : local.eq, eqAt: Math.max(local.eqAt, remote.eqAt || 0), savedAt: Math.max(local.savedAt, remote.savedAt || 0), qtd, uso };
+    const mudouQ = JSON.stringify([qtd, uso]) !== JSON.stringify([local.qtd, local.uso]);
+    const changed = itens.length !== local.itens.length || useRemoteEq || mudouQ;
     write(d);
-    if (online() && (itens.length > remote.itens.length || local.eqAt > (remote.eqAt || 0))) push();
+    const maisQ = Object.keys(qtd).some((k) => qtd[k] > (remote.qtd?.[k] || 0)) || Object.keys(uso).some((k) => uso[k] > (remote.uso?.[k] || 0));
+    if (online() && (itens.length > remote.itens.length || local.eqAt > (remote.eqAt || 0) || maisQ)) push();
     if (changed) listeners.forEach((f) => f());
     return changed;
   }
@@ -208,7 +238,7 @@
   }
 
   window.HC_loja = {
-    ID, CATALOGO, PODERES, ALL, find, owns, buy, equip, equipped, merge, avatar, avatarSVG, parabensClass, power,
+    ID, CATALOGO, PODERES, ALL, find, owns, buy, equip, quantos, usar, equipped, merge, avatar, avatarSVG, parabensClass, power,
     get: cur, onChange: (f) => { listeners.add(f); return () => listeners.delete(f); }, flush: () => { if (timer) push(); },
     send: () => { if (read()) push(); }, // manda o inventário deste aparelho para a conta (quando a conta ainda não tem)
   };

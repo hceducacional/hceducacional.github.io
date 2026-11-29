@@ -629,3 +629,140 @@ body.cd-open { overflow: hidden; }
 .cd-s-menu .oc-st > span { display: block; min-width: 0; padding: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: 0; }
 .cd-s-menu .oc-st { min-width: 0; flex: 1; max-width: 150px; }
 .oc-stats { width: 100%; justify-content: center; }
+
+/* ---------- tela de início da fase ---------- */
+.cd-pre .cd-sheet { gap: 10px; padding: 22px 18px 18px; overflow: visible; border-radius: 30px;
+  background: radial-gradient(120% 60% at 50% 0%, rgba(var(--zc), .55), transparent 60%), linear-gradient(180deg, #2c1260, #170838);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .2), 0 0 0 3px #1e0838, 0 8px 0 3px #1e0838, 0 30px 70px rgba(0, 0, 0, .6); }
+.cd-pre .cd-sheet::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 2px; pointer-events: none; background: linear-gradient(160deg, rgba(var(--zc), 1), #8b5cf6 45%, #ec4899);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.lv-glow { position: absolute; left: 50%; top: 60px; width: 240px; height: 240px; translate: -50% -50%; border-radius: 50%; z-index: 0; pointer-events: none;
+  background: repeating-conic-gradient(rgba(255, 255, 255, .09) 0 10deg, transparent 10deg 26deg); -webkit-mask: radial-gradient(closest-side, #000 30%, transparent); mask: radial-gradient(closest-side, #000 30%, transparent); animation: cdSpin 18s linear infinite; }
+.cd-pre .cd-sheet > * { position: relative; z-index: 1; }
+.lv-peek { position: absolute !important; z-index: 2 !important; width: 64px; height: 64px; object-fit: contain; filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .5)); animation: cdDeco 3.4s ease-in-out infinite; pointer-events: none; }
+.lv-peek.a { left: -18px; top: -22px; rotate: -16deg; }
+.lv-peek.b { right: 34px; top: -30px; width: 50px; height: 50px; rotate: 14deg; animation-delay: -1.4s; }
+.cd-pre .cd-x { z-index: 3; background: rgba(0, 0, 0, .35); }
+.lv-zone { display: inline-flex; align-items: center; gap: 8px; padding: 4px 14px 4px 4px; border-radius: 99px; font-size: 12.5px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase;
+  background: rgba(var(--zc), .9); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .3), 0 4px 12px rgba(0, 0, 0, .35); }
+.lv-zone b { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #fff; color: rgb(var(--zc)); font-size: 13px; }
+.lv-num { display: grid; justify-items: center; margin-top: -2px; line-height: 1; }
+.lv-num small { font-size: 14px; font-weight: 900; letter-spacing: .3em; text-transform: uppercase; color: rgba(255, 255, 255, .75); margin-bottom: -4px; }
+.lv-n { position: relative; display: block; transform: skewX(-8deg); font-size: 72px; font-weight: 900; letter-spacing: -.03em; }
+.lv-n > span { display: block; padding: 0 8px; }
+.lv-n .s { color: #1e0838; -webkit-text-stroke: 10px #1e0838; text-shadow: 0 7px 0 #1e0838, 0 16px 26px rgba(0, 0, 0, .5); }
+.lv-n .f { position: absolute; inset: 0; background: linear-gradient(180deg, #fff 0%, #fff7c2 28%, #fde047 50%, #fb923c 75%, #ec4899 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lv-stars { display: flex; align-items: flex-end; gap: 2px; margin-top: -4px; padding: 6px 14px 8px; border-radius: 22px; background: rgba(0, 0, 0, .35); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); }
+.lv-stars img { width: 38px; height: 38px; object-fit: contain; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .5)); animation: lvStar .5s cubic-bezier(.2, .9, .3, 1.5) calc(.15s + var(--k) * .07s) both; }
+.lv-stars img:nth-child(2), .lv-stars img:nth-child(4) { translate: 0 -6px; }
+.lv-stars img:nth-child(3) { width: 46px; height: 46px; translate: 0 -10px; }
+.lv-stars.none img { opacity: .55; }
+@keyframes lvStar { from { scale: .2; opacity: 0; } }
+.lv-rank { height: 30px; object-fit: contain; margin-top: -4px; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .5)); }
+.lv-rec { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 99px; background: rgba(0, 0, 0, .35); font-size: 13.5px; font-weight: 700; color: rgba(255, 255, 255, .85); }
+.lv-rec svg { width: 15px; height: 15px; color: #fde047; }
+.lv-rec img { width: 18px; height: 18px; }
+.lv-rec b { color: #fde047; font-weight: 900; font-variant-numeric: tabular-nums; }
+.lv-sec { display: grid; gap: 6px; width: 100%; }
+.lv-sec > small { font-size: 11.5px; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; color: rgba(255, 255, 255, .6); }
+.cd-pre .cd-obj.big { background: linear-gradient(180deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, .04)); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .16), 0 6px 14px rgba(0, 0, 0, .25); border-radius: 18px; padding: 12px; }
+.cd-pre .cd-obj.big .cd-oi { width: 50px; height: 50px; }
+.cd-pre .cd-obj.big b { font-size: 26px; }
+.lv-dica { display: flex; align-items: flex-start; gap: 10px; width: 100%; margin: 0 !important; padding: 10px 12px; border-radius: 16px; text-align: left; background: rgba(253, 224, 71, .1); box-shadow: inset 0 0 0 1px rgba(253, 224, 71, .3); font-size: 13.5px !important; color: rgba(255, 255, 255, .88) !important; }
+.lv-dica i { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #fde047; color: #3b1d00; }
+.lv-dica i svg { width: 18px; height: 18px; }
+.lv-go { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 4px; }
+.lv-mov { flex: none; display: grid; place-items: center; width: 74px; height: 66px; border-radius: 20px; line-height: 1;
+  background: linear-gradient(180deg, #ec4899, #9d174d); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .35), 0 0 0 3px #1e0838, 0 6px 0 3px #1e0838; }
+.lv-mov b { font-size: 28px; font-weight: 900; text-shadow: 0 2px 0 rgba(0, 0, 0, .3); }
+.lv-mov small { font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: rgba(255, 255, 255, .85); }
+.lv-go .cd-btn.oc-play { flex: 1; width: auto; min-height: 66px; }
+.lv-go .oc-play-t { font-size: 24px; }
+
+/* ---------- animações das peças mais suaves (só transform e opacity, sem filtro) ---------- */
+.cd-p.fall { transition-property: transform; transition-timing-function: cubic-bezier(.38, 0, .3, 1.1); }
+.cd-p.out { animation: none; z-index: 4; }
+.cd-p.out .cd-pi { animation: cdSome .34s var(--dl, 0ms) cubic-bezier(.4, 0, .5, 1) forwards; }
+.cd-p.out::after { content: ""; position: absolute; inset: 14%; border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, .85), rgba(255, 255, 255, 0) 70%); opacity: 0; animation: cdFlash2 .34s var(--dl, 0ms) ease-out forwards; }
+@keyframes cdSome { 0% { transform: scale(1); opacity: 1; } 30% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(.15); opacity: 0; } }
+@keyframes cdFlash2 { 0% { transform: scale(.4); opacity: 0; } 35% { opacity: .9; } 100% { transform: scale(1.5); opacity: 0; } }
+.cd-p.born .cd-pi { animation: cdNasce .42s cubic-bezier(.2, .8, .3, 1.25); }
+@keyframes cdNasce { from { transform: scale(.45); opacity: .4; } }
+.cd-p.swap { transition-duration: .2s; transition-timing-function: cubic-bezier(.35, 0, .25, 1); }
+.cd-p.nope { animation: none; }
+.cd-pre .cd-sheet > .lv-glow { position: absolute; z-index: 0; }
+.cd-pre .cd-sheet > .cd-x { position: absolute; top: 14px; right: 14px; z-index: 3; }
+.cd-pre .cd-sheet > .lv-peek { position: absolute; }
+.cd-pre .cd-sheet { margin-top: 18px; }
+.lv-rank { height: 26px; }
+/* texto do JOGAR: branco cheio, sem contorno fino (parecia cortado), e por cima do brilho que passa */
+.oc-play-t { position: relative; z-index: 1; -webkit-text-stroke: 0; letter-spacing: .1em; color: #fff;
+  text-shadow: 0 2px 0 #9f1239, 0 3px 0 #9f1239, 0 0 1px #7c1d3a, 0 8px 14px rgba(0, 0, 0, .35); }
+.oc-play-ic { position: relative; z-index: 1; }
+
+/* ---------- poderes com quantidade ---------- */
+.cd-bt { min-width: 84px; }
+.cd-bt[data-b="pulso"] { background: linear-gradient(180deg, #e879f9, #7e22ce); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .35), inset 0 -5px 0 rgba(0, 0, 0, .22), 0 8px 18px rgba(126, 34, 206, .45); }
+.cd-bt[data-b="pulso"] .cd-bt-ic { color: #7e22ce; }
+.cd-bt-n { padding: 2px 10px !important; font-size: 13px !important; color: #fff !important; background: rgba(0, 0, 0, .35) !important; }
+.cd-bt.zero { filter: saturate(.45) brightness(.85); }
+.cd-bt.zero .cd-bt-n { color: #fecaca !important; }
+.cd-s-game.pulse .cd-bt[data-b="pulso"] { box-shadow: 0 0 0 3px #fff, 0 0 22px #e879f9; }
+.cd-s-game.pulse .cd-board { cursor: crosshair; filter: drop-shadow(0 0 18px rgba(232, 121, 249, .6)); }
+.cd-semp .cd-sheet { gap: 12px; }
+.cd-semp-ic { display: grid; place-items: center; width: 70px; height: 70px; border-radius: 50%; background: linear-gradient(180deg, #fb923c, #c2410c); box-shadow: 0 0 0 3px #1e0838, 0 6px 0 3px #1e0838; }
+.cd-semp-ic svg { width: 36px; height: 36px; }
+.cd-semp .oc-play { width: 100%; }
+
+/* fundo da fase = o céu da zona do mapa (mesma cor, grade e estrelinhas) com peças 3D flutuando */
+.cd-s-game > .cd-gamebg { position: absolute !important; inset: 0; top: 0; height: auto; z-index: 0 !important; }
+.cd-s-game > .cd-gdeco { position: absolute !important; z-index: 0 !important; width: calc(58px * var(--s, 1)); height: calc(58px * var(--s, 1)); object-fit: contain; opacity: .5; rotate: var(--r, 0deg);
+  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, .5)); animation: cdDeco var(--d, 4s) ease-in-out infinite; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .cd-s-game > .cd-gdeco { animation: none; } }
+
+/* morros embaixo da fase, na cor da zona (como o terreno do mapa) */
+.cd-s-game > .cd-gterrain { position: absolute !important; z-index: 0 !important; left: 0; right: 0; bottom: 0; width: 100%; height: 22%; pointer-events: none; }
+.cd-gterrain .t1 { fill: color-mix(in srgb, rgb(var(--zc)) 70%, #fff); opacity: .4; }
+.cd-gterrain .t2 { fill: color-mix(in srgb, rgb(var(--zc)) 85%, #000); }
+.cd-gterrain .t3 { fill: color-mix(in srgb, rgb(var(--zc)) 50%, #000); }
+.cd-gterrain .tr { stroke: color-mix(in srgb, rgb(var(--zc)) 35%, #fff); opacity: .45; }
+.cd-gterrain .tp { fill: color-mix(in srgb, rgb(var(--zc)) 30%, #fff); opacity: .8; }
+
+/* estrelas cadentes no céu da fase (de vez em quando, só transform/opacity) */
+.cd-s-game > .cd-shoot { position: absolute !important; z-index: 0 !important; width: 120px; height: 2px; border-radius: 2px; opacity: 0; pointer-events: none;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .9)); transform-origin: right center; rotate: 30deg;
+  animation: cdShoot var(--t, 10s) linear var(--dl, 0s) infinite; }
+.cd-s-game > .cd-shoot::after { content: ""; position: absolute; right: -2px; top: 50%; width: 5px; height: 5px; translate: 0 -50%; border-radius: 50%; background: #fff; box-shadow: 0 0 8px 3px rgba(255, 255, 255, .8), 0 0 16px 6px rgba(var(--zc, 167, 139, 250), .5); }
+@keyframes cdShoot {
+  0% { opacity: 0; transform: translate(0, 0) scaleX(.2); }
+  2% { opacity: 1; transform: translate(40px, 0) scaleX(1); }
+  9% { opacity: 0; transform: translate(300px, 0) scaleX(.6); }
+  100% { opacity: 0; transform: translate(300px, 0) scaleX(.6); }
+}
+@media (prefers-reduced-motion: reduce) { .cd-s-game > .cd-shoot { display: none; } }
+
+/* poderes no centro */
+.cd-boost { justify-content: center; }
+
+/* ---------- montagem da fase (só transform/opacity) ---------- */
+.cd-s-game.monta .cd-hud > * { animation: mtDown .6s cubic-bezier(.2, .9, .3, 1.25) both; }
+.cd-s-game.monta .cd-hud > :nth-child(2) { animation-delay: .08s; }
+.cd-s-game.monta .cd-hud > :nth-child(3) { animation-delay: .16s; }
+.cd-s-game.monta .cd-arc .trk { animation: mtArc .7s cubic-bezier(.4, 0, .2, 1) .15s both; }
+.cd-s-game.monta .cd-arc .cd-sm { animation: mtPop .45s cubic-bezier(.2, .9, .3, 1.6) both; animation-delay: calc(.3s + var(--i, 0) * 70ms); }
+.cd-s-game.monta .cd-arc .cd-pts { animation: mtPop .5s cubic-bezier(.2, .9, .3, 1.4) .55s both; }
+.cd-s-game.monta .cd-board { animation: mtBoard .5s cubic-bezier(.2, .9, .3, 1.15) .2s both; }
+.cd-s-game.monta .cd-cell, .cd-s-game.monta .cd-blk { animation: mtCell .42s cubic-bezier(.2, .9, .3, 1.35) both; animation-delay: calc(.3s + (var(--x) + var(--y)) * 26ms); }
+.cd-board.intro .cd-p { animation: cdIntro2 .6s cubic-bezier(.25, .9, .35, 1.15) backwards; animation-delay: calc(.7s + (7 - var(--y)) * 45ms + var(--x) * 14ms); }
+.cd-s-game.monta .cd-bt { animation: mtUp .55s cubic-bezier(.2, .9, .3, 1.3) both; }
+.cd-s-game.monta .cd-bt:nth-child(1) { animation-delay: 1.15s; } .cd-s-game.monta .cd-bt:nth-child(2) { animation-delay: 1.25s; } .cd-s-game.monta .cd-bt:nth-child(3) { animation-delay: 1.35s; }
+.cd-s-game.monta > .cd-gterrain { animation: mtHill .8s cubic-bezier(.2, .8, .3, 1) .05s both; }
+@keyframes mtDown { from { translate: 0 -46px; opacity: 0; } }
+@keyframes mtUp { from { translate: 0 60px; opacity: 0; } }
+@keyframes mtPop { from { scale: .3; opacity: 0; } }
+@keyframes mtBoard { from { scale: .9; opacity: 0; } }
+@keyframes mtArc { from { stroke-dasharray: 0 100; } to { stroke-dasharray: 100 0; } }
+@keyframes mtHill { from { translate: 0 60%; } }
+@keyframes cdIntro2 { from { translate: 0 -420px; opacity: 0; } 60% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .cd-s-game.monta * { animation: none !important; } }
+@keyframes mtCell { from { translate: 0 14px; opacity: 0; } }

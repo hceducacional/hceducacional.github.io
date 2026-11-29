@@ -581,7 +581,7 @@
             'Pontos na escala de 13.000: 5 estrelas a cada 2.000, Superstar em 11.000 e Megastar em 12.000; vencer a fase garante pelo menos 1 estrela',
             'Moedas a cada vitória: 7,00 por estrela, +6,57 no Superstar e +8,00 no Megastar (até 49,57). A barra enche mais rápido que a do robô de calibragem (FACIL = 0,62 em combo.js)',
             'Sobrou jogada? "Overclock": cada uma vira uma Varredura que dispara e soma pontos',
-            'Reforços com o Saldo HC: Martelo de Debug (12,00), Embaralhar (8,00) e +5 jogadas quando acabam (25,00)',
+            'Poderes comprados em quantidade na Loja de itens (categoria Poderes): Martelo de Debug (12,00), Embaralhar (8,00) e Pulso Elétrico (18,00, descarga em cruz). Cada uso gasta 1. Quando as jogadas acabam, +5 jogadas por 25,00 do saldo',
             'Progresso salvo na conta do aluno (informatica_progresso, linha "jogo-JC-01"): melhor pontuação de cada fase',
           ],
           campos: [['mov', 'Jogadas da fase'], ['cores', 'Quantos tipos de peça (5 ou 6)'], ['mapa', 'O tabuleiro, linha por linha: . casa, # buraco, v/V vírus, b/B bloco, f arquivo'], ['obj', 'pontos, coletar, esp (especiais), virus, blocos, arquivos'], ['teto', 'Pontos brutos que valem 13.000 (calibrado por um robô de teste)']],

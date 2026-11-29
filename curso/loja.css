@@ -335,3 +335,23 @@
    ou no card escolhido (a vitrine continua animando sempre) */
 .lj-ta-pb .hcpb, .lj-ta-pb .hcpb *, .lj-eq-pb .hcpb, .lj-eq-pb .hcpb * { animation-play-state: paused !important; }
 .lj-tile:hover .lj-ta-pb .hcpb, .lj-tile:hover .lj-ta-pb .hcpb *, .lj-tile.sel .lj-ta-pb .hcpb, .lj-tile.sel .lj-ta-pb .hcpb * { animation-play-state: running !important; }
+
+/* ---------- poderes em quantidade (jogos para celular) ---------- */
+.lj-ta-pw2 { display: grid; place-items: center; width: 100%; height: 100%; background: radial-gradient(circle at 50% 40%, var(--c1), var(--c2)); }
+.lj-ta-pw2 i { display: grid; place-items: center; width: 54%; aspect-ratio: 1; border-radius: 50%; background: #fff; color: var(--c2); box-shadow: 0 6px 0 rgba(0, 0, 0, .18), 0 12px 24px rgba(0, 0, 0, .25); }
+.lj-ta-pw2 svg { width: 56%; height: 56%; stroke-width: 2.4; }
+.lj-qtd { margin-left: auto; padding: 2px 8px; border-radius: 99px; background: rgba(15, 23, 42, .08); font-size: 12px; font-weight: 800; }
+.lj-st.k-pw { position: relative; display: grid; place-items: center; width: 100%; height: 100%; background: radial-gradient(circle at 50% 45%, var(--c1), var(--c2) 70%); }
+.lj-pw-big { position: relative; z-index: 1; display: grid; place-items: center; width: 44%; max-width: 180px; aspect-ratio: 1; border-radius: 50%; background: #fff; color: var(--c2);
+  box-shadow: 0 10px 0 rgba(0, 0, 0, .15), 0 24px 40px rgba(0, 0, 0, .3); animation: ljPwBob 2.4s ease-in-out infinite; }
+.lj-pw-big svg { width: 54%; height: 54%; stroke-width: 2.3; }
+.lj-pw-n { position: absolute; z-index: 2; right: 14%; bottom: 14%; padding: 6px 14px; border-radius: 99px; background: #0f172a; color: #fff; font-size: 22px; font-weight: 900; box-shadow: 0 0 0 3px #fff, 0 8px 18px rgba(0, 0, 0, .3); }
+@keyframes ljPwBob { 50% { translate: 0 -8px; } }
+/* ícone dos poderes: centralizado, com moldura redonda em anéis */
+.lj-pw-big > i, .lj-ta-pw2 > i { all: unset; display: grid !important; place-items: center; box-sizing: border-box; }
+.lj-pw-big > i { position: absolute; inset: 0; border-radius: 50%; }
+.lj-pw-big { box-shadow: 0 0 0 8px rgba(255, 255, 255, .35), 0 0 0 16px rgba(255, 255, 255, .14), 0 10px 0 16px rgba(0, 0, 0, .12), 0 30px 50px rgba(0, 0, 0, .3); }
+.lj-pw-big svg { width: 50%; height: 50%; display: block; }
+.lj-ta-pw2 > i { width: 56%; aspect-ratio: 1; border-radius: 50%; background: #fff; color: var(--c2); box-shadow: 0 0 0 5px rgba(255, 255, 255, .35), 0 0 0 10px rgba(255, 255, 255, .12), 0 8px 18px rgba(0, 0, 0, .25); }
+.lj-ta-pw2 > i svg { width: 52%; height: 52%; display: block; }
+.lj-pw-n { right: 12%; bottom: 12%; }
