@@ -911,3 +911,32 @@ body.cd-open .cd-root { visibility: visible; }
 .bn-big .f { position: absolute; inset: 0; background: linear-gradient(180deg, #fff 0%, #fff7c2 28%, #fde047 50%, #fb923c 75%, #ec4899 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .bn-objs { position: relative; display: flex; justify-content: center; gap: 6px; }
 .bn-objs .cd-obj { animation: mtPop .4s cubic-bezier(.2, .9, .3, 1.6) .3s both; }
+
+/* ---------- curiosidades no mapa ("Você sabia?"): botão no espaço livre; ao tocar, cartão grande por cima ---------- */
+.cd-fact { position: absolute; z-index: 4; display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%; translate: -50% -50%; cursor: pointer;
+  background: linear-gradient(180deg, rgba(48, 20, 98, .96), rgba(20, 8, 44, .96)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 0 0 2px rgba(253, 224, 71, .75), 0 10px 22px rgba(0, 0, 0, .45); transition: scale .2s; }
+.cd-fact:active { scale: .92; }
+.cd-fact i { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(180deg, #fde047, #f59e0b); color: #3b1d00; box-shadow: 0 3px 0 rgba(0, 0, 0, .25); animation: cdFactPulse 2.2s ease-in-out infinite; }
+.cd-fact svg { width: 22px; height: 22px; stroke-width: 2.3; }
+.cd-fact.on { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 0 0 3px #fde047, 0 0 22px rgba(253, 224, 71, .55); }
+@keyframes cdFactPulse { 50% { box-shadow: 0 3px 0 rgba(0, 0, 0, .25), 0 0 0 8px rgba(253, 224, 71, .18); } }
+.cd-fact-pop { position: absolute; z-index: 20; left: 50%; width: min(88%, 340px); max-height: 300px; translate: -50% 0; display: grid; grid-template-rows: auto auto auto 1fr; justify-items: center; gap: 4px;
+  padding: 26px 18px 14px; border-radius: 24px; text-align: center; opacity: 0; transform: scale(.6) translateY(-20px); transform-origin: 50% 0;
+  background: linear-gradient(180deg, rgba(48, 20, 98, .98), rgba(20, 8, 44, .98)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 0 0 3px #1e0838, 0 7px 0 3px #1e0838, 0 0 40px rgba(253, 224, 71, .3), 0 24px 50px rgba(0, 0, 0, .6); }
+.cd-fact-pop::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 2px; pointer-events: none; background: linear-gradient(120deg, #fde047, #fb923c, #ec4899);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.cd-fact-pop[hidden] { display: none; }
+.cd-fact-pop.in { opacity: 1; transform: none; transition: transform .45s cubic-bezier(.2, .9, .3, 1.35), opacity .25s; }
+.cd-fact-ic { position: absolute; top: -26px; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: linear-gradient(180deg, #fde047, #f59e0b); color: #3b1d00; box-shadow: 0 0 0 3px #1e0838, 0 5px 0 3px #1e0838, 0 0 24px rgba(253, 224, 71, .6); }
+.cd-fact-ic svg { width: 28px; height: 28px; stroke-width: 2.3; }
+.cd-fact-x { position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 10px; background: rgba(255, 255, 255, .12); color: #fff; cursor: pointer; }
+.cd-fact-x svg { width: 16px; height: 16px; }
+.cd-fact-pop small { font-size: 11px; font-weight: 900; letter-spacing: .16em; text-transform: uppercase; color: #fde047; }
+.cd-fact-pop strong { font-size: 19px; font-weight: 900; line-height: 1.2; color: #fff; padding: 0 20px; }
+.cd-fact-pop .cd-fact-txt { margin-top: 6px; width: 100%; padding: 0 8px 12px 2px; text-align: left; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; font-size: 14px; line-height: 1.55; color: rgba(255, 255, 255, .88);
+  scrollbar-width: thin; scrollbar-color: #fde047 rgba(255, 255, 255, .1); }
+.cd-fact-pop .cd-fact-txt::-webkit-scrollbar { width: 4px; } .cd-fact-pop .cd-fact-txt::-webkit-scrollbar-thumb { background: #fde047; border-radius: 4px; }
+.cd-fact-pop small { margin-top: 10px; }
+/* cartão da curiosidade: espaço para a lâmpada no topo e animação de recolher (encolhe de volta) */
+.cd-fact-pop { padding-top: 38px; transition: transform .3s cubic-bezier(.5, 0, .75, .3), opacity .28s ease-in; }
+.cd-fact-pop small { margin-top: 2px; }

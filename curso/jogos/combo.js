@@ -83,6 +83,27 @@
   };
   const objIco = (it) => (it.k[0] === 'p' && it.k !== 'pontos' ? `<span class="cd-oi pc3d">${pecaImg(it.t)}</span>` : `<span class="cd-oi ${it.k}">${OBJ_ICO[it.k]}</span>`);
   const OBJ_TXT = { pontos: 'Faça os pontos', listras: 'Crie Varreduras', sobrecarga: 'Crie Sobrecargas', nuvem: 'Crie Nuvens', virus: 'Limpe os vírus', blocos: 'Quebre os blocos', arquivos: 'Baixe os arquivos' };
+  /* curiosidades de informática que aparecem no caminho do mapa ("Você sabia?") */
+  const CURIOSIDADES = [
+    ['O primeiro mouse era de madeira', 'Em 1964, o engenheiro Douglas Engelbart criou o primeiro mouse: uma caixinha de madeira com duas rodinhas de metal por baixo. O nome veio do fio, que lembrava o rabo de um ratinho.'],
+    ['De onde vem a palavra "bug"', 'Em 1947, a equipe da cientista Grace Hopper achou uma mariposa presa dentro do computador Harvard Mark II, causando um defeito. Ela foi colada no caderno de anotações, e "bug" (inseto) virou o nome de qualquer erro em programas.'],
+    ['Um computador do tamanho de uma sala', 'O ENIAC, de 1946, pesava cerca de 27 toneladas e ocupava uma sala inteira, com quase 18 mil válvulas. Hoje um celular faz milhões de vezes mais contas por segundo do que ele.'],
+    ['Bits e bytes', 'O computador entende só dois sinais: 0 e 1 (desligado e ligado). Cada um é um bit. Juntando 8 bits você tem 1 byte, que dá para guardar uma letra. Um texto de uma página tem uns 2 mil bytes.'],
+    ['Quantos disquetes cabem num pendrive?', 'Um disquete guardava 1,44 MB. Para encher um pendrive de 32 GB você precisaria de mais de 22 mil disquetes, uma pilha com uns 70 metros de altura!'],
+    ['Por que o teclado é QWERTY?', 'A ordem das letras veio das máquinas de escrever do século 19. Ela separava letras muito usadas juntas para as hastes de metal não travarem. O computador herdou essa ordem e ela ficou até hoje.'],
+    ['O @ do e-mail', 'Em 1971, Ray Tomlinson mandou o primeiro e-mail entre dois computadores. Ele escolheu o símbolo @ ("arroba", "at" em inglês) para separar o nome da pessoa do nome do computador.'],
+    ['O primeiro site ainda existe', 'Em 1991, Tim Berners-Lee publicou o primeiro site da história, que explicava o que era a World Wide Web. Ele continua no ar em info.cern.ch.'],
+    ['Um HD de uma tonelada', 'O primeiro disco rígido, o IBM 350 de 1956, pesava perto de uma tonelada e guardava só uns 3,75 MB, menos do que uma foto de celular hoje.'],
+    ['Copiar e colar', 'Os comandos de copiar, recortar e colar foram popularizados nos anos 1970 pelo cientista Larry Tesler. Hoje Ctrl+C e Ctrl+V estão entre os atalhos mais usados do mundo.'],
+    ['RAM esquece tudo', 'A memória RAM é rápida, mas temporária: guarda o que está aberto agora e se apaga quando o computador desliga. Por isso é importante salvar o arquivo no HD, SSD ou na nuvem.'],
+    ['O que é a nuvem?', 'Guardar "na nuvem" é guardar seus arquivos em computadores enormes (servidores) dentro de prédios chamados data centers, ligados à internet. Assim você acessa de qualquer lugar.'],
+    ['Pixels', 'Pixel vem de "picture element", elemento de imagem. Uma tela Full HD tem 1920 por 1080 pontinhos, mais de 2 milhões de pixels acendendo com cores diferentes.'],
+    ['O primeiro vírus era uma brincadeira', 'Em 1971 surgiu o Creeper, que pulava entre computadores mostrando "Eu sou o Creeper, me pegue se puder!". Logo depois criaram o Reaper, considerado o primeiro antivírus, para apagá-lo.'],
+    ['Senha boa é senha longa', 'Uma frase com várias palavras, como "girafa azul come pastel", é muito mais difícil de adivinhar do que uma palavra curta com símbolos. E nunca use a mesma senha em todo lugar!'],
+    ['O nome Google', 'O nome veio de "googol", o número 1 seguido de 100 zeros. A ideia era mostrar a quantidade gigante de informação que o buscador queria organizar.'],
+    ['Mais forte que a ida à Lua', 'O computador que guiou a Apollo 11 até a Lua, em 1969, tinha bem menos memória e velocidade do que qualquer celular de hoje.'],
+    ['Backup 3-2-1', 'Uma regra simples para não perder arquivos: tenha 3 cópias, em 2 lugares diferentes (como computador e pendrive), e 1 delas fora de casa ou na nuvem.'],
+  ];
   const PLURAL = ['cartões', 'cursores', 'chips', 'pendrives', 'disquetes', 'monitores'];
   const objTxt = (it) => (it.k[0] === 'p' && it.k !== 'pontos' ? `Junte ${PLURAL[it.t]}` : OBJ_TXT[it.k]);
 
@@ -319,11 +340,6 @@
         h += `<div class="cd-zone z${k}" style="top:${top}px;height:${bot - top}px;--zc:${z.cor}"></div>`;
         const yb = k ? yDe(k * 5) + GAP * .52 : yDe(0) + 92, meio = k ? (xDe(k * 5) + xDe(k * 5 - 1)) / 2 : xDe(0);
         h += `<div class="cd-zbanner ${meio > 50 ? 'l' : 'r'}" style="top:${yb}px;--zc:${z.cor}"><b>${k + 1}</b><span><strong>${esc(z.nome)}</strong><small>Fases ${k * 5 + 1}–${k * 5 + 5} · ${ico('star')}${feitas}/25</small></span></div>`;
-        // enfeites: peças 3D flutuando dos lados, longe da estrada
-        [0, 1, 2].forEach((q) => {
-          const i = k * 5 + 1 + q * 1.6, y = yDe(Math.min(i, N - 1)) - GAP * .3, xr = xDe(i), lado = xr > 50 ? 4 + (q % 2) * 5 : 82 - (q % 2) * 5;
-          h += `<img class="cd-deco" src="${IMG3D(DECOR[k][q % 2])}" alt="" style="left:${lado}%;top:${y}px;--d:${3 + q}s;--r:${q % 2 ? -14 : 12}deg;--s:${q === 1 ? .8 : 1}">`;
-        });
       });
       // terreno embaixo: morros em camadas (placa de circuito) e a placa de início
       h += `<svg class="cd-terrain" viewBox="0 0 ${W} 260" preserveAspectRatio="none" aria-hidden="true">
@@ -363,7 +379,43 @@
           ${cur ? '<span class="cd-npin"><b>Você</b></span>' : ''}
         </button>`;
       }).join('');
+      // curiosidades: botões "Você sabia?" no espaço livre ao lado das fases (no meio entre a borda e o caminho)
+      const fatos = [];
+      for (let i = 1, qi = 0; i < N && qi < CURIOSIDADES.length; i += 2) {
+        if (i % 5 === 0) i++; // longe das faixas das zonas
+        if (i >= N) break;
+        const xn = xDe(i), lado = xn > 50 ? 'l' : 'r';
+        const livre = lado === 'l' ? xn - 12 : 88 - xn; // % de espaço até a fase
+        if (livre < 26) continue;
+        const x = lado === 'l' ? (xn - 12) / 2 : xn + 12 + (88 - xn) / 2; // centro do espaço livre
+        fatos.push({ y: yDe(i), lado, x, q: qi++ });
+      }
+      h += fatos.map((f) => `<button type="button" class="cd-fact" data-q="${f.q}" style="left:${f.x}%;top:${f.y}px" aria-label="Você sabia? ${esc(CURIOSIDADES[f.q][0])}"><i>${ico('luz')}</i></button>`).join('');
+      h += '<div class="cd-fact-pop" id="cd-fact-pop" hidden></div>';
+      // enfeites: peças 3D flutuando dos lados, longe da estrada e dos botões de curiosidade
+      ZONAS.forEach((z, k) => [0, 1, 2].forEach((q) => {
+        const i = k * 5 + 1 + q * 1.6, y = yDe(Math.min(i, N - 1)) - GAP * .3, xr = xDe(i), lado = xr > 50 ? 4 + (q % 2) * 5 : 82 - (q % 2) * 5;
+        const ladoF = lado < 50 ? 'l' : 'r';
+        if (fatos.some((f) => Math.abs(f.x - lado - 4) < 16 && Math.abs(f.y - y) < 90)) return;
+        h += `<img class="cd-deco" src="${IMG3D(DECOR[k][q % 2])}" alt="" style="left:${lado}%;top:${y}px;--d:${3 + q}s;--r:${q % 2 ? -14 : 12}deg;--s:${q === 1 ? .8 : 1}">`;
+      }));
       inn.innerHTML = h;
+      // tocar no botão abre a curiosidade num cartão maior, no centro, por cima do mapa; tocar fora ou no X fecha
+      const pop = s.querySelector('#cd-fact-pop');
+      const fechaPop = () => { if (pop.hidden) return; pop.classList.remove('in'); s.querySelectorAll('.cd-fact.on').forEach((b) => b.classList.remove('on')); setTimeout(() => { if (!pop.classList.contains('in')) pop.hidden = true; }, 330); };
+      s.querySelectorAll('.cd-fact').forEach((b) => b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (b.classList.contains('on')) return fechaPop();
+        s.querySelectorAll('.cd-fact.on').forEach((x) => x.classList.remove('on'));
+        const [t, txt] = CURIOSIDADES[+b.dataset.q];
+        pop.innerHTML = `<button type="button" class="cd-fact-x" aria-label="Fechar">${ico('x')}</button><span class="cd-fact-ic">${ico('luz')}</span><small>Você sabia?</small><strong>${esc(t)}</strong><div class="cd-fact-txt">${esc(txt)}</div>`;
+        const yb = b.offsetTop, h0 = inn.offsetHeight;
+        pop.style.top = Math.max(90, Math.min(h0 - 260, yb + 40)) + 'px';
+        pop.hidden = false; void pop.offsetWidth; pop.classList.add('in'); b.classList.add('on'); SOM.abre();
+        pop.querySelector('.cd-fact-x').addEventListener('click', (ev) => { ev.stopPropagation(); fechaPop(); });
+      }));
+      pop.addEventListener('click', (e) => e.stopPropagation());
+      box.addEventListener('click', fechaPop);
       s.querySelector('[data-a="menu"]').addEventListener('click', menu);
       s.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => { SOM.nivel(); antes(+b.dataset.f); }));
       const alvo = s.querySelector(`[data-f="${foco || lib}"]`);
