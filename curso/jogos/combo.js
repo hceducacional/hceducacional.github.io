@@ -4,8 +4,9 @@
    e as fases em combo-fases.js.
 
    Pontuação: na escala de 13.000 do site (5 estrelas a cada 2.000, Superstar em 11.000
-   e Megastar em 12.000). Cada vitória rende até 49,57 moedas do Saldo HC, repartidas entre
-   as estrelas (7,00 cada), o Superstar (+6,57) e o Megastar (+8,00).
+   e Megastar em 12.000). As estrelas rendem moedas do Saldo HC na hora
+   em que acendem no arco (7,00 cada, +6,57 no Superstar e +8,00 no Megastar: até 49,57 por
+   partida); as moedas descem girando até o saldo, embaixo no centro.
    Reforços pagos com o Saldo HC: Martelo de Debug, Embaralhar e +5 jogadas (quando acabam).
    ========================================================= */
 (() => {
@@ -24,6 +25,8 @@
   const starsOf = (p) => STAR_AT.filter((t) => p >= t).length;
   /* posição na barra: as 5 estrelas, o Superstar e o Megastar com o mesmo espaço entre si */
   const MARCAS = [0, ...STAR_AT, SUPER_AT, MEGA_AT];
+  /* ponto do arco (0 a 100% da esquerda para a direita), em % da caixa do arco */
+  const arcXY = (pct) => { const a = Math.PI * (1 - pct / 100); return [(100 + 90 * Math.cos(a)) / 2, 100 - 90 * Math.sin(a)]; };
   const barPct = (p) => { if (p >= MEGA_AT) return 100; const i = MARCAS.findIndex((t) => t > p) - 1; const k = (p - MARCAS[i]) / (MARCAS[i + 1] - MARCAS[i]); return ((i + k) / (MARCAS.length - 1)) * 100; };
   const rankOf = (p) => (p >= MEGA_AT ? 'mega' : p >= SUPER_AT ? 'super' : '');
   const COIN = 'assets/moeda/moeda.webp';
@@ -253,8 +256,8 @@
       const lv = JSON.parse(JSON.stringify(FASES[n - 1])), z = ZONAS[lv.zona];
       const M = Mo.criar(lv), O = Mo.objetivo(lv, M);
       O.itens(0);
-      let raw = 0, mov = lv.mov, ocupado = false, acabou = false, modo = '', sel = null, ociosoT = 0;
-      const pts13 = () => Math.min(PTS_MAX, Math.round((raw * PTS_MAX) / (lv.teto * FACIL)));
+      let raw = 0, piso = 0, ganhoFase = 0, saldoTela = saldo(), mov = lv.mov, ocupado = false, acabou = false, modo = '', sel = null, ociosoT = 0;
+      const pts13 = () => Math.max(piso, Math.min(PTS_MAX, Math.round((raw * PTS_MAX) / (lv.teto * FACIL))));
       const s = tela(`
         <div class="cd-bg game" style="--zc:${z.cor}"></div>
         <header class="cd-hud">
@@ -263,15 +266,19 @@
           <div class="cd-objs" id="cd-objs"></div>
         </header>
         <div class="cd-score">
-          <div class="cd-sbar"><i id="cd-sfill"></i>${STAR_AT.map((t, k) => `<span class="cd-sm" style="left:${barPct(t)}%" data-s="${k}"><img class="e" src="assets/estrelas/estrela-vazia.png" alt=""><img class="f" src="assets/estrelas/estrela-amarela.png" alt=""></span>`).join('')}<span class="cd-sm rk" style="left:${barPct(SUPER_AT)}%" data-s="super"><img class="e" src="assets/estrelas/estrela-vazia.png" alt=""><img class="f" src="assets/estrelas/estrela-superstar.png" alt=""></span><span class="cd-sm rk" style="left:${barPct(MEGA_AT)}%" data-s="mega"><img class="e" src="assets/estrelas/estrela-vazia.png" alt=""><img class="f" src="assets/estrelas/estrela-megastar.png" alt=""></span></div>
-          <b id="cd-pts">0</b>
+          <div class="cd-arc" id="cd-arc">
+            <svg viewBox="0 0 200 100" aria-hidden="true"><path class="trk" d="M 10 100 A 90 90 0 0 1 190 100"/><path class="fill" id="cd-afill" pathLength="100" d="M 10 100 A 90 90 0 0 1 190 100"/></svg>
+            ${MARCAS.slice(1).map((t, k) => { const [x, y] = arcXY(barPct(t)); const id = k < 5 ? k : k === 5 ? 'super' : 'mega', img = k < 5 ? 'amarela' : k === 5 ? 'superstar' : 'megastar'; return `<span class="cd-sm${k >= 5 ? ' rk' : ''}" style="left:${x}%;top:${y}%" data-s="${id}"><img class="e" src="assets/estrelas/estrela-vazia.png" alt=""><img class="f" src="assets/estrelas/estrela-${img}.png" alt=""></span>`; }).join('')}
+            <div class="cd-pts"><b id="cd-pts">0</b><small>pontos</small></div>
+            <div class="cd-cash" id="cd-cash" aria-live="polite"><span class="cd-cash-coin"><i></i><img src="${COIN}" alt=""></span><span class="cd-cash-t"><b id="cd-cash-v">+0,00</b><small>Saldo HC <em id="cd-cash-s">${fmtC(saldo())}</em></small></span></div>
+          </div>
         </div>
         <div class="cd-stage" id="cd-stage"><div class="cd-board" id="cd-board"></div><div class="cd-fx" id="cd-fx"></div></div>
         <footer class="cd-boost">
-          <button type="button" class="cd-bt" data-b="martelo">${ico('martelo')}<span>Martelo</span><em><img src="${COIN}" alt="">${fmtC(PRECO.martelo)}</em></button>
-          <button type="button" class="cd-bt" data-b="embaralhar">${ico('embaralhar')}<span>Embaralhar</span><em><img src="${COIN}" alt="">${fmtC(PRECO.embaralhar)}</em></button>
-          <span class="cd-wallet-s" id="cd-saldo"><img src="${COIN}" alt="">${fmtC(saldo())}</span>
+          <button type="button" class="cd-bt" data-b="martelo"><i class="cd-bt-ic">${ico('martelo')}</i><span>Martelo</span><em><img src="${COIN}" alt="">${fmtC(PRECO.martelo)}</em></button>
+          <button type="button" class="cd-bt" data-b="embaralhar"><i class="cd-bt-ic">${ico('embaralhar')}</i><span>Embaralhar</span><em><img src="${COIN}" alt="">${fmtC(PRECO.embaralhar)}</em></button>
         </footer>
+
         <div class="cd-banner" id="cd-banner"></div>`, 'cd-s-game');
       const board = s.querySelector('#cd-board'), fx = s.querySelector('#cd-fx'), stage = s.querySelector('#cd-stage');
       const els = new Map();
@@ -317,13 +324,60 @@
         s.querySelector('.cd-mov').classList.toggle('low', mov <= 5);
         s.querySelector('#cd-objs').innerHTML = objHTML(lv, M, O, pts13());
         const p = pts13();
-        s.querySelector('#cd-sfill').style.transform = `scaleX(${barPct(p) / 100})`;
+        s.querySelector('#cd-afill').style.strokeDasharray = `${barPct(p).toFixed(2)} 100`;
         const st = starsOf(p);
-        s.querySelectorAll('.cd-sm').forEach((m) => { const k = m.dataset.s, on = k === 'super' ? p >= SUPER_AT : k === 'mega' ? p >= MEGA_AT : +k < st; if (on && !m.classList.contains('on')) { m.classList.add('on'); if (st > starsMostradas || k === 'super' || k === 'mega') SOM.estrela(+k || 5); } });
+        s.querySelectorAll('.cd-sm').forEach((m, i) => {
+          const k = m.dataset.s, on = k === 'super' ? p >= SUPER_AT : k === 'mega' ? p >= MEGA_AT : +k < st;
+          if (!on || m.classList.contains('on')) return;
+          m.classList.add('on'); SOM.estrela(i);
+          // cada conquista rende moedas na hora: elas saem girando da estrela e descem até o saldo
+          const v = k === 'super' ? SUPERSTAR : k === 'mega' ? MEGASTAR : POR_ESTRELA;
+          ganhoFase = Math.round((ganhoFase + v) * 100) / 100;
+          window.HC_cash?.add(v, `jogo-${COD}-fase-${n}:${k === 'super' || k === 'mega' ? k : 'estrela'}`);
+          later(() => chuvaMoedas(m, v), 350);
+        });
         starsMostradas = st;
         const el = s.querySelector('#cd-pts'), de = ptsMostrado; ptsMostrado = p;
         const t0 = performance.now(); const run = (t) => { const k = Math.min(1, (t - t0) / 400); el.textContent = fmtP(de + (p - de) * k); if (k < 1 && el.isConnected) requestAnimationFrame(run); }; requestAnimationFrame(run);
-        s.querySelector('#cd-saldo').innerHTML = `<img src="${COIN}" alt="">${fmtC(saldo())}`;
+      }
+      /* saldo na tela: no meio do arco, a pontuação dá lugar a uma moeda grande girando com o valor
+         que entrou; as moedinhas saem da estrela, caem na moeda e o saldo sobe; depois a pontuação volta */
+      let filaMoedas = Promise.resolve();
+      function setSaldo(v) { saldoTela = v; const b = s.querySelector('#cd-cash-s'); if (b) b.textContent = fmtC(v); }
+      function chuvaMoedas(de, valor) { filaMoedas = filaMoedas.then(() => vivo && moedasNoArco(de, valor)); }
+      async function moedasNoArco(de, valor) {
+        const arc = s.querySelector('#cd-arc'), cash = s.querySelector('#cd-cash'), alvo = cash?.querySelector('.cd-cash-coin');
+        if (!arc || !alvo || !de.isConnected) { setSaldo(saldoTela + valor); return; }
+        s.querySelector('#cd-cash-v').textContent = '+' + fmtC(valor);
+        setSaldo(saldoTela);
+        arc.classList.add('cash'); SOM.moeda();
+        await sleep(380);
+        const sb0 = s.getBoundingClientRect(), a = de.getBoundingClientRect(), b = alvo.getBoundingClientRect();
+        const x0 = a.left + a.width / 2 - sb0.left, y0 = a.top + a.height / 2 - sb0.top;
+        const x1 = b.left + b.width / 2 - sb0.left, y1 = b.top + b.height / 2 - sb0.top;
+        const N = 6, parte = valor / N;
+        await new Promise((ok) => {
+          let falta = N;
+          for (let i = 0; i < N; i++) {
+            const c = document.createElement('img'); c.src = COIN; c.alt = ''; c.className = 'cd-coinfly';
+            c.style.left = x0 + 'px'; c.style.top = y0 + 'px'; s.appendChild(c);
+            const mx = (x1 - x0) / 2 + (i % 2 ? 1 : -1) * (14 + Math.random() * 26), my = (y1 - y0) / 2 - 30 - Math.random() * 25;
+            c.animate([
+              { transform: 'translate(-50%,-50%) translate(0,0) rotateY(0) scale(.5)', opacity: 0 },
+              { transform: `translate(-50%,-50%) translate(${mx}px,${my}px) rotateY(400deg) scale(1.1)`, opacity: 1, offset: .45 },
+              { transform: `translate(-50%,-50%) translate(${x1 - x0}px,${y1 - y0}px) rotateY(800deg) scale(.5)`, opacity: .9 },
+            ], { duration: 620, delay: i * 85, easing: 'cubic-bezier(.45,.05,.55,1)', fill: 'forwards' }).onfinish = () => {
+              c.remove(); setSaldo(Math.round((saldoTela + parte) * 100) / 100);
+              alvo.classList.remove('hit'); void alvo.offsetWidth; alvo.classList.add('hit'); if (i % 2 === 0) SOM.moeda();
+              if (--falta === 0) ok();
+            };
+          }
+        });
+        setSaldo(saldo()); // o valor exato da conta
+        cash.classList.add('fin');
+        await sleep(900);
+        cash.classList.remove('fin'); arc.classList.remove('cash');
+        await sleep(420);
       }
 
       /* ---------- efeitos ---------- */
@@ -487,17 +541,18 @@
         }
         if (!vivo) return;
         await sleep(400);
-        let p = Math.max(STAR_AT[0], pts13());
+        piso = STAR_AT[0]; hud(); // vencer garante pelo menos 1 estrela (e as moedas dela)
+        const p = pts13();
         const recorde = (prog()[n] || 0);
         J.salvar(COD, n, p);
-        let ganho = 0;
-        if (window.HC_cash) { ganho = moedasDe(p); window.HC_cash.add(ganho, `jogo-${COD}-fase-${n}`); } // toda vitória rende, conforme as estrelas
-        telaVitoria(p, recorde, ganho);
+        await filaMoedas; await sleep(250); // deixa as últimas moedas entrarem no saldo
+        if (!vivo) return;
+        telaVitoria(p, recorde, ganhoFase);
       }
       function telaVitoria(p, recorde, ganho) {
         const st = starsOf(p), rk = rankOf(p), kind = rk === 'mega' ? 'megastar' : rk === 'super' ? 'superstar' : 'amarela';
         const ultima = n >= FASES.length;
-        const depois = saldo(), antesS = Math.max(0, depois - ganho);
+        const antesS = saldo();
         const { m } = modal(`
           <div class="cd-win-fx" aria-hidden="true"><i class="r1"></i><i class="r2"></i></div>
           <small class="cd-kick" style="--zc:${z.cor}">Fase ${n} · ${esc(z.nome)}</small>
@@ -505,7 +560,7 @@
           <div class="cd-win-st">${Array.from({ length: 5 }, (_, k) => `<span class="cd-ws" style="--k:${k}"><img class="e" src="assets/estrelas/estrela-vazia.png" alt=""><img class="f" src="assets/estrelas/estrela-${k < st ? kind : 'vazia'}.png" alt=""></span>`).join('')}</div>
           ${rk ? `<img class="cd-win-rank" src="assets/estrelas/titulo-${kind}.png" alt="${rk === 'mega' ? 'Megastar' : 'Superstar'}">` : ''}
           <div class="cd-win-pts"><b id="cd-wp">0</b><small>pontos${p > recorde && recorde ? ' · novo recorde!' : ''}</small></div>
-          ${ganho ? `<div class="cd-win-coin"><span class="cd-wc"><img src="${COIN}" alt=""></span><div><b>+${fmtC(ganho)}</b><small>Saldo HC <em id="cd-ws">${fmtC(antesS)}</em></small></div></div>
+          ${ganho ? `<div class="cd-win-coin"><span class="cd-wc"><img src="${COIN}" alt=""></span><div><b>+${fmtC(ganho)}</b><small>ganhos nesta partida · Saldo HC <em id="cd-ws" class="fin">${fmtC(antesS)}</em></small></div></div>
           <p class="cd-win-note">${st} ${st === 1 ? 'estrela' : 'estrelas'} × ${fmtC(POR_ESTRELA)}${rk ? ` · Superstar +${fmtC(SUPERSTAR)}` : ''}${rk === 'mega' ? ` · Megastar +${fmtC(MEGASTAR)}` : ''}</p>` : ''}
           <div class="cd-win-act">
             ${ultima ? '' : `<button type="button" class="cd-btn big" data-a="prox">${ico('play')}Próxima fase</button>`}
@@ -514,12 +569,7 @@
         m.querySelectorAll('.cd-ws').forEach((e, k) => later(() => { e.classList.add('on'); if (k < st) SOM.estrela(k); }, 450 + k * 260));
         const el = m.querySelector('#cd-wp'), t0 = performance.now() + 300;
         const run = (t) => { const k = Math.min(1, Math.max(0, (t - t0) / 1400)); el.textContent = fmtP(p * (1 - (1 - k) ** 3)); if (k < 1 && el.isConnected) requestAnimationFrame(run); }; requestAnimationFrame(run);
-        if (ganho) later(() => {
-          const c = m.querySelector('.cd-win-coin'); c.classList.add('in'); SOM.moeda();
-          const sv = m.querySelector('#cd-ws'), t1 = performance.now() + 400;
-          const run2 = (t) => { const k = Math.min(1, Math.max(0, (t - t1) / 1100)); sv.textContent = fmtC(antesS + ganho * (1 - (1 - k) ** 3)); if (k < 1 && sv.isConnected) requestAnimationFrame(run2); else if (k >= 1) { sv.classList.add('fin'); SOM.moeda(); } };
-          requestAnimationFrame(run2);
-        }, 450 + 5 * 260 + 300);
+        if (ganho) later(() => { m.querySelector('.cd-win-coin').classList.add('in'); SOM.moeda(); }, 450 + 5 * 260 + 300);
         m.querySelector('[data-a="prox"]')?.addEventListener('click', () => { m.remove(); antes(n + 1); });
         m.querySelector('[data-a="de-novo"]').addEventListener('click', () => { m.remove(); partida(n); });
         m.querySelector('[data-a="mapa"]').addEventListener('click', () => { m.remove(); mapa(n + 1); });
@@ -536,7 +586,7 @@
           <div class="cd-menu-row"><button type="button" class="cd-btn soft" data-a="de-novo">${ico('refresh')}Tentar de novo</button><button type="button" class="cd-btn soft" data-a="mapa">${ico('mapa')}Mapa</button></div>`, 'cd-lose fixo');
         m.querySelector('[data-a="mais"]').addEventListener('click', () => {
           if (!window.HC_cash?.spend(PRECO.mais5, `jogo-${COD}:mais5`)) return;
-          fecha(); SOM.moeda(); mov += 5; acabou = false; ocupado = false; hud(); banner('<b>+5 jogadas!</b>', 'win'); ocioso();
+          fecha(); SOM.moeda(); setSaldo(saldo()); mov += 5; acabou = false; ocupado = false; hud(); banner('<b>+5 jogadas!</b>', 'win'); ocioso();
         });
         m.querySelector('[data-a="de-novo"]').addEventListener('click', () => { m.remove(); partida(n); });
         m.querySelector('[data-a="mapa"]').addEventListener('click', () => { m.remove(); mapa(n); });
@@ -586,7 +636,7 @@
       const semSaldo = () => banner('<b>Saldo insuficiente</b><small>Vença fases para ganhar moedas</small>', 'err');
       function usarMartelo(r, c) {
         if (!window.HC_cash?.spend(PRECO.martelo, `jogo-${COD}:martelo`)) { modo = ''; s.classList.remove('hammer'); return semSaldo(); }
-        modo = ''; s.classList.remove('hammer'); ocupado = true; dica(false);
+        modo = ''; s.classList.remove('hammer'); ocupado = true; dica(false); setSaldo(saldo());
         const ev = M.martelo(r, c); if (!ev) { ocupado = false; return; }
         SOM.boom(); vibra(30); faisca(r, c, '#fde047', 12);
         (async () => { await mostra(ev, 1); await assenta(); await cascata(2); hud(); await depois(); })();
@@ -600,7 +650,7 @@
       s.querySelector('[data-b="embaralhar"]').addEventListener('click', async () => {
         if (ocupado || acabou) return;
         if (!window.HC_cash?.spend(PRECO.embaralhar, `jogo-${COD}:embaralhar`)) return semSaldo();
-        ocupado = true; dica(false); SOM.esp(); hud();
+        ocupado = true; dica(false); SOM.esp(); setSaldo(saldo()); hud();
         M.embaralhar(); await reposiciona(); ocupado = false; ocioso();
       });
 

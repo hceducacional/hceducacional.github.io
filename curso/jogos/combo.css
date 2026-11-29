@@ -9,12 +9,18 @@ body.cd-open { overflow: hidden; }
   .cd-dev { width: 430px; height: min(920px, calc(100vh - 32px)); border-radius: 40px; box-shadow: 0 0 0 10px #0b0614, 0 0 0 12px rgba(255, 255, 255, .08), 0 40px 120px rgba(0, 0, 0, .6); }
 }
 .cd-scr { position: absolute; inset: 0; display: flex; flex-direction: column; padding: max(10px, env(safe-area-inset-top)) 0 max(10px, env(safe-area-inset-bottom)); animation: cdFade .35s ease; }
+/* no celular, o topo do jogo desce até a altura da barra do site (a da foto de perfil),
+   fora do desfoque que o iPhone faz em volta da hora e da bateria */
+@media (max-width: 699px) {
+  .cd-scr { padding-top: calc(var(--tb-top, 10px) + 7px); }
+  .cd-modal { padding-top: calc(var(--tb-top, 10px) + 10px); }
+}
 .cd-bg { position: absolute; inset: 0; z-index: 0; background: radial-gradient(70% 45% at 50% 0%, rgba(236, 72, 153, .45), transparent 70%), radial-gradient(60% 40% at 100% 100%, rgba(59, 130, 246, .4), transparent 70%), linear-gradient(180deg, #2a0f55, #160828); }
 .cd-bg.map { background: linear-gradient(180deg, #1b0a3a, #0f1a3d 50%, #0a2a2a); }
 .cd-bg.game { background: radial-gradient(80% 40% at 50% 0%, rgba(var(--zc), .5), transparent 70%), radial-gradient(70% 40% at 50% 100%, rgba(var(--zc), .3), transparent 70%), linear-gradient(180deg, #1d0c3c, #0e0720);
   background-color: #12082a; }
 .cd-bg.game::after { content: ""; position: absolute; inset: 0; opacity: .14; background-image: linear-gradient(rgba(255, 255, 255, .5) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .5) 1px, transparent 1px); background-size: 32px 32px; -webkit-mask: radial-gradient(80% 60% at 50% 50%, #000, transparent); mask: radial-gradient(80% 60% at 50% 50%, #000, transparent); }
-.cd-scr > :not(.cd-bg):not(.cd-fl) { position: relative; z-index: 1; }
+.cd-scr > :not(.cd-bg):not(.cd-fl):not(.cd-banner):not(.cd-coinfly) { position: relative; z-index: 1; }
 
 /* peças flutuando no fundo do carregamento e do menu */
 .cd-fl { position: absolute; z-index: 0; left: var(--x); bottom: -70px; width: 52px; height: 52px; padding: 9px; border-radius: 30%; opacity: .32; transform: scale(var(--s));
@@ -305,3 +311,88 @@ body.cd-open { overflow: hidden; }
 }
 .cd-sm[data-s="super"] .e { filter: drop-shadow(0 0 3px #22d3ee) drop-shadow(0 0 6px #22d3ee); opacity: .9; }
 .cd-sm[data-s="mega"] .e { filter: drop-shadow(0 0 3px #e879f9) drop-shadow(0 0 6px #e879f9); opacity: .9; }
+
+/* ---------- topo da partida: estrelas e pontos no centro; botões com cara de jogo ---------- */
+.cd-score { flex-direction: column; align-items: center; gap: 2px; padding: 10px 16px 2px; }
+.cd-sbar { flex: 0 0 auto; width: min(100% - 28px, 340px); margin: 0; }
+.cd-pts { display: flex; align-items: baseline; gap: 6px; }
+.cd-pts b { min-width: 0; font-size: 40px; font-weight: 900; line-height: 1.05; letter-spacing: -.02em; font-variant-numeric: tabular-nums;
+  background: linear-gradient(180deg, #fff7c2 0%, #fde047 45%, #f59e0b 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 3px 0 rgba(120, 53, 15, .55)) drop-shadow(0 6px 14px rgba(250, 204, 21, .35)); }
+.cd-pts small { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: rgba(255, 255, 255, .6); }
+
+/* botões redondos (fechar, voltar, pausa) */
+.cd-ib { width: 44px; height: 44px; border-radius: 15px; background: linear-gradient(180deg, #8b5cf6, #5b21b6); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .35), inset 0 -4px 0 rgba(0, 0, 0, .25), 0 6px 14px rgba(0, 0, 0, .35); transition: transform .12s; }
+.cd-ib:active { transform: translateY(2px) scale(.96); }
+/* jogadas */
+.cd-mov { min-width: 74px; padding: 5px 12px 7px; border-radius: 18px; background: linear-gradient(180deg, #ec4899, #9d174d); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .35), inset 0 -4px 0 rgba(0, 0, 0, .22), 0 6px 16px rgba(236, 72, 153, .35); }
+.cd-mov b { font-size: 30px; text-shadow: 0 2px 0 rgba(0, 0, 0, .25); }
+.cd-mov small { color: rgba(255, 255, 255, .85); }
+.cd-mov.low { background: linear-gradient(180deg, #f43f5e, #9f1239); }
+.cd-mov.low b { color: #fff; }
+/* objetivos */
+.cd-hud .cd-obj { padding: 4px 12px 4px 4px; border-radius: 16px; background: linear-gradient(180deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .05)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18), 0 6px 14px rgba(0, 0, 0, .25); font-size: 18px; }
+.cd-hud .cd-obj.ok { background: linear-gradient(180deg, #22c55e, #15803d); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .3), 0 6px 14px rgba(0, 0, 0, .25); color: #fff; }
+/* reforços */
+.cd-boost { gap: 10px; padding: 10px 14px 4px; }
+.cd-bt { min-width: 92px; gap: 3px; padding: 8px 12px 8px; border-radius: 20px; background: linear-gradient(180deg, #fb923c, #c2410c); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .35), inset 0 -5px 0 rgba(0, 0, 0, .22), 0 8px 18px rgba(194, 65, 12, .4); transition: transform .12s; }
+.cd-bt[data-b="embaralhar"] { background: linear-gradient(180deg, #38bdf8, #1d4ed8); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .35), inset 0 -5px 0 rgba(0, 0, 0, .22), 0 8px 18px rgba(29, 78, 216, .4); }
+.cd-bt:active { transform: translateY(2px) scale(.97); }
+.cd-bt-ic { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: rgba(255, 255, 255, .95); color: #c2410c; box-shadow: 0 3px 0 rgba(0, 0, 0, .18); font-style: normal; }
+.cd-bt[data-b="embaralhar"] .cd-bt-ic { color: #1d4ed8; }
+.cd-bt-ic svg { width: 22px; height: 22px; stroke-width: 2.4; }
+.cd-bt span { font-size: 13px; font-weight: 900; text-shadow: 0 1px 0 rgba(0, 0, 0, .25); }
+.cd-bt em { padding: 2px 8px; border-radius: 99px; background: rgba(0, 0, 0, .28); color: #fde047; }
+.cd-boost .cd-wallet-s { padding: 8px 14px 8px 8px; background: linear-gradient(180deg, rgba(0, 0, 0, .45), rgba(0, 0, 0, .3)); box-shadow: inset 0 0 0 1.5px rgba(253, 224, 71, .55); font-size: 16px; }
+.cd-boost .cd-wallet-s img { width: 26px; height: 26px; }
+.cd-s-game.hammer .cd-bt[data-b="martelo"] { box-shadow: 0 0 0 3px #fff, 0 0 22px #fb923c; }
+
+/* ---------- arco das estrelas, pontos no meio, saldo embaixo no centro ---------- */
+.cd-score { padding: 14px 16px 0; }
+.cd-arc { position: relative; width: min(100% - 40px, 300px); height: 112px; margin: 6px auto 0; }
+.cd-arc svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.cd-arc path { fill: none; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.cd-arc .trk { stroke: rgba(0, 0, 0, .45); stroke-width: 14; }
+.cd-arc .fill { stroke: #fde047; stroke-width: 8; stroke-dasharray: 0 100; transition: stroke-dasharray .6s cubic-bezier(.2, .8, .2, 1); filter: drop-shadow(0 0 6px rgba(253, 224, 71, .8)); }
+.cd-arc .cd-sm { width: 32px; height: 32px; }
+.cd-arc .cd-sm.rk { width: 38px; height: 38px; }
+.cd-arc .cd-pts { position: absolute; left: 0; right: 0; bottom: -6px; flex-direction: column; align-items: center; gap: 0; }
+.cd-arc .cd-pts b { font-size: 44px; }
+.cd-arc .cd-pts small { margin-top: -2px; }
+.cd-boost { padding-bottom: 2px; }
+.cd-wallet-row { display: flex; justify-content: center; padding: 8px 0 2px; }
+.cd-wallet-g { gap: 8px; padding: 8px 18px 8px 8px; background: linear-gradient(180deg, rgba(0, 0, 0, .5), rgba(0, 0, 0, .3)); box-shadow: inset 0 0 0 1.5px rgba(253, 224, 71, .6), 0 8px 20px rgba(0, 0, 0, .35); font-size: 18px; }
+.cd-wallet-g img { width: 30px; height: 30px; }
+.cd-wallet-g b { font-weight: 900; color: #fde047; font-variant-numeric: tabular-nums; }
+.cd-wallet-g.hit { animation: cdWal .28s ease; }
+.cd-wallet-g.hit img { animation: cdCoinS .4s ease; }
+@keyframes cdWal { 50% { scale: 1.1; box-shadow: inset 0 0 0 2px #fde047, 0 0 24px rgba(253, 224, 71, .7); } }
+@keyframes cdCoinS { to { transform: rotateY(360deg); } }
+.cd-coinfly { position: absolute; z-index: 40; left: 0; top: 0; width: 28px; height: 28px; object-fit: contain; pointer-events: none; filter: drop-shadow(0 0 6px rgba(253, 224, 71, .9)); will-change: transform; }
+
+/* arco sem distorção (caixa 2:1): o traço amarelo enche certinho até cada estrela */
+.cd-score { padding-bottom: 24px; }
+.cd-arc { width: min(100% - 60px, 260px); height: auto; aspect-ratio: 2 / 1; }
+.cd-arc path { vector-effect: none; }
+.cd-arc .trk { stroke-width: 11; }
+.cd-arc .fill { stroke-width: 6; }
+
+/* ---------- no meio do arco: pontuação ⇄ moeda girando com o saldo entrando ---------- */
+.cd-arc .cd-pts, .cd-cash { transition: opacity .35s ease, transform .45s cubic-bezier(.2, .9, .3, 1.35), filter .35s; }
+.cd-arc.cash .cd-pts { opacity: 0; transform: translateY(16px) scale(.55); filter: blur(4px); }
+.cd-cash { position: absolute; left: 0; right: 0; bottom: -10px; display: flex; align-items: center; justify-content: center; gap: 10px; opacity: 0; transform: translateY(-14px) scale(.4); pointer-events: none; }
+.cd-arc.cash .cd-cash { opacity: 1; transform: none; }
+.cd-cash-coin { position: relative; display: grid; place-items: center; width: 64px; height: 64px; perspective: 300px; }
+.cd-cash-coin i { position: absolute; inset: -10px; border-radius: 50%; background: radial-gradient(closest-side, rgba(253, 224, 71, .65), rgba(251, 146, 60, .2) 60%, transparent); animation: cdBreathe 1.2s ease-in-out infinite; }
+.cd-cash-coin img { position: relative; width: 60px; height: 60px; object-fit: contain; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .45)); }
+.cd-arc.cash .cd-cash-coin img { animation: cdCashSpin 1s linear infinite; }
+.cd-cash-coin.hit { animation: cdCashHit .22s ease; }
+.cd-cash-t { display: grid; text-align: left; line-height: 1.05; }
+.cd-cash-t b { font-size: 30px; font-weight: 900; font-variant-numeric: tabular-nums; background: linear-gradient(180deg, #fff7c2, #fde047 45%, #f59e0b); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 3px 0 rgba(120, 53, 15, .55)); }
+.cd-cash-t small { font-size: 11.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: rgba(255, 255, 255, .7); }
+.cd-cash-t em { font-style: normal; font-size: 14px; color: #fff; font-variant-numeric: tabular-nums; text-transform: none; letter-spacing: 0; }
+.cd-cash.fin .cd-cash-t em { color: #fde047; }
+.cd-cash.fin .cd-cash-t b { animation: cdStarPop .45s cubic-bezier(.2, .9, .3, 1.6); }
+@keyframes cdCashSpin { to { transform: rotateY(360deg); } }
+@keyframes cdCashHit { 50% { scale: 1.18; } }
+@keyframes cdBreathe { 50% { scale: 1.15; opacity: .8; } }
+.cd-coinfly { width: 24px; height: 24px; }
