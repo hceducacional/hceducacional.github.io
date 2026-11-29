@@ -964,6 +964,26 @@ window.HC_cashFmt = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR', {
     if (file.endsWith('.css')) { const l = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: src }); l.onload = ok; l.onerror = ok; document.head.append(l); return; }
     const sc = Object.assign(document.createElement('script'), { src }); sc.onload = ok; sc.onerror = () => { delete loaded[file]; fail(); }; document.body.append(sc);
   });
+  /* minijogos livres (curso/treino.js): a seção usa as prévias desenhadas do acervo */
+  const TREINO_FILES = ['curso/acervo.css', 'curso/acervo.js', 'curso/treino.js'];
+  function treinoSection(view) {
+    const box = view.querySelector('#pf-mjs'); if (!box) return;
+    Promise.all(TREINO_FILES.map(load)).then(() => box.isConnected && window.HC_treino.section(box, rowDots)).catch(() => box.remove());
+  }
+  async function openTreino(view, cod, n) {
+    if (!window.HC_isComputer()) { location.hash = '#informatica/cursos'; return toast('Os minijogos são feitos no computador, com o teclado.'); }
+    view.innerHTML = '<div class="wrap"><p class="me-loading">Carregando o minijogo…</p></div>';
+    const hash = location.hash;
+    let t = null;
+    try {
+      await Promise.all([...TREINO_FILES, 'curso/licao.css', 'curso/teclado.js', 'curso/licao.js'].map(load));
+      t = await window.HC_treino.lesson(cod, n);
+    } catch { view.innerHTML = '<div class="wrap"><p class="me-loading">Não foi possível abrir o minijogo. Verifique a internet e tente de novo.</p></div>'; return; }
+    if (location.hash !== hash) return;
+    if (!t) { location.hash = '#informatica/cursos'; return; }
+    if (n && t.n !== n) history.replaceState(null, '', `#informatica/minijogo-${cod}-${t.n}`); // nível ainda trancado: abre o mais alto liberado
+    window.HC_licao.open(view, t.L, t.meta);
+  }
   const lessonAt = (n) => HC_CURSO.modulos.flatMap((m) => m.licoes)[n - 1];
   async function openLesson(view, n) {
     const l = lessonAt(n);
@@ -1590,9 +1610,10 @@ window.HC_cashFmt = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR', {
   }
 
   function render(view, sub = '') {
-    const ln = /^licao-(\d+)$/.exec(sub), cn = /^conteudo-([\w-]+)$/.exec(sub), dn = /^disciplina-([\w-]+)$/.exec(sub);
+    const ln = /^licao-(\d+)$/.exec(sub), cn = /^conteudo-([\w-]+)$/.exec(sub), dn = /^disciplina-([\w-]+)$/.exec(sub), mj = /^minijogo-(MJ-\d+)(?:-(\d+))?$/.exec(sub);
     mergeExtras();
     if (ln) return openLesson(view, +ln[1]);
+    if (mj) return openTreino(view, mj[1], +mj[2] || 0);
     if (cn) return openContPage(view, cn[1]);
     if (dn) return discPage(view, dn[1]);
     const m = HC_CURSO.modulos[mod];
@@ -1666,9 +1687,11 @@ window.HC_cashFmt = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR', {
     <div class="wrap pf">
       <div class="pf-mod-open${openMod !== null ? ' show' : ''}" id="pf-mod-open"><div class="pf-mod-inner" id="pf-mod-inner">${openMod !== null ? modBody(openMod) : ''}</div></div>
       ${contsSection()}
+      <section class="pf-conts pf-mjs" id="pf-mjs" aria-label="Minijogos"></section>
     </div>`;
 
     bindLessons(view, view);
+    treinoSection(view);
     bindConts(view);
     heroCarousel(view);
     view.querySelector('.slide-cta[data-lesson]')?.addEventListener('click', (e) => openN(+e.currentTarget.dataset.lesson));

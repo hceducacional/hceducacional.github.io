@@ -1141,3 +1141,25 @@ html:has(.pfd), body:has(.pfd) { background: #0d0d0f; }
 .pf-jr-x .pf-jx-stats { margin-bottom: 14px; }
 .pf-jx-go svg { width: 13px; height: 13px; }
 
+
+/* =========================================================
+   Minijogos livres (curso/treino.js): mesma moldura dos cards das
+   disciplinas; no lugar da foto, a prévia desenhada do minijogo
+   (do acervo) sobre um degradê na cor do jogo, e 10 bolinhas de nível.
+   ========================================================= */
+.pf-mjs:empty { display: none; }
+.pf-mjcard { aspect-ratio: 4 / 5.8; }
+.pf-mj-img { inset: 0 0 37% 0; overflow: hidden;
+  background: radial-gradient(80% 70% at 50% 30%, rgba(255, 255, 255, .16), transparent 70%), linear-gradient(160deg, rgba(var(--tint), .55), rgb(var(--tint)) 70%); }
+.pf-mj-img::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 16%; background: linear-gradient(180deg, rgba(var(--tint), 0), rgb(var(--tint))); pointer-events: none; }
+.pf-mj-lvls { display: flex; gap: 5px; margin-top: 12px; }
+.pf-mj-lvls i { flex: 1; height: 6px; border-radius: 99px; background: rgba(0, 0, 0, .25); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); }
+.pf-mj-lvls i.on { background: #4ade80; box-shadow: none; }
+.pf-mj-lvls i.cur { background: #fff; box-shadow: 0 0 10px rgba(255, 255, 255, .6); }
+.pf-mj-num { font: 800 15px/1 ui-monospace, "SF Mono", Menlo, monospace; }
+.pf-mjcard .pf-lesson-go { display: inline-flex; align-items: center; gap: 6px; }
+.pf-mjcard .pf-lesson-go svg { width: 13px; height: 13px; }
+/* na tela da plataforma as prévias ficam paradas (sem animação), para não pesar a página */
+.pf-mj-img *, .pf-mj-img *::before, .pf-mj-img *::after { animation: none !important; transition: none !important; }
+.pf-mj-img::after { z-index: 1; }
+.pf-mjcard .pf-lesson-app { background: linear-gradient(to bottom, rgba(var(--tint), 0) 52%, rgba(var(--tint), .85) 61%, rgb(var(--tint)) 66%); }

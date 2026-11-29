@@ -130,9 +130,9 @@
   }
   const topHTML = (L, prog, T) => `
       <div class="lc-top">
-        <a class="lc-back" href="${T ? esc(T.voltar) : '#informatica/cursos'}">${svg('back')}${T ? 'Acervo' : 'Lições'}</a>
-        <h1 class="lc-head"><span class="lc-grad">${T ? 'Teste' : `Lição ${L.numero}`}.</span> <span>${esc(L.titulo)}</span>${T ? '<em class="lc-test-tag">Modo de teste · nada é salvo</em>' : ''}</h1>
-        ${prog ? `<div class="lc-prog" aria-label="Progresso da lição"><span id="lc-prog-txt"></span><div class="lc-segs" id="lc-segs">${L.niveis.map((n) => `<i class="${n.tipo === 'typing' ? '' : 'g'}"></i>`).join('')}</div></div>` : ''}
+        <a class="lc-back" href="${T ? esc(T.voltar) : '#informatica/cursos'}">${svg('back')}${T ? (T.treino ? 'Minijogos' : 'Acervo') : 'Lições'}</a>
+        <h1 class="lc-head"><span class="lc-grad">${T ? (T.treino ? 'Treino' : 'Teste') : `Lição ${L.numero}`}.</span> <span>${esc(L.titulo)}</span>${T ? (T.treino ? '<em class="lc-test-tag lc-treino-tag">Treino livre</em>' : '<em class="lc-test-tag">Modo de teste · nada é salvo</em>') : ''}</h1>
+        ${prog ? `<div class="lc-prog" aria-label="Progresso da lição"><span id="lc-prog-txt"></span><div class="lc-segs" id="lc-segs">${T?.treino ? '<i class="g"></i>'.repeat(T.max) : L.niveis.map((n) => `<i class="${n.tipo === 'typing' ? '' : 'g'}"></i>`).join('')}</div></div>` : ''}
       </div>`;
 
   /* =========================================================
@@ -477,6 +477,12 @@
 
     const accuracy = () => { const t = st.hits + st.errors; return t ? Math.max(0, (st.hits / t) * 100) : 100; };
     function paintProgress() {
+      if (TEST?.treino) { // treino livre: as barrinhas são os níveis do minijogo (já vencidos em verde)
+        const cur = TEST.nivel - 1, won = phase === 'test';
+        $q('#lc-prog-txt').textContent = `Nível ${TEST.nivel} de ${TEST.max}`;
+        $q('#lc-segs')?.querySelectorAll('i').forEach((el, i) => { el.classList.toggle('on', i < Math.max(cur, TEST.feitos || 0) || (won && i === cur)); el.classList.toggle('cur', phase === 'play' && i === cur); });
+        return;
+      }
       const over = phase === 'results' || (phase === 'welcome' && saved?.done); // na abertura de uma lição já concluída, tudo cheio
       const done = over ? N : st.lvl;
       $q('#lc-prog-txt').textContent = over ? 'Lição concluída' : `Nível ${Math.min(st.lvl + 1, N)} de ${N}`;
@@ -1035,6 +1041,8 @@
       const h0 = main.getBoundingClientRect().height;
       main.style.transition = 'none'; main.style.height = '';
       fn();
+      // cartão preso na altura da tela (minijogos e digitação no computador): a altura não muda, então não anima
+      if (getComputedStyle(main.closest('.lc-shell') || main).getPropertyValue('--lc-lock').trim() === '1') return;
       main.style.alignSelf = 'start'; const natural = main.getBoundingClientRect().height; main.style.alignSelf = '';
       const side = view.querySelector('.lc-side');
       const h1 = Math.max(natural, side && getComputedStyle(side).order === '0' ? side.getBoundingClientRect().height : 0);
@@ -1065,7 +1073,7 @@
         <span class="lc-lv-mark" aria-hidden="true">${nn}</span>
         <div class="lc-lv-head">
           <span class="lc-lv-av">${nn}</span>
-          <span class="lc-lv-who"><strong>Nível ${nn}</strong><small>de ${N} · ${TEST ? 'Teste' : `Lição ${L.numero}`}</small></span>
+          <span class="lc-lv-who"><strong>Nível ${nn}</strong><small>${TEST?.treino ? `de ${TEST.max} · Treino` : `de ${N} · ${TEST ? 'Teste' : `Lição ${L.numero}`}`}</small></span>
           <div class="lc-sup" id="lc-sup"></div>
           ${isAdmin() ? '<button type="button" class="lc-xptest" id="lc-xptest" title="Só administradores veem este botão">Testar tela de XP</button><button type="button" class="lc-xptest" id="lc-lrtest" title="Só administradores veem este botão (nada é salvo)">Testar moedas</button>' : ''}
           <span class="lc-kind${isGame ? ' game' : ''}">${isGame ? 'Minijogo' : 'Digitação'}</span>
@@ -4670,6 +4678,7 @@
       phase = 'test'; paintProgress(); document.body.classList.remove('lc-playing');
       const main = $q('#lc-main'); if (!main) return;
       main.classList.remove('is-typing');
+      if (TEST.treino) return treinoDone(main);
       main.innerHTML = `
         <div class="lc-test-end">
           <span class="lc-test-ok">${svg('check')}</span>
@@ -4677,6 +4686,25 @@
           <p>${esc(TEST.nome || L.titulo)}: precisão de ${Math.round(accuracy())}% em ${fmt(st.time)}. Nada foi salvo na conta.</p>
           <p class="lc-test-hint">Quer mudar algo? Peça pelo código <b>${esc(TEST.cod || '')}</b>, por exemplo “no ${esc(TEST.cod || '')}, …”.</p>
           <div class="lc-test-btns"><button type="button" class="btn-dark" data-t="again">${svg('refresh')}Testar de novo</button><a class="btn-soft" href="${esc(TEST.voltar)}">Voltar ao acervo</a></div>
+        </div>`;
+      main.querySelector('[data-t="again"]').addEventListener('click', () => { st = fresh(); play(); });
+    }
+
+    /* ---------- fim de um nível do treino livre (seção Minijogos do curso) ---------- */
+    function treinoDone(main) {
+      TEST.vencer?.(); // libera o próximo nível
+      const ultimo = TEST.nivel >= TEST.max;
+      main.innerHTML = `
+        <div class="lc-test-end lc-treino-end">
+          <span class="lc-test-ok">${svg(ultimo ? 'trophy' : 'check')}</span>
+          <small class="lc-treino-kick">${esc(TEST.nome)}</small>
+          <h2>${ultimo ? 'Você zerou o minijogo!' : `Nível ${TEST.nivel} concluído!`}</h2>
+          <p>Precisão de ${Math.round(accuracy())}% em ${fmt(st.time)}.${ultimo ? ' Todos os níveis vencidos. Que tal jogar de novo e bater o seu tempo?' : ` O nível ${TEST.nivel + 1} está liberado, com mais coisas para fazer e mais ${TEST.palavras ? 'palavras' : 'teclas'}.`}</p>
+          <div class="lc-test-btns">
+            ${ultimo ? '' : `<a class="btn-dark" href="${esc(TEST.proximo)}">${svg('play')}Próximo nível</a>`}
+            <button type="button" class="${ultimo ? 'btn-dark' : 'btn-soft'}" data-t="again">${svg('refresh')}Jogar de novo</button>
+            <a class="btn-soft" href="${esc(TEST.voltar)}">Voltar aos minijogos</a>
+          </div>
         </div>`;
       main.querySelector('[data-t="again"]').addEventListener('click', () => { st = fresh(); play(); });
     }

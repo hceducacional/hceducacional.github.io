@@ -734,7 +734,7 @@
     box.innerHTML = `
       <div class="av av-item-page" data-g="${it.g}">
         <section class="av-ip-hero">
-          <div class="av-ip-cover" aria-hidden="true"><span class="av-tile-art">${prevOf(it)}</span></div>
+          <div class="av-ip-cover" data-g="${it.g}" aria-hidden="true"><span class="av-tile-art">${prevOf(it)}</span></div>
           <div class="av-ip-head">
             <small class="av-ip-kick">${KICK[it.g]}</small>
             <h2>${esc(it.nome)}</h2>
@@ -814,5 +814,5 @@
     return { L, meta: { teste: { cod, nome: it.nome, voltar: `#config/informatica/${cod}`, auto: it.teste?.auto } } };
   }
 
-  window.HC_acervo = { render, renderItem, testLesson, GRUPOS, has: (cod) => ALL.some((x) => x.cod === cod) };
+  window.HC_acervo = { render, renderItem, testLesson, GRUPOS, has: (cod) => ALL.some((x) => x.cod === cod), prev: (cod) => { const it = ALL.find((x) => x.cod === cod); return it ? prevOf(it) : ''; } };
 })();

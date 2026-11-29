@@ -510,3 +510,12 @@
 @keyframes avMsCur { 50% { transform: translate(2px, 2px) scale(.9); } }
 @keyframes avMsDrag { 0%, 15% { transform: none; } 70%, 100% { transform: translate(110px, 8px); opacity: .2; } }
 @media (prefers-reduced-motion: reduce) { .av-pv-ms .it i, .av-pv-ms .cur { animation: none; } }
+
+/* minijogos: a cena da prévia ocupa a capa inteira (cards do acervo, página do item
+   e a seção Minijogos do curso). zoom aumenta tudo junto, sem desmontar o desenho. */
+:is(.av-tile[data-g="mj"] .av-tile-cover, .av-ip-cover[data-g="mj"], .pf-mj-img) .av-tile-art { position: absolute; inset: 0; display: block; width: auto; transform: none; }
+.av-tile[data-g="mj"]:hover .av-tile-art { transform: none; }
+:is(.av-tile[data-g="mj"] .av-tile-cover, .av-ip-cover[data-g="mj"], .pf-mj-img) .av-tile-art > .av-pv {
+  zoom: 1.5; width: 100%; height: 100%; box-sizing: border-box; border-radius: 0; box-shadow: none; }
+:is(.av-tile[data-g="mj"] .av-tile-cover, .av-ip-cover[data-g="mj"], .pf-mj-img) .av-pv-term { display: flex; flex-direction: column; justify-content: center; padding: 0 14px 10%; }
+.av-ip-cover[data-g="mj"] { position: relative; }
