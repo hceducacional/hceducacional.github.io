@@ -442,6 +442,7 @@
 
         <div class="cd-banner" id="cd-banner"></div>`, 'cd-s-game');
       const board = s.querySelector('#cd-board'), fx = s.querySelector('#cd-fx'), stage = s.querySelector('#cd-stage');
+      s.style.setProperty('--zc', z.cor); // o tabuleiro usa a cor da zona para se destacar do fundo
       const els = new Map();
       let cell = 40;
 
@@ -678,9 +679,14 @@
         const b = document.createElement('b'); b.className = 'cd-word'; b.textContent = t; stage.appendChild(b);
         setTimeout(() => b.remove(), 1300); SOM.frase();
       }
-      function banner(t, cls = '') {
-        const b = s.querySelector('#cd-banner'); b.className = 'cd-banner in ' + cls; b.innerHTML = t;
-        clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove('in'), 1500);
+      /* aviso no meio do tabuleiro: cartão que surge com um pulo, brilho passando e sai subindo */
+      function banner(t, cls = '', ms = 1500) {
+        const b = s.querySelector('#cd-banner');
+        const sr = s.getBoundingClientRect(), br = board.getBoundingClientRect();
+        if (br.height) b.style.top = (br.top - sr.top + br.height / 2) + 'px'; // centro do tabuleiro
+        b.className = 'cd-banner ' + cls; b.innerHTML = `<i class="bn-shine" aria-hidden="true"></i>${t}`;
+        void b.offsetWidth; b.classList.add('in');
+        clearTimeout(b._t); b._t = setTimeout(() => { b.classList.remove('in'); b.classList.add('out'); }, ms);
       }
 
       /* ---------- fim da partida ---------- */
@@ -866,16 +872,26 @@
       /* ---------- pausa ---------- */
       s.querySelector('[data-a="pausa"]').addEventListener('click', () => {
         SOM.pausa();
+        const p = pts13(), st = starsOf(p), rk = rankOf(p), kind = rk === 'mega' ? 'megastar' : rk === 'super' ? 'superstar' : 'amarela';
+        const somTxt = () => `<i class="oc-som-ic">${ico(somOn ? 'som' : 'mudo')}</i><span>Som<small>${somOn ? 'ligado' : 'desligado'}</small></span><b class="oc-tog${somOn ? ' on' : ''}"><i></i></b>`;
         const { m, fecha } = modal(`
-          <h3>Pausa</h3>
-          <div class="cd-objs big">${objHTML(lv, M, O, pts13(), true)}</div>
-          <button type="button" class="cd-btn big" data-a="volta">${ico('play')}Continuar</button>
-          <div class="cd-menu-row"><button type="button" class="cd-btn soft" data-a="re">${ico('refresh')}Recomeçar</button><button type="button" class="cd-btn soft" data-a="mapa">${ico('mapa')}Mapa</button></div>
-          <button type="button" class="cd-btn soft sm" data-a="som">${ico(somOn ? 'som' : 'mudo')}Som ${somOn ? 'ligado' : 'desligado'}</button>`);
+          <i class="lv-glow" aria-hidden="true"></i>
+          <span class="lv-zone"><b>${lv.zona + 1}</b>Fase ${n} · ${esc(z.nome)}</span>
+          <div class="lv-num ps-t"><span class="lv-n"><span class="s">PAUSA</span><span class="f">PAUSA</span></span></div>
+          <div class="ps-stats">
+            <span><b>${mov}</b><small>jogadas</small></span>
+            <span><b>${fmtP(p)}</b><small>pontos</small></span>
+            <span class="ps-st">${Array.from({ length: 5 }, (_, k) => `<img src="assets/estrelas/estrela-${k < st ? kind : 'vazia'}.png" alt="">`).join('')}<small>${st} ${st === 1 ? 'estrela' : 'estrelas'}</small></span>
+          </div>
+          <div class="lv-sec"><small>Objetivo</small><div class="cd-objs big">${objHTML(lv, M, O, p, true)}</div></div>
+          <button type="button" class="cd-btn big oc-play" data-a="volta"><span class="oc-play-ic">${ico('play')}</span><span class="oc-play-t">CONTINUAR</span></button>
+          <div class="cd-menu-row"><button type="button" class="cd-btn soft oc-sec" data-a="re">${ico('refresh')}Recomeçar</button><button type="button" class="cd-btn soft oc-sec" data-a="mapa">${ico('mapa')}Mapa</button></div>
+          <button type="button" class="ps-som" data-a="som">${somTxt()}</button>`, 'cd-pre cd-pausa');
+        m.querySelector('.cd-sheet').style.setProperty('--zc', z.cor);
         m.querySelector('[data-a="volta"]').addEventListener('click', fecha);
         m.querySelector('[data-a="re"]').addEventListener('click', () => { m.remove(); partida(n); });
         m.querySelector('[data-a="mapa"]').addEventListener('click', () => { m.remove(); mapa(n); });
-        m.querySelector('[data-a="som"]').addEventListener('click', (e) => { somOn = !somOn; try { localStorage.setItem('cd-som', somOn ? '1' : '0'); } catch {} e.currentTarget.innerHTML = `${ico(somOn ? 'som' : 'mudo')}Som ${somOn ? 'ligado' : 'desligado'}`; });
+        m.querySelector('[data-a="som"]').addEventListener('click', (e) => { somOn = !somOn; try { localStorage.setItem('cd-som', somOn ? '1' : '0'); } catch {} e.currentTarget.innerHTML = somTxt(); });
       });
 
       const ro = new ResizeObserver(() => medir()); ro.observe(stage);
@@ -885,7 +901,7 @@
       // as casas do tabuleiro aparecem em onda, as peças caem, os poderes sobem); só depois dá para jogar
       s.classList.add('monta'); board.classList.add('intro'); ocupado = true;
       later(() => { board.classList.remove('intro'); s.classList.remove('monta'); ocupado = false; ocioso(); }, 2100);
-      later(() => banner(`<b>Fase ${n}</b><small>${O.itens(0).map(objTxt).join(' · ')}</small>`), 1500);
+      later(() => banner(`<span class="bn-kick">${esc(z.nome)}</span><b class="bn-big"><span class="s">FASE ${n}</span><span class="f">FASE ${n}</span></b><div class="bn-objs">${objHTML(lv, M, O, 0)}</div><small>${O.itens(0).map(objTxt).join(' · ')}</small>`, 'fase', 2300), 1500);
       ocioso();
       jogo = { stop: () => { ro.disconnect(); clearTimeout(ociosoT); offLoja?.(); }, M, jogada, livre: () => !ocupado && !acabou }; // M/jogada: para testes
       atual = jogo;
