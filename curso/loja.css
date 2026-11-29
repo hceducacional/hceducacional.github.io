@@ -355,3 +355,12 @@
 .lj-ta-pw2 > i { width: 56%; aspect-ratio: 1; border-radius: 50%; background: #fff; color: var(--c2); box-shadow: 0 0 0 5px rgba(255, 255, 255, .35), 0 0 0 10px rgba(255, 255, 255, .12), 0 8px 18px rgba(0, 0, 0, .25); }
 .lj-ta-pw2 > i svg { width: 52%; height: 52%; display: block; }
 .lj-pw-n { right: 12%; bottom: 12%; }
+
+/* abas: cabem na tela do celular (rolam para o lado, sem barra de rolagem, com o fade nas pontas) */
+.lj-tabs { max-width: 100%; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; scroll-padding: 0 24px; }
+.lj-tabs::-webkit-scrollbar { display: none; }
+.lj-tab { flex: none; white-space: nowrap; }
+@media (max-width: 699px) {
+  .lj-tabs { align-self: stretch; -webkit-mask: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%); mask: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%); }
+  .lj-tab { padding: 9px 14px; }
+}

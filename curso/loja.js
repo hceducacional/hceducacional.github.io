@@ -169,6 +169,9 @@
       stage.querySelectorAll('.lj-tab').forEach((b, k) => { b.classList.toggle('on', k === tab); b.setAttribute('aria-selected', k === tab); });
       const b = stage.querySelectorAll('.lj-tab')[tab], pill = $('.lj-tab-pill');
       if (b) { pill.style.width = `${b.offsetWidth}px`; pill.style.transform = `translateX(${b.offsetLeft}px)`; }
+      // no celular as abas não cabem: a barra rola para o lado e a aba escolhida vem para o meio
+      const nav = $('.lj-tabs');
+      if (b && nav && nav.scrollWidth > nav.clientWidth + 2) nav.scrollTo({ left: b.offsetLeft - (nav.clientWidth - b.offsetWidth) / 2, behavior: reduce ? 'auto' : 'smooth' });
     }
     function paintGrid(anim) {
       const t = TABS[tab];
