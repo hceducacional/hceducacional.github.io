@@ -8,11 +8,13 @@
      corrompido (1 ou 2 camadas, ocupa a casa e não deixa a peça cair por ele).
    Peças: t = 0..5 (as peças de informática) ou 'f' (arquivo para baixar).
    Especiais (s): 'h' varredura horizontal (limpa a linha), 'v' vertical (a coluna),
-                  'b' sobrecarga (explode 3×3), 'c' nuvem (some com todas de um tipo).
+                  'b' sobrecarga (explode 3×3), 'c' nuvem (some com todas de um tipo),
+                  'k' tecla (quadrado 2×2 de iguais): ao disparar, salta até um alvo do
+                      objetivo da fase (vírus, bloco, peça a coletar, caminho do arquivo) e explode só aquela casa.
    ========================================================= */
 (function (root) {
   const PONTO = 60; // cada peça que some
-  const BONUS_ESP = { h: 120, v: 120, b: 200, c: 300 };
+  const BONUS_ESP = { h: 120, v: 120, b: 200, c: 300, k: 150 };
 
   function criar(lv, rnd = Math.random) {
     const mapa = lv.mapa, R = mapa.length, C = mapa[0].length, K = lv.cores;
@@ -39,6 +41,7 @@
       const proib = new Set();
       if (c >= 2 && combina(pc[r][c - 1]) && combina(pc[r][c - 2]) && pc[r][c - 1].t === pc[r][c - 2].t) proib.add(pc[r][c - 1].t);
       if (r >= 2 && combina(pc[r - 1][c]) && combina(pc[r - 2][c]) && pc[r - 1][c].t === pc[r - 2][c].t) proib.add(pc[r - 1][c].t);
+      if (r >= 1 && c >= 1) { const a = pc[r - 1][c], b = pc[r][c - 1], d = pc[r - 1][c - 1]; if (combina(a) && combina(b) && combina(d) && a.t === b.t && a.t === d.t) proib.add(a.t); }
       const ok = []; for (let t = 0; t < K; t++) if (!proib.has(t)) ok.push(t);
       return ok[Math.floor(rnd() * ok.length)];
     }
@@ -81,16 +84,40 @@
       runs.forEach((run, i) => { const g = acha(i); if (!gs.has(g)) gs.set(g, { t: run.t, runs: [], cells: new Map() }); const G = gs.get(g); G.runs.push(run); run.cells.forEach(([r, c]) => G.cells.set(r * C + c, [r, c])); });
       return [...gs.values()];
     }
+    /* quadrados 2×2 de peças iguais (viram a tecla). Quadrados encostados da mesma cor viram um grupo só */
+    function quadrados() {
+      const qs = [];
+      for (let r = 0; r + 1 < R; r++) for (let c = 0; c + 1 < C; c++) {
+        const p = pc[r][c]; if (!combina(p)) continue;
+        const cs = [[r, c], [r, c + 1], [r + 1, c], [r + 1, c + 1]];
+        if (!cs.every(([y, x]) => combina(pc[y][x]) && pc[y][x].t === p.t)) continue;
+        const ks = cs.map(([y, x]) => y * C + x), q = qs.find((g) => g.t === p.t && ks.some((k) => g.cells.has(k)));
+        if (q) cs.forEach(([y, x], i) => q.cells.set(ks[i], [y, x]));
+        else qs.push({ t: p.t, runs: [], quad: true, cells: new Map(cs.map(([y, x], i) => [ks[i], [y, x]])) });
+      }
+      return qs;
+    }
+    function gruposComQuadrados() {
+      const gs = grupos();
+      for (const q of quadrados()) {
+        const g = gs.find((x) => x.t === q.t && [...q.cells.keys()].some((k) => x.cells.has(k)));
+        if (g) { if (!g.quad && !especialDo(g)) { g.quad = true; q.cells.forEach((v, k) => g.cells.set(k, v)); } } // trinca + quadrado: vira tecla
+        else gs.push(q);
+      }
+      return gs;
+    }
     function especialDo(g) {
+      if (!g.runs.length) return g.quad ? 'k' : null;
       const max = Math.max(...g.runs.map((x) => x.cells.length));
       const temH = g.runs.some((x) => x.h), temV = g.runs.some((x) => !x.h);
       if (max >= 5) return 'c';
       if (temH && temV) return 'b';
       if (max === 4) return g.runs.find((x) => x.cells.length === 4).h ? 'v' : 'h';
-      return null;
+      return g.quad ? 'k' : null;
     }
     function lugarDo(g, troca) {
       if (troca) for (const [r, c] of troca) if (g.cells.has(r * C + c)) return [r, c];
+      if (!g.runs.length) return [...g.cells.values()][0];
       if (g.runs.length > 1) { // cruzamento do L/T
         const cont = new Map(); g.runs.forEach((x) => x.cells.forEach(([r, c]) => { const k = r * C + c; cont.set(k, (cont.get(k) || 0) + 1); }));
         for (const [k, n] of cont) if (n > 1) return g.cells.get(k);
@@ -107,6 +134,18 @@
       else if (s === 'v') for (let y = 0; y < R; y++) out.push([y, c]);
       else if (s === 'b') { const n = extra || 1; for (let y = r - n; y <= r + n; y++) for (let x = c - n; x <= c + n; x++) if (dentro(y, x)) out.push([y, x]); }
       return out;
+    }
+    /* alvo da tecla: uma casa que ajuda no objetivo da fase (nunca as que já estão sumindo) */
+    function alvoTecla(r0, c0, visto) {
+      const o = lv.obj || {}, livre = (y, x) => !visto.has(y * C + x) && !(y === r0 && x === c0);
+      const opc = [];
+      const add = (cond) => { for (let y = 0; y < R; y++) for (let x = 0; x < C; x++) if (!cell[y][x].hole && livre(y, x) && cond(y, x)) opc.push([y, x]); return opc.length; };
+      if (o.virus && add((y, x) => cell[y][x].virus > 0)) {}
+      else if (o.blocos && add((y, x) => cell[y][x].block > 0)) {}
+      else if (o.arquivos && add((y, x) => { if (!combina(pc[y][x])) return false; for (let k = y - 1; k >= 0; k--) if (pc[k][x]?.t === 'f') return true; return false; })) {}
+      else if (o.coletar && add((y, x) => combina(pc[y][x]) && o.coletar[pc[y][x].t] != null)) {}
+      else add((y, x) => combina(pc[y][x]));
+      return opc.length ? opc[Math.floor(rnd() * opc.length)] : null;
     }
     function coresNaMesa() { const s = new Set(); for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) if (combina(pc[r][c])) s.add(pc[r][c].t); return [...s]; }
     function processa(fila, ev, mult, bloqueios = new Set()) {
@@ -125,6 +164,7 @@
         if (ce.virus) { ce.virus--; ev.virus.push({ r, c, v: ce.virus }); ev.pts += 100; }
         if (p.s) {
           let alvo;
+          if (p.s === 'k') { const to = alvoTecla(r, c, visto); alvo = to ? [to] : []; ev.beams.push({ k: 'k', r, c, to, t: p.t, id: p.id, cells: alvo }); alvo.forEach(([y, x]) => fila.push([y, x, false])); continue; }
           if (p.s === 'c') { const cs = coresNaMesa(); const t = p.alvo ?? cs[Math.floor(rnd() * cs.length)]; alvo = []; for (let y = 0; y < R; y++) for (let x = 0; x < C; x++) if (combina(pc[y][x]) && pc[y][x].t === t) alvo.push([y, x]); }
           else alvo = area(p.s, r, c, p.raio);
           ev.beams.push({ k: p.s, r, c, cells: alvo, raio: p.raio });
@@ -140,7 +180,7 @@
 
     /* um passo de combinação: acha os grupos, limpa, cria os especiais. null se não há trinca */
     function passo(troca, mult = 1) {
-      const gs = grupos(); if (!gs.length) return null;
+      const gs = gruposComQuadrados(); if (!gs.length) return null;
       const ev = evNovo(), fila = [], bloqueios = new Set(), criar = [];
       for (const g of gs) {
         const s = especialDo(g);
@@ -181,7 +221,7 @@
         if (out.s === 'h' || out.s === 'v' || out.s === 'b') alvo.forEach(([y, x]) => { pc[y][x].s = out.s === 'b' ? 'b' : rnd() < .5 ? 'h' : 'v'; });
         ev.beams.push({ k: 'c', r: nuvem[0], c: nuvem[1], cells: alvo });
         fila = alvo.map(([y, x]) => [y, x, false]);
-        if (out.s) { const k = out.s === 'b' ? 'b' : out.s; ev.beams.push({ k, r, c, cells: area(k, r, c) }); }
+        if (out.s && out.s !== 'k') { const k = out.s === 'b' ? 'b' : out.s; ev.beams.push({ k, r, c, cells: area(k, r, c) }); }
         ev.pts += out.s ? 1500 : 600;
       } else {
         const s1 = pa.s, s2 = pb.s, lin = (x) => x === 'h' || x === 'v';
@@ -251,7 +291,9 @@
       let h = 1; for (let x = c - 1; igual(r, x); x--) h++; for (let x = c + 1; igual(r, x); x++) h++;
       if (h >= 3) return true;
       let v = 1; for (let y = r - 1; igual(y, c); y--) v++; for (let y = r + 1; igual(y, c); y++) v++;
-      return v >= 3;
+      if (v >= 3) return true;
+      for (const [dy, dx] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) if (igual(r + dy, c) && igual(r, c + dx) && igual(r + dy, c + dx)) return true; // quadrado 2×2
+      return false;
     }
     function jogadas() {
       const out = [];
@@ -272,12 +314,12 @@
       for (let n = 0; n < 200; n++) {
         for (let i = ps.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [ps[i], ps[j]] = [ps[j], ps[i]]; }
         pos.forEach(([r, c], i) => { pc[r][c] = ps[i]; });
-        if (!grupos().length && temJogada()) return true;
+        if (!gruposComQuadrados().length && temJogada()) return true;
       }
       // não achou: troca os tipos até dar
       for (let n = 0; n < 200; n++) {
         pos.forEach(([r, c]) => { if (!pc[r][c].s) pc[r][c].t = sorteiaSem(r, c); });
-        if (!grupos().length && temJogada()) return true;
+        if (!gruposComQuadrados().length && temJogada()) return true;
       }
       return false;
     }

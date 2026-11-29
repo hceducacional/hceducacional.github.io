@@ -940,3 +940,361 @@ body.cd-open .cd-root { visibility: visible; }
 /* cartão da curiosidade: espaço para a lâmpada no topo e animação de recolher (encolhe de volta) */
 .cd-fact-pop { padding-top: 38px; transition: transform .3s cubic-bezier(.5, 0, .75, .3), opacity .28s ease-in; }
 .cd-fact-pop small { margin-top: 2px; }
+
+/* ===== transição JOGAR → mapa =====
+   saída: a tela inicial se desmonta e raios de luz saem do botão; um círculo do céu cobre tudo */
+.cd-s-menu.cd-go { pointer-events: none; }
+.cd-go .oc-logo { animation: cdGoUp .5s cubic-bezier(.55, 0, .8, .4) both; }
+.cd-go .cd-menu-sub { animation: cdGoUp .45s .04s cubic-bezier(.55, 0, .8, .4) both; }
+.cd-go .oc-stats { animation: cdGoPop .4s .06s ease-in both; }
+.cd-go .oc-play { animation: cdGoPlay .55s cubic-bezier(.3, 0, .6, 1) both; }
+.cd-go .cd-menu-row { animation: cdGoDown .45s .08s cubic-bezier(.55, 0, .8, .4) both; }
+.cd-go .cd-top { animation: cdGoUp .4s ease-in both; }
+.cd-go .cd-terrain-ini, .cd-go .cd-deco.ini { animation: cdGoSink .55s .05s cubic-bezier(.55, 0, .8, .4) both; }
+.cd-go .cd-fl { transition: opacity .4s; opacity: 0; }
+@keyframes cdGoUp { 0% { translate: 0 0; } 25% { translate: 0 8px; } 100% { translate: 0 -260px; scale: .7; opacity: 0; } }
+@keyframes cdGoDown { 0% { translate: 0 0; } 25% { translate: 0 -6px; } 100% { translate: 0 220px; opacity: 0; } }
+@keyframes cdGoPop { 30% { scale: 1.05; } 100% { scale: .4; opacity: 0; } }
+@keyframes cdGoPlay { 0% { scale: 1; } 18% { scale: .9; } 40% { scale: 1.12; filter: brightness(1.4); } 100% { scale: 2.4; opacity: 0; filter: brightness(2); } }
+@keyframes cdGoSink { to { translate: 0 110%; opacity: .2; } }
+.cd-s-menu > .cd-warp { position: absolute !important; inset: 0; z-index: 30 !important; pointer-events: none; overflow: hidden; }
+.cd-warp i { position: absolute; left: var(--wx); top: var(--wy); width: calc(120px + var(--l) * 50px); height: calc(3px + var(--l) * 1.5px); margin-top: calc(-1.5px - var(--l) * .75px); border-radius: 99px; transform-origin: 0 50%;
+  background: linear-gradient(90deg, transparent, #fde047 30%, #fff 70%, transparent); filter: drop-shadow(0 0 6px rgba(253, 224, 71, .9));
+  transform: rotate(var(--a)) translateX(30px) scaleX(.1); opacity: 0; animation: cdRay .55s calc(.08s + var(--l) * .03s) cubic-bezier(.2, .7, .3, 1) both; }
+.cd-warp i:nth-child(even) { background: linear-gradient(90deg, transparent, #f472b6 30%, #fff 70%, transparent); filter: drop-shadow(0 0 6px rgba(244, 114, 182, .9)); }
+@keyframes cdRay { 0% { opacity: 0; transform: rotate(var(--a)) translateX(30px) scaleX(.1); } 30% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--a)) translateX(520px) scaleX(1.4); } }
+.cd-warp::before { content: ""; position: absolute; left: var(--wx); top: var(--wy); width: 30px; height: 30px; margin: -15px; border-radius: 50%;
+  background: radial-gradient(circle, #fff 0, #fde047 1.5%, #a855f7 4%, #2a1259 9%, #0b0a1f 22%); box-shadow: 0 0 60px 20px rgba(253, 224, 71, .5);
+  animation: cdCover .5s .2s cubic-bezier(.6, 0, .4, 1) both; }
+@keyframes cdCover { from { scale: 0; } to { scale: 70; } }
+
+/* entrada do mapa: abre num círculo a partir da fase atual com um zoom, o topo desce, a estrada dourada
+   se desenha até a fase atual, as fases saltam uma a uma (das mais perto para as mais longe) e o "Você" cai por último */
+.cd-entra .cd-bg { animation: cdFade .4s ease both; }
+.cd-entra .cd-map { animation: cdIris .8s cubic-bezier(.65, 0, .35, 1) both; }
+.cd-entra .cd-map-in { animation: cdMapZoom 1.1s cubic-bezier(.2, .8, .25, 1) both; }
+@keyframes cdIris { from { clip-path: circle(0 at var(--ix, 50%) var(--iy, 50%)); } to { clip-path: circle(140% at var(--ix, 50%) var(--iy, 50%)); } }
+@keyframes cdMapZoom { from { scale: 1.45; filter: brightness(1.6) saturate(1.3); } to { scale: 1; filter: none; } }
+.cd-entra .cd-top-map { animation: cdTopIn .55s .45s cubic-bezier(.34, 1.4, .64, 1) both; }
+@keyframes cdTopIn { from { translate: 0 -100%; opacity: 0; } }
+.cd-entra .cd-road:not(.cd-road-fim) .r0, .cd-entra .cd-road .r1, .cd-entra .cd-road .r2 { animation: cdFade .5s .15s both; }
+.cd-entra .cd-road .r3 { stroke-dasharray: 1 1; animation: cdDraw 1s .55s cubic-bezier(.45, 0, .2, 1) both; }
+.cd-entra .cd-road .r4 { animation: cdFade .4s 1.5s both, cdRoad 1.2s 1.5s linear infinite; }
+@keyframes cdDraw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.cd-s-map.cd-entra .cd-node { animation: cdNodeIn .55s calc(.35s + var(--e) * .07s) cubic-bezier(.34, 1.7, .6, 1) both; }
+@keyframes cdNodeIn { from { scale: 0; translate: 0 30px; opacity: 0; } 60% { opacity: 1; } }
+.cd-entra .cd-nst img { animation: cdFade .3s calc(.7s + var(--e, 0) * .07s) both; }
+.cd-entra .cd-npin { animation: cdPinIn .6s 1.2s cubic-bezier(.34, 1.8, .6, 1) both, cdBob 1.3s 1.8s ease-in-out infinite; }
+@keyframes cdPinIn { from { translate: -50% -90px; scale: .3; opacity: 0; } 60% { opacity: 1; } }
+.cd-entra .cd-zbanner.l { animation: cdBanL .6s .6s cubic-bezier(.34, 1.4, .64, 1) both; }
+.cd-entra .cd-zbanner.r { animation: cdBanR .6s .6s cubic-bezier(.34, 1.4, .64, 1) both; }
+@keyframes cdBanL { from { translate: -130% -50%; opacity: 0; } }
+@keyframes cdBanR { from { translate: 130% -50%; opacity: 0; } }
+.cd-entra .cd-fact, .cd-entra .cd-start, .cd-entra .cd-breve { animation: cdFactIn .45s 1s cubic-bezier(.34, 1.6, .6, 1) both; }
+@keyframes cdFactIn { from { scale: 0; opacity: 0; } }
+
+/* ===== elogios das combinações (Bom!, Ótimo!, Incrível!, Turbo!, Lendário!, Hackeou!) =====
+   letras no estilo da logo (itálico, contorno escuro e degradê), cada uma salta em sequência
+   sobre um estouro de raios na cor do nível; faíscas saem para os lados e a etiqueta do combo embaixo */
+.cd-word { --c1: #fff; --c2: #86efac; --c3: #16a34a; --gl: rgba(74, 222, 128, .75); --ray: rgba(134, 239, 172, .55);
+  position: absolute; z-index: 20; align-self: center; justify-self: center; display: grid; justify-items: center; place-content: center; pointer-events: none;
+  background: none; color: inherit; filter: none; font-size: 50px; letter-spacing: 0; animation: cwAll 1.55s cubic-bezier(.3, .7, .4, 1) forwards; }
+.cd-word.t1 { --c2: #7dd3fc; --c3: #2563eb; --gl: rgba(96, 165, 250, .8); --ray: rgba(125, 211, 252, .55); }
+.cd-word.t2 { --c2: #f0abfc; --c3: #9333ea; --gl: rgba(192, 132, 252, .85); --ray: rgba(240, 171, 252, .55); font-size: 54px; }
+.cd-word.t3 { --c1: #fff7c2; --c2: #fdba74; --c3: #dc2626; --gl: rgba(249, 115, 22, .9); --ray: rgba(253, 186, 116, .6); font-size: 58px; }
+.cd-word.t4 { --c1: #fff; --c2: #fde047; --c3: #d97706; --gl: rgba(253, 224, 71, .95); --ray: rgba(253, 224, 71, .6); font-size: 58px; }
+.cd-word.th { --c1: #f7fee7; --c2: #a3e635; --c3: #15803d; --gl: rgba(163, 230, 53, .9); --ray: rgba(74, 222, 128, .5); font-size: 54px; }
+.cd-word > * { grid-area: 1 / 1; align-self: center; justify-self: center; }
+.cw-txt { position: relative; z-index: 2; display: flex; transform: skewX(-10deg) rotate(-4deg); white-space: nowrap; }
+.cw-l { position: relative; display: block; line-height: 1; font-weight: 900; font-style: normal; animation: cwLetter .5s calc(var(--i) * 45ms) cubic-bezier(.3, 1.8, .5, 1) both; }
+.cw-l i, .cw-l b { display: block; font-style: normal; font-weight: 900; }
+.cw-l i { position: absolute; inset: 0; color: #1e0838; -webkit-text-stroke: 9px #1e0838; text-shadow: 0 6px 0 #1e0838, 0 12px 22px rgba(0, 0, 0, .55); }
+.cw-l b { position: relative; background: linear-gradient(180deg, var(--c1) 12%, var(--c2) 52%, var(--c3) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 10px var(--gl)); }
+.cw-burst { z-index: 0; width: 230px; height: 230px; border-radius: 50%;
+  background: repeating-conic-gradient(var(--ray) 0 7deg, transparent 7deg 22deg); -webkit-mask: radial-gradient(circle, #000 18%, transparent 68%); mask: radial-gradient(circle, #000 18%, transparent 68%);
+  animation: cwBurst 1.5s ease-out both; }
+.cw-ring { z-index: 1; width: 120px; height: 120px; border-radius: 50%; border: 4px solid var(--c2); box-shadow: 0 0 18px var(--gl), inset 0 0 18px var(--gl); animation: cwRing .7s .05s ease-out both; }
+.cw-tag { z-index: 3; translate: 0 52px; padding: 4px 12px; border-radius: 99px; font-size: 13px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; color: #1e0838;
+  background: linear-gradient(180deg, #fff, var(--c2)); box-shadow: 0 3px 0 #1e0838, 0 0 14px var(--gl); transform: skewX(-10deg) rotate(-4deg); animation: cwTag .5s .3s cubic-bezier(.3, 1.8, .5, 1) both; }
+.cw-sp { z-index: 1; width: 9px; height: 9px; border-radius: 50%; background: var(--c1); box-shadow: 0 0 10px 3px var(--gl); animation: cwSpark .8s .1s ease-out both; }
+.cw-sp:nth-of-type(odd) { width: 6px; height: 6px; background: var(--c2); }
+@keyframes cwAll { 0% { scale: .6; } 14% { scale: 1.12; } 24% { scale: 1; } 78% { opacity: 1; translate: 0 0; scale: 1; } 100% { opacity: 0; translate: 0 -50px; scale: .9; } }
+@keyframes cwLetter { 0% { opacity: 0; translate: 0 40px; scale: .2; rotate: -20deg; } 60% { opacity: 1; translate: 0 -10px; scale: 1.25; rotate: 6deg; } 100% { translate: 0 0; scale: 1; rotate: 0deg; } }
+@keyframes cwBurst { 0% { opacity: 0; scale: .2; rotate: 0deg; } 20% { opacity: 1; } 75% { opacity: .9; } 100% { opacity: 0; scale: 1.25; rotate: 70deg; } }
+@keyframes cwRing { from { opacity: 1; scale: .2; } to { opacity: 0; scale: 2.3; } }
+@keyframes cwTag { from { opacity: 0; scale: .3; translate: 0 64px; } }
+@keyframes cwSpark { 0% { opacity: 0; transform: rotate(var(--a)) translateX(10px); } 20% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--a)) translateX(var(--d)) scale(.3); } }
+/* Turbo!: chamas tremulando; Lendário!: brilho dourado passando nas letras; Hackeou!: falha de tela */
+.cd-word.t3 .cw-l b { animation: cwFire .18s steps(2) 6; }
+@keyframes cwFire { 50% { filter: drop-shadow(0 -4px 12px rgba(239, 68, 68, .95)) brightness(1.2); } }
+.cd-word.t4 .cw-l b { background: linear-gradient(100deg, transparent 35%, rgba(255, 255, 255, .95) 50%, transparent 65%), linear-gradient(180deg, var(--c1) 12%, var(--c2) 52%, var(--c3) 100%); background-size: 300% 100%, 100% 100%; -webkit-background-clip: text; background-clip: text; animation: cwGold 1.1s .3s ease-in-out both; }
+@keyframes cwGold { from { background-position: 150% 0, 0 0; } to { background-position: -50% 0, 0 0; } }
+.cd-word.t4 .cw-burst { background: repeating-conic-gradient(rgba(253, 224, 71, .6) 0 6deg, transparent 6deg 15deg, rgba(244, 114, 182, .45) 15deg 21deg, transparent 21deg 30deg); }
+.cd-word.th .cw-txt { animation: cwGlitch .9s steps(1) both; }
+.cd-word.th .cw-l i { text-shadow: 3px 0 0 #22d3ee, -3px 0 0 #f472b6, 0 6px 0 #1e0838; }
+.cd-word.th .cw-burst { background: repeating-linear-gradient(0deg, rgba(74, 222, 128, .35) 0 2px, transparent 2px 6px); border-radius: 18px; width: 260px; height: 120px; -webkit-mask: none; mask: none; }
+@keyframes cwGlitch { 0% { translate: 0 0; } 10% { translate: -6px 2px; } 20% { translate: 5px -2px; } 30% { translate: -3px 0; clip-path: inset(10% 0 40% 0); } 40% { translate: 4px 1px; clip-path: none; } 55% { translate: 0 0; } 70% { translate: -2px 0; clip-path: inset(55% 0 5% 0); } 80% { translate: 0; clip-path: none; } }
+
+/* ===== OVERCLOCK: fase vencida com jogadas sobrando =====
+   a tela escurece, raios giram, a logo do jogo cai do alto com um tranco e a tela treme;
+   relâmpagos piscam em volta e o aviso das jogadas extras aparece embaixo */
+.cd-s-game > .cd-ocx { position: absolute !important; inset: 0; z-index: 40 !important; display: grid; place-content: center; justify-items: center; gap: 10px; pointer-events: none; overflow: hidden; }
+.cd-ocx > * { position: relative; }
+.ocx-bg { position: absolute !important; inset: 0; background: radial-gradient(circle at 50% 50%, rgba(91, 33, 182, .55), rgba(11, 6, 26, .88) 70%); animation: cdFade .3s ease both; }
+.ocx-rays { position: absolute !important; left: 50%; top: 50%; width: 760px; height: 760px; margin: -380px; border-radius: 50%;
+  background: repeating-conic-gradient(rgba(253, 224, 71, .22) 0 8deg, transparent 8deg 20deg, rgba(236, 72, 153, .18) 20deg 28deg, transparent 28deg 40deg);
+  -webkit-mask: radial-gradient(circle, #000 10%, transparent 65%); mask: radial-gradient(circle, #000 10%, transparent 65%); animation: ocxRays 2.4s linear both; }
+.ocx-flash { position: absolute !important; inset: 0; background: #fff; opacity: 0; animation: ocxFlash .5s .42s ease-out both; }
+.ocx-logo { animation: ocxSlam .75s .15s cubic-bezier(.5, 0, .3, 1) both, ocxShake .35s .52s linear both; }
+.ocx-logo .oc-logo { margin: 0; scale: 1.15; }
+.ocx-logo .oc-word { filter: drop-shadow(0 0 22px rgba(253, 224, 71, .6)); }
+.ocx-logo .oc-match { animation: ocxMatch .45s .7s cubic-bezier(.3, 1.8, .5, 1) both; }
+.ocx-logo .oc-pc { animation: ocxPc .5s .8s cubic-bezier(.3, 1.8, .5, 1) both, cdBob 1.8s 1.3s ease-in-out infinite; }
+.ocx-tag { padding: 6px 16px; border-radius: 99px; font-size: 14px; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; color: #052e16;
+  background: linear-gradient(180deg, #bbf7d0, #4ade80); box-shadow: 0 4px 0 #14532d, 0 0 22px rgba(74, 222, 128, .6); animation: ocxDrop .5s .05s cubic-bezier(.3, 1.8, .5, 1) both; }
+.ocx-sub { margin-top: 8px; padding: 9px 16px; border-radius: 16px; font-size: 14.5px; font-weight: 800; color: #fff; text-align: center;
+  background: rgba(30, 8, 56, .85); box-shadow: inset 0 0 0 2px rgba(253, 224, 71, .55), 0 10px 24px rgba(0, 0, 0, .4); animation: ocxUp .5s 1s cubic-bezier(.3, 1.6, .5, 1) both; }
+.ocx-sub b { color: #fde047; font-size: 18px; }
+.ocx-bolt { position: absolute !important; width: 54px; height: 54px; fill: #fde047; stroke: #fff; stroke-width: .8; filter: drop-shadow(0 0 12px rgba(253, 224, 71, .95)); opacity: 0;
+  left: calc(50% + cos(calc(var(--i) * 60deg + 20deg)) * 150px - 27px); top: calc(50% + sin(calc(var(--i) * 60deg + 20deg)) * 190px - 27px);
+  animation: ocxBolt .5s calc(.55s + var(--i) * .1s) ease-out both, ocxBolt .5s calc(1.3s + var(--i) * .08s) ease-out; }
+.cd-ocx.out { animation: ocxOut .45s ease-in forwards; }
+@keyframes ocxRays { from { rotate: 0deg; scale: .4; } 20% { scale: 1; } to { rotate: 90deg; scale: 1.05; } }
+@keyframes ocxFlash { 0% { opacity: .75; } 100% { opacity: 0; } }
+@keyframes ocxSlam { 0% { opacity: 0; scale: 3.2; rotate: -14deg; filter: blur(8px); } 55% { opacity: 1; scale: .92; rotate: 2deg; filter: blur(0); } 75% { scale: 1.06; } 100% { scale: 1; rotate: 0deg; } }
+@keyframes ocxShake { 0%, 100% { translate: 0 0; } 20% { translate: -9px 5px; } 40% { translate: 8px -6px; } 60% { translate: -5px 3px; } 80% { translate: 3px -2px; } }
+@keyframes ocxMatch { from { scale: 0; } }
+@keyframes ocxPc { from { scale: 0; rotate: 90deg; } }
+@keyframes ocxDrop { from { opacity: 0; translate: 0 -40px; scale: .5; } }
+@keyframes ocxUp { from { opacity: 0; translate: 0 30px; scale: .7; } }
+@keyframes ocxBolt { 0% { opacity: 0; scale: .3; } 25% { opacity: 1; scale: 1.15; } 100% { opacity: 0; scale: .9; } }
+@keyframes ocxOut { to { opacity: 0; scale: 1.15; filter: blur(4px); } }
+/* durante o overclock o tabuleiro brilha em dourado */
+.cd-stage.oc-on .cd-board { box-shadow: 0 0 0 3px #fde047, 0 0 34px 6px rgba(253, 224, 71, .55); animation: ocxBoard .6s ease-in-out infinite alternate; }
+@keyframes ocxBoard { to { box-shadow: 0 0 0 3px #f472b6, 0 0 44px 10px rgba(244, 114, 182, .55); } }
+@media (prefers-reduced-motion: reduce) { .cw-l, .cw-burst, .cw-sp, .ocx-rays, .ocx-bolt, .ocx-logo, .cd-stage.oc-on .cd-board { animation: none; } }
+
+/* ===== fundo da fase em modo overclock ===== */
+.cd-s-game > .cd-ocbg { position: absolute !important; inset: 0; z-index: 0 !important; overflow: hidden; pointer-events: none; animation: cdFade .6s ease both; }
+.cd-ocbg.out { animation: ocbOut .6s ease forwards; }
+@keyframes ocbOut { to { opacity: 0; } }
+.ocb-glow { position: absolute; inset: -10%; background: radial-gradient(70% 30% at 50% 12%, rgba(253, 224, 71, .5), transparent 70%), radial-gradient(60% 45% at 50% 55%, rgba(253, 224, 71, .3), transparent 70%), radial-gradient(80% 45% at 50% 100%, rgba(236, 72, 153, .6), transparent 70%);
+  animation: ocbGlow 1.2s ease-in-out infinite alternate; }
+@keyframes ocbGlow { from { opacity: .55; filter: hue-rotate(0deg); } to { opacity: 1; filter: hue-rotate(-40deg); } }
+.ocb-rays { position: absolute; left: 50%; top: 55%; width: 900px; height: 900px; margin: -450px; border-radius: 50%;
+  background: repeating-conic-gradient(rgba(253, 224, 71, .1) 0 7deg, transparent 7deg 18deg, rgba(244, 114, 182, .08) 18deg 25deg, transparent 25deg 36deg);
+  -webkit-mask: radial-gradient(circle, #000 8%, transparent 62%); mask: radial-gradient(circle, #000 8%, transparent 62%); animation: cdSpin 14s linear infinite; }
+.ocb-ln { position: absolute; left: var(--x); bottom: -120px; width: 3px; height: var(--h); border-radius: 2px; background: linear-gradient(180deg, rgba(255, 255, 255, .85), rgba(253, 224, 71, .4), transparent);
+  animation: ocbLine var(--d) linear var(--dl) infinite; }
+.ocb-ln:nth-child(3n) { background: linear-gradient(180deg, rgba(255, 255, 255, .85), rgba(244, 114, 182, .45), transparent); }
+@keyframes ocbLine { to { translate: 0 calc(-100vh - 260px); } }
+.cd-ocbg .cd-fl.img { opacity: .8; animation-duration: calc(var(--d) * .42); filter: drop-shadow(0 0 10px rgba(253, 224, 71, .55)) drop-shadow(0 16px 6px rgba(255, 255, 255, .12)); }
+/* os morros e as estrelas cadentes acompanham: os morros brilham e as estrelas passam mais rápido */
+.cd-s-game.oc-mode > .cd-gterrain { animation: ocbHill .6s ease-in-out infinite alternate; }
+@keyframes ocbHill { to { filter: brightness(1.35) saturate(1.3) drop-shadow(0 -6px 14px rgba(253, 224, 71, .45)); } }
+.cd-s-game.oc-mode > .cd-shoot { animation-duration: 2.2s !important; }
+@media (prefers-reduced-motion: reduce) { .ocb-rays, .ocb-ln, .cd-ocbg .cd-fl, .cd-s-game.oc-mode > .cd-gterrain { animation: none; } }
+
+/* ===== distintivo do jogador (tela inicial) =====
+   placa escura com borda em degradê nas cores da patente, foto num aro brilhante com a medalha da
+   patente presa embaixo, nome, patente, nível em hexágono e a barra de XP; um brilho passa de tempos em tempos */
+.oc-badge { position: relative; display: flex; align-items: center; gap: 14px; width: min(100%, 320px); padding: 12px 16px 12px 12px; border-radius: 22px; text-align: left; overflow: hidden; isolation: isolate;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--rc1) 35%, #140a2e), #120a28 60%); box-shadow: 0 0 0 1px rgba(255, 255, 255, .06), 0 14px 30px rgba(0, 0, 0, .45), 0 0 26px color-mix(in srgb, var(--rc2) 30%, transparent);
+  animation: ocbdIn .6s .1s cubic-bezier(.3, 1.5, .5, 1) both; }
+.oc-badge::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; padding: 2px; background: linear-gradient(120deg, var(--rc2), var(--rc1) 45%, var(--rc2) 70%, #fff);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.oc-badge::after { content: ""; position: absolute; right: -30px; top: -40px; z-index: -1; width: 140px; height: 140px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--rc2) 35%, transparent), transparent 70%); }
+.ocbd-shine { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .22) 48%, transparent 60%); background-size: 260% 100%; background-position: 140% 0; animation: ocbdShine 4.5s 1s ease-in-out infinite; }
+@keyframes ocbdShine { 0%, 55% { background-position: 140% 0; } 100% { background-position: -60% 0; } }
+@keyframes ocbdIn { from { opacity: 0; translate: 0 -24px; scale: .85; } }
+.ocbd-photo { position: relative; flex: none; width: 64px; height: 64px; }
+.ocbd-ring { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; padding: 3px; background: conic-gradient(from 200deg, var(--rc2), #fff, var(--rc1), var(--rc2)); box-shadow: 0 0 16px color-mix(in srgb, var(--rc2) 55%, transparent); }
+.ocbd-ring .avatar, .ocbd-ring .ocbd-av { width: 100% !important; height: 100% !important; margin: 0; border-radius: 50%; overflow: hidden; font-size: 22px; box-shadow: 0 0 0 2px #120a28; }
+.ocbd-ring .avatar img, .ocbd-ring .ocbd-av img, .ocbd-ring svg { width: 100%; height: 100%; object-fit: cover; }
+.ocbd-medal { position: absolute; right: -10px; bottom: -8px; width: 34px; height: 34px; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .6)); animation: ocbdMedal .6s .55s cubic-bezier(.3, 1.8, .5, 1) both; }
+@keyframes ocbdMedal { from { scale: 0; rotate: -60deg; } }
+.ocbd-info { position: relative; z-index: 1; display: grid; gap: 3px; min-width: 0; flex: 1; }
+.ocbd-name { overflow: hidden; font-size: 17px; font-weight: 900; line-height: 1.1; letter-spacing: -.01em; color: #fff; white-space: nowrap; text-overflow: ellipsis; text-shadow: 0 2px 0 rgba(0, 0, 0, .35); }
+.ocbd-rank { justify-self: start; padding: 2px 9px; border-radius: 7px; font-size: 11px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: #fff;
+  background: linear-gradient(90deg, var(--rc1), color-mix(in srgb, var(--rc2) 80%, var(--rc1))); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 2px 0 rgba(0, 0, 0, .3); transform: skewX(-10deg); text-shadow: 0 1px 1px rgba(0, 0, 0, .35); }
+.ocbd-lvl { display: flex; align-items: center; gap: 7px; margin-top: 2px; }
+.ocbd-nv { display: grid; place-items: center; flex: none; width: 34px; height: 30px; font-size: 14px; font-weight: 900; line-height: .9; color: #1e0838;
+  background: linear-gradient(180deg, #fff7c2, #fde047 55%, #f59e0b); clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
+.ocbd-nv small { font-size: 7.5px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; }
+.ocbd-bar { position: relative; flex: 1; height: 9px; border-radius: 99px; background: rgba(0, 0, 0, .45); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); overflow: hidden; }
+.ocbd-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: inherit; background: linear-gradient(90deg, #fde047, #fb923c, #ec4899); box-shadow: 0 0 10px rgba(251, 146, 60, .7); transform-origin: 0 50%; animation: ocbdBar 1s .5s cubic-bezier(.3, .8, .3, 1) both; }
+.ocbd-bar i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .5), transparent); background-size: 50% 100%; background-repeat: no-repeat; animation: ocbdBarShine 2s 1.6s linear infinite; }
+@keyframes ocbdBar { from { transform: scaleX(0); } }
+@keyframes ocbdBarShine { from { background-position: -100% 0; } to { background-position: 250% 0; } }
+.ocbd-xp { font-size: 10.5px; font-weight: 700; color: rgba(255, 255, 255, .65); }
+.cd-go .oc-badge { animation: cdGoUp .45s cubic-bezier(.55, 0, .8, .4) both; }
+@media (prefers-reduced-motion: reduce) { .oc-badge, .ocbd-shine, .ocbd-medal, .ocbd-bar i, .ocbd-bar i::after { animation: none; } }
+
+/* "+123 XP" que sobe da estrela acesa na partida */
+.cd-s-game > .cd-xpfly { position: absolute !important; z-index: 35 !important; display: flex; align-items: baseline; gap: 2px; translate: -50% 0; pointer-events: none; padding: 3px 9px; border-radius: 99px;
+  font-size: 14px; font-weight: 900; color: #1e0838; background: linear-gradient(180deg, #fff7c2, #fde047); box-shadow: 0 3px 0 #b45309, 0 0 14px rgba(253, 224, 71, .7); animation: cdXpFly 1.4s .5s cubic-bezier(.2, .8, .3, 1) both; }
+.cd-xpfly small { font-size: 9.5px; letter-spacing: .06em; }
+@keyframes cdXpFly { 0% { opacity: 0; scale: .3; translate: -50% 10px; } 18% { opacity: 1; scale: 1.15; } 30% { scale: 1; } 75% { opacity: 1; } 100% { opacity: 0; translate: -50% -56px; } }
+.rs-coin-chips span.xp { background: rgba(167, 139, 250, .18); box-shadow: inset 0 0 0 1px rgba(196, 181, 253, .5); }
+.rs-coin-chips span.xp i { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font-size: 8.5px; font-style: normal; font-weight: 900; color: #1e0838; background: linear-gradient(180deg, #fff7c2, #fde047); }
+
+/* distintivo um pouco mais alto, com folga em relação à logo */
+.cd-s-menu .oc-badge { margin: -26px 0 18px; }
+
+/* saldo de moedas da tela inicial: placa dourada maior, moeda girando com brilho atrás,
+   "Saldo HC" em cima do valor e um reflexo que passa de tempos em tempos */
+.oc-wallet { position: relative; margin-left: auto; display: inline-flex; align-items: center; gap: 9px; padding: 6px 16px 6px 6px; border-radius: 18px; overflow: hidden; isolation: isolate;
+  background: linear-gradient(180deg, #3b1d0a, #1f0f05); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 0 0 2px #fbbf24, 0 0 0 4px rgba(120, 53, 15, .7), 0 8px 18px rgba(0, 0, 0, .45), 0 0 22px rgba(251, 191, 36, .35);
+  animation: ocwIn .55s .15s cubic-bezier(.3, 1.6, .5, 1) both; }
+.ocw-coin { position: relative; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: radial-gradient(circle at 50% 40%, rgba(253, 224, 71, .45), transparent 70%), rgba(0, 0, 0, .3); }
+.ocw-coin i { position: absolute; inset: 2px; border-radius: 50%; background: radial-gradient(circle, rgba(253, 224, 71, .6), transparent 65%); animation: cdBreathe 2s ease-in-out infinite; }
+.ocw-coin img { position: relative; width: 30px; height: 30px; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .5)); animation: ocwSpin 3.2s ease-in-out infinite; }
+@keyframes ocwSpin { 0%, 60% { transform: rotateY(0); } 80%, 100% { transform: rotateY(360deg); } }
+.ocw-t { display: grid; line-height: 1.05; text-align: left; }
+.ocw-t small { font-size: 9.5px; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; color: #fcd34d; opacity: .9; }
+.ocw-t b { font-size: 20px; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: -.01em;
+  background: linear-gradient(180deg, #fff 20%, #fde047 60%, #f59e0b); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .45)); }
+.ocw-shine { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .3) 48%, transparent 60%); background-size: 260% 100%; background-position: 140% 0; animation: ocbdShine 4s 2s ease-in-out infinite; }
+@keyframes ocwIn { from { opacity: 0; scale: .6; translate: 10px -10px; } }
+@media (prefers-reduced-motion: reduce) { .oc-wallet, .ocw-coin i, .ocw-coin img, .ocw-shine { animation: none; } }
+
+/* ===== pontuação da fase: distintivo em cima, pontos no meio e a barra reta de estrelas embaixo ===== */
+.cd-s-game .cd-score { padding: 6px 16px 6px; gap: 6px; }
+.oc-badge.mini { width: min(100%, 300px); gap: 11px; padding: 8px 14px 8px 9px; border-radius: 18px; animation: none; }
+.oc-badge.mini .ocbd-photo, .oc-badge.mini .ocbd-ring { width: 48px; height: 48px; }
+.oc-badge.mini .ocbd-ring { padding: 2.5px; }
+.oc-badge.mini .ocbd-medal { width: 26px; height: 26px; right: -8px; bottom: -6px; }
+.oc-badge.mini .ocbd-name { font-size: 15px; }
+.oc-badge.mini .ocbd-info { gap: 2px; }
+.oc-badge.mini .ocbd-rank { font-size: 9.5px; padding: 1px 7px; }
+.oc-badge.mini .ocbd-nv { width: 28px; height: 25px; font-size: 12px; }
+.oc-badge.mini .ocbd-nv small { font-size: 6.5px; }
+.oc-badge.mini .ocbd-bar { height: 7px; }
+.oc-badge.mini .ocbd-xp { font-size: 9.5px; }
+.cd-lin { position: relative; width: min(100%, 330px); display: grid; gap: 2px; }
+.cd-lin-top { position: relative; display: grid; place-items: center; height: 48px; }
+.cd-lin-top > * { grid-area: 1 / 1; }
+.cd-lin .cd-pts { flex-direction: row; align-items: baseline; gap: 7px; }
+.cd-lin .cd-pts b { font-size: 40px; line-height: 1; }
+.cd-lin .cd-cash { position: relative; left: auto; right: auto; bottom: auto; gap: 8px; }
+.cd-lin .cd-cash-coin { width: 46px; height: 46px; }
+.cd-lin .cd-cash-coin img { width: 42px; height: 42px; }
+.cd-lin .cd-cash-t b { font-size: 24px; }
+.cd-lin .cd-pts, .cd-lin .cd-cash { transition: opacity .35s ease, transform .45s cubic-bezier(.2, .9, .3, 1.35), filter .35s; }
+.cd-lin.cash .cd-pts { opacity: 0; transform: translateY(14px) scale(.55); filter: blur(4px); }
+.cd-lin.cash .cd-cash { opacity: 1; transform: none; }
+.cd-lin.cash .cd-cash-coin img { animation: cdCashSpin 1s linear infinite; }
+/* barra: trilho escuro com a parte cheia em dourado brilhante; as estrelas ficam em cima, nos seus pontos */
+.cd-lbar { position: relative; height: 38px; margin: 0 18px 0 14px; }
+.cd-lbar .trk { position: absolute; left: 0; right: 0; top: 50%; height: 14px; translate: 0 -50%; border-radius: 99px; overflow: hidden;
+  background: rgba(0, 0, 0, .5); box-shadow: inset 0 2px 3px rgba(0, 0, 0, .5), 0 0 0 1.5px rgba(255, 255, 255, .12); }
+.cd-lbar .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: inherit; transition: width .6s cubic-bezier(.2, .8, .2, 1);
+  background: linear-gradient(180deg, #fff7c2, #fde047 45%, #f59e0b); box-shadow: 0 0 12px rgba(253, 224, 71, .8); }
+.cd-lbar .fill::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .7), transparent) no-repeat; background-size: 40% 100%; animation: ocbdBarShine 2.4s linear infinite; }
+.cd-lbar .cd-sm { top: 50%; width: 30px; height: 30px; }
+.cd-lbar .cd-sm.rk { width: 36px; height: 36px; }
+.cd-s-game.monta .cd-lbar .trk { animation: mtLin .6s cubic-bezier(.4, 0, .2, 1) .15s both; }
+.cd-s-game.monta .cd-lbar .cd-sm { animation: mtPop .45s cubic-bezier(.2, .9, .3, 1.6) both; animation-delay: calc(.3s + var(--i, 0) * 70ms); }
+.cd-s-game.monta .cd-lin .cd-pts { animation: mtPop .5s cubic-bezier(.2, .9, .3, 1.4) .5s both; }
+.cd-s-game.monta .oc-badge.mini { animation: ocbdIn .6s .05s cubic-bezier(.3, 1.5, .5, 1) both; }
+@keyframes mtLin { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+/* pontos e barra de estrelas no meio do espaço entre o distintivo e o tabuleiro */
+.cd-s-game .cd-lin { translate: 0 28px; }
+@media (max-width: 699px) { .cd-s-game .cd-lin { translate: 0 13px; } }
+/* estrelas da barra: sem silhueta (só aparecem quando acendem), bem maiores e deitadinhas (-14°),
+   como na pontuação final das lições; entram girando com um quique */
+.cd-lbar .cd-sm .e { display: none; }
+.cd-lbar .cd-sm { width: 48px; height: 48px; rotate: -14deg; }
+.cd-lbar .cd-sm.rk { width: 54px; height: 54px; }
+.cd-lbar .cd-sm.on { animation: cdLStar .6s cubic-bezier(.2, .9, .3, 1.5); }
+@keyframes cdLStar { 0% { scale: .2; rotate: -130deg; } 60% { scale: 1.3; rotate: 6deg; } 100% { scale: 1; rotate: -14deg; } }
+@media (max-width: 699px) { .cd-lbar .cd-sm { width: 42px; height: 42px; } .cd-lbar .cd-sm.rk { width: 48px; height: 48px; } }
+
+/* ===== moedas de uma estrela (nova animação) ===== */
+.cd-lin .cd-cash { display: flex; align-items: center; justify-content: center; gap: 0; transform: none; transition: opacity .25s ease; }
+.cd-lin.cash .cd-cash { opacity: 1; }
+/* 1) a moeda: surge girando, com raios dourados girando atrás e um anel de choque */
+.cd-lin .cd-cash-coin { position: relative; z-index: 2; width: 52px; height: 52px; flex: none; }
+.cd-lin .cd-cash-coin img { position: relative; z-index: 2; width: 48px; height: 48px; animation: none; }
+.cd-lin.cash .cd-cash-coin img { animation: ccCoinIn .6s cubic-bezier(.2, .9, .3, 1.4) both, cdCashSpin 1.3s .6s linear infinite; }
+@keyframes ccCoinIn { 0% { scale: 0; translate: 0 -26px; transform: rotateY(-720deg); opacity: 0; } 60% { scale: 1.35; translate: 0 0; opacity: 1; } 100% { scale: 1; transform: rotateY(0); } }
+.cd-lin .cd-cash-coin > i { inset: -14px; z-index: 1; }
+.cd-lin .cd-cash-coin .cc-rays { inset: -42px; border-radius: 50%; animation: none; opacity: 0;
+  background: repeating-conic-gradient(rgba(253, 224, 71, .75) 0 6deg, transparent 6deg 20deg); -webkit-mask: radial-gradient(circle, transparent 28%, #000 32%, transparent 70%); mask: radial-gradient(circle, transparent 28%, #000 32%, transparent 70%); }
+.cd-lin.cash .cd-cash-coin .cc-rays { animation: ccRays 1.4s .1s ease-out both, cdSpin 6s linear infinite; }
+@keyframes ccRays { 0% { opacity: 0; scale: .2; } 30% { opacity: 1; scale: 1.1; } 100% { opacity: .35; scale: 1; } }
+.cd-lin .cd-cash-coin .cc-ring { inset: -4px; border-radius: 50%; background: none; border: 3px solid #fde047; box-shadow: 0 0 14px rgba(253, 224, 71, .9); opacity: 0; animation: none; }
+.cd-lin.cash .cd-cash-coin .cc-ring { animation: ccRing .7s .25s ease-out both; }
+.cd-lin .cd-cash.fin .cd-cash-coin .cc-ring { animation: ccRing .7s ease-out both; }
+@keyframes ccRing { from { opacity: 1; scale: .6; } to { opacity: 0; scale: 2.4; } }
+.cd-lin .cd-cash-coin.hit img { scale: 1.18; transition: scale .12s; }
+/* 2) o cartão: abre ao lado da moeda, verde, com setas subindo e o valor contando */
+.cc-card { position: relative; z-index: 1; display: block; max-width: 0; margin-left: 0; opacity: 0; overflow: hidden; border-radius: 16px;
+  background: linear-gradient(180deg, rgba(6, 95, 70, .95), rgba(2, 44, 34, .95)); box-shadow: inset 0 0 0 1.5px rgba(74, 222, 128, .7), inset 0 1px 0 rgba(255, 255, 255, .25), 0 0 20px rgba(74, 222, 128, .35), 0 8px 18px rgba(0, 0, 0, .4);
+  transition: max-width .45s cubic-bezier(.3, 1.2, .5, 1), margin .45s cubic-bezier(.3, 1.2, .5, 1), opacity .25s; }
+.cd-cash.open .cc-card { max-width: 200px; margin-left: 10px; opacity: 1; }
+.cc-in { position: relative; z-index: 1; display: grid; padding: 5px 14px 6px 12px; line-height: 1.05; text-align: left; white-space: nowrap; }
+.cc-in b { font-size: 25px; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: -.01em;
+  background: linear-gradient(180deg, #fff 20%, #fde047 60%, #f59e0b); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .45)); }
+.cc-in b.tick { animation: ccTick .22s ease; }
+@keyframes ccTick { 50% { scale: 1.14; } }
+.cc-in small { display: flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: rgba(209, 250, 229, .8); }
+.cc-in em { font-style: normal; font-size: 13px; letter-spacing: 0; color: #86efac; font-variant-numeric: tabular-nums; text-transform: none; }
+.cc-up { display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 8px rgba(74, 222, 128, .8); }
+.cc-up svg { width: 11px; height: 11px; fill: none; stroke: #fff; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+.cd-cash.open .cc-up { animation: ccUp .6s ease-in-out infinite alternate; }
+@keyframes ccUp { to { translate: 0 -3px; } }
+.cc-arrows { position: absolute; inset: 0; pointer-events: none; }
+.cc-arrows i { position: absolute; left: var(--x); bottom: -18px; width: 18px; height: 18px; scale: var(--s); opacity: 0; }
+.cc-arrows svg { width: 100%; height: 100%; fill: none; stroke: #bbf7d0; stroke-width: 3.8; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 4px rgba(74, 222, 128, .9)); }
+.cd-cash.open .cc-arrows i { animation: ccArrow .9s var(--dl) ease-out infinite; }
+@keyframes ccArrow { 0% { opacity: 0; translate: 0 0; } 25% { opacity: .9; } 100% { opacity: 0; translate: 0 -56px; } }
+/* 3) fim: o cartão brilha em dourado e o valor dá um pulo */
+.cd-cash.fin .cc-card { box-shadow: inset 0 0 0 2px #fde047, inset 0 1px 0 rgba(255, 255, 255, .35), 0 0 26px rgba(253, 224, 71, .6), 0 8px 18px rgba(0, 0, 0, .4); transition: box-shadow .3s, max-width .45s cubic-bezier(.3, 1.2, .5, 1), margin .45s cubic-bezier(.3, 1.2, .5, 1), opacity .25s; }
+.cd-cash.fin .cc-in b { animation: cdStarPop .45s cubic-bezier(.2, .9, .3, 1.6); }
+.cd-cash.fin .cc-in em { color: #fde047; }
+@media (prefers-reduced-motion: reduce) { .cd-lin .cd-cash-coin img, .cd-lin .cd-cash-coin .cc-rays, .cc-arrows i, .cc-up { animation: none !important; } }
+/* moeda: sem a aura de raios; gira rapidinho, para e pulsa (como na pontuação final das lições) */
+.cd-lin .cd-cash-coin .cc-rays, .cd-lin.cash .cd-cash-coin .cc-rays { display: none; animation: none; }
+.cd-lin.cash .cd-cash-coin img { animation: ccCoinIn .6s cubic-bezier(.2, .9, .3, 1.4) both, ccSpinPulse 1.7s .6s ease-in-out infinite; }
+@keyframes ccSpinPulse {
+  0% { transform: rotateY(0); scale: 1; }
+  28% { transform: rotateY(720deg); scale: 1; }
+  42% { transform: rotateY(720deg); scale: 1.18; }
+  56% { transform: rotateY(720deg); scale: .96; }
+  70% { transform: rotateY(720deg); scale: 1.08; }
+  84%, 100% { transform: rotateY(720deg); scale: 1; }
+}
+
+/* ===== tecla (quadrado 2×2): tecla neon na cor da peça ===== */
+.cd-p.s-k .cd-pi { padding: 0; background: none; box-shadow: none; overflow: visible; }
+.cd-key { position: relative; display: grid; place-items: center; width: 100%; height: 100%; border-radius: 22%;
+  background: linear-gradient(180deg, #2a2350, #120d2b 70%); color: var(--kc);
+  box-shadow: inset 0 0 0 2px var(--kc), inset 0 -5px 0 rgba(0, 0, 0, .45), inset 0 3px 0 rgba(255, 255, 255, .18), 0 0 12px var(--kc), 0 0 22px color-mix(in srgb, var(--kc) 45%, transparent);
+  animation: cdKeyGlow 1.6s ease-in-out infinite; }
+.cd-key::before { content: ""; position: absolute; inset: 14% 14% 22%; border-radius: 18%; background: linear-gradient(180deg, rgba(255, 255, 255, .1), transparent); pointer-events: none; }
+.cd-key b { position: relative; margin-top: -6%; font-size: calc(var(--cell, 44px) * .5); font-weight: 900; line-height: 1; letter-spacing: -.02em; color: #fff;
+  text-shadow: 0 0 4px var(--kc), 0 0 10px var(--kc), 0 0 18px var(--kc); }
+.cd-key.m b { font-size: calc(var(--cell, 44px) * .34); }
+.cd-key.w b { font-size: calc(var(--cell, 44px) * .25); letter-spacing: 0; }
+.cd-key-p { position: absolute; right: -8%; bottom: -8%; width: 42%; height: 42%; object-fit: contain; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .7)); }
+@keyframes cdKeyGlow { 50% { box-shadow: inset 0 0 0 2px var(--kc), inset 0 -5px 0 rgba(0, 0, 0, .45), inset 0 3px 0 rgba(255, 255, 255, .18), 0 0 18px var(--kc), 0 0 34px color-mix(in srgb, var(--kc) 60%, transparent); } }
+.cd-help .cd-p.s-k { --cell: 44px; }
+/* voo da tecla, mira no alvo, rastro e explosão */
+.cd-keyfly { position: absolute; z-index: 30; pointer-events: none; will-change: transform; }
+.cd-keyfly .cd-key { animation: none; box-shadow: inset 0 0 0 2px var(--kc), inset 0 -5px 0 rgba(0, 0, 0, .45), 0 0 18px var(--kc), 0 0 40px var(--kc), 0 18px 30px rgba(0, 0, 0, .5); }
+.cd-kmira { position: absolute; z-index: 6; width: var(--sz); height: var(--sz); translate: -50% -50%; border-radius: 50%; border: 3px solid var(--kc); box-shadow: 0 0 14px var(--kc), inset 0 0 12px var(--kc); animation: cdMira .76s ease-out both; }
+.cd-kmira::before, .cd-kmira::after { content: ""; position: absolute; left: 50%; top: 50%; background: var(--kc); box-shadow: 0 0 8px var(--kc); translate: -50% -50%; }
+.cd-kmira::before { width: 130%; height: 3px; } .cd-kmira::after { width: 3px; height: 130%; }
+@keyframes cdMira { 0% { opacity: 0; scale: 2.2; rotate: -90deg; } 40% { opacity: 1; scale: 1; rotate: 0deg; } 70% { scale: .85; } 100% { opacity: 1; scale: 1; } }
+.cd-ktrail { position: absolute; z-index: 25; width: 12px; height: 12px; translate: -50% -50%; border-radius: 50%; background: #fff; box-shadow: 0 0 10px 4px var(--kc); animation: cdKTrail .6s ease-out forwards; }
+@keyframes cdKTrail { to { opacity: 0; scale: .2; } }
+.cd-kboom { position: absolute; z-index: 26; width: var(--sz); height: var(--sz); translate: -50% -50%; pointer-events: none; }
+.cd-kboom::before, .cd-kboom::after { content: ""; position: absolute; left: 50%; top: 50%; translate: -50% -50%; border-radius: 99px; background: linear-gradient(90deg, transparent, #fff 30%, var(--kc) 50%, #fff 70%, transparent); box-shadow: 0 0 18px var(--kc); animation: cdKCross .6s ease-out forwards; }
+.cd-kboom::before { width: 100%; height: 22%; } .cd-kboom::after { width: 22%; height: 100%; background: linear-gradient(180deg, transparent, #fff 30%, var(--kc) 50%, #fff 70%, transparent); }
+@keyframes cdKCross { 0% { scale: .1; opacity: 1; } 45% { scale: 1.05; opacity: 1; } 100% { scale: 1.15; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cd-key, .cd-kmira { animation: none; } }
+.cd-keyfly .cd-key { background: linear-gradient(180deg, #3a2f72, #1a1240 70%); box-shadow: inset 0 0 0 2.5px var(--kc), inset 0 -5px 0 rgba(0, 0, 0, .45), inset 0 3px 0 rgba(255, 255, 255, .25), 0 0 16px var(--kc), 0 0 36px var(--kc), 0 16px 26px rgba(0, 0, 0, .55); }
+/* especial ativado com dois toques: cresce e brilha antes de disparar */
+.cd-p.ativa .cd-pi { animation: cdAtiva .2s ease-out forwards; }
+@keyframes cdAtiva { to { scale: 1.3; filter: brightness(1.8) drop-shadow(0 0 12px #fff); } }
