@@ -155,6 +155,8 @@ window.HC_xp = (() => {
    Guardado como dois totais que só crescem — "ganho" e "gasto" — e saldo = ganho − gasto; assim, ao juntar
    aparelho e conta, fica o maior de cada um e nenhum aparelho apaga moedas (nem compras) de outro.
    Fica salvo no aparelho e na conta (tabela informatica_progresso, linha "saldo-hc").
+   Banco HC (curso/banco.js, script 32): as transferências entre alunos ficam no banco; o saldo soma o recebido
+   e tira o enviado (guardados aqui na chave "banco" do aparelho e atualizados a cada pull e transferência).
    ========================================================= */
 window.HC_cash = (() => {
   const ID = 'saldo-hc';
@@ -165,6 +167,10 @@ window.HC_cash = (() => {
   const read = () => { try { return JSON.parse(localStorage.getItem(key()) || 'null'); } catch { return null; } };
   const write = (d) => { try { localStorage.setItem(key(), JSON.stringify(d)); } catch {} };
   const cur = () => ({ ganho: 0, gasto: 0, hist: [], savedAt: 0, ...(read() || {}) });
+  const bkey = () => `hc:info:${uid()}:banco`;
+  const banco = () => { try { return { recebido: 0, enviado: 0, ...(JSON.parse(localStorage.getItem(bkey()) || 'null') || {}) }; } catch { return { recebido: 0, enviado: 0 }; } };
+  const setBanco = (b) => { const o = banco(); const n = { recebido: c2(+b?.recebido || 0), enviado: c2(+b?.enviado || 0) }; try { localStorage.setItem(bkey(), JSON.stringify(n)); } catch {} return n.recebido !== o.recebido || n.enviado !== o.enviado; };
+  const extra = () => { const b = banco(); return c2(b.recebido - b.enviado); };
   const online = () => auth?.user && typeof sb !== 'undefined' && sb;
   /* quanto uma lição rende: estrelas (0–5) e o título (''/'super'/'mega'); o Megastar soma também o bônus do Superstar */
   const ganhoDe = (estrelas, rank) => c2(estrelas * POR_ESTRELA + (rank === 'mega' ? SUPERSTAR + MEGASTAR : rank === 'super' ? SUPERSTAR : 0));
@@ -191,7 +197,7 @@ window.HC_cash = (() => {
   const spend = (n, motivo = '') => {
     n = c2(n); if (n <= 0) return true;
     const d = cur();
-    if (c2(d.ganho - (d.gasto || 0)) < n) return false;
+    if (c2(d.ganho - (d.gasto || 0) + extra()) < n) return false;
     d.gasto = c2((d.gasto || 0) + n); d.savedAt = Date.now();
     d.hist = [{ v: -n, m: motivo, em: d.savedAt }, ...(d.hist || [])].slice(0, 40);
     write(d);
@@ -208,17 +214,31 @@ window.HC_cash = (() => {
     if (online() && (g > remote.ganho || s > (remote.gasto || 0))) push(); // este aparelho tinha mais: manda para a conta
     return changed;
   };
+  const pullBanco = async () => {
+    if (!online()) return false;
+    const { data, error } = await sb.rpc('hc_banco_extrato');
+    if (error || !data) return false; // script 32 ainda não rodado: o saldo fica só com ganho − gasto
+    window.HC_bancoUltimas = data.ultimas || [];
+    return setBanco(data);
+  };
   const pull = async () => {
     if (!online()) return false;
-    const { data } = await sb.from('informatica_progresso').select('dados').eq('user_id', auth.user.id).eq('licao', ID).maybeSingle();
-    if (data?.dados) return merge(data.dados);
+    const [{ data }, bk] = await Promise.all([sb.from('informatica_progresso').select('dados').eq('user_id', auth.user.id).eq('licao', ID).maybeSingle(), pullBanco().catch(() => false)]);
+    if (data?.dados) return merge(data.dados) || bk;
     if (read()) push();
-    return false;
+    return bk;
+  };
+  /* grava na conta agora e espera (antes de transferir, para o banco conhecer o saldo certo) */
+  const sync = async () => {
+    clearTimeout(timer); timer = 0;
+    const d = read(); if (!d || !online()) return;
+    const { data } = await sb.from('informatica_progresso').upsert({ user_id: auth.user.id, licao: ID, dados: d, updated_at: new Date().toISOString() }).select('dados').maybeSingle();
+    if (data?.dados) merge(data.dados);
   };
   addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && timer) push(); });
   addEventListener('pagehide', () => { if (timer) push(); });
-  const get = () => { const d = cur(); return { saldo: Math.max(0, c2(d.ganho - (d.gasto || 0))), ganho: d.ganho, gasto: d.gasto || 0, hist: d.hist || [] }; };
-  return { ID, get, add, spend, merge, pull, ganhoDe, POR_ESTRELA, SUPERSTAR, MEGASTAR, flush: () => { if (timer) push(); } };
+  const get = () => { const d = cur(), b = banco(); return { saldo: Math.max(0, c2(d.ganho - (d.gasto || 0) + b.recebido - b.enviado)), ganho: d.ganho, gasto: d.gasto || 0, recebido: b.recebido, enviado: b.enviado, hist: d.hist || [] }; };
+  return { ID, get, add, spend, merge, pull, pullBanco, setBanco, sync, ganhoDe, POR_ESTRELA, SUPERSTAR, MEGASTAR, flush: () => { if (timer) push(); } };
 })();
 window.HC_levelColor = (() => {
   /* cor do miolo do anel conforme o nível: uma cor a cada faixa de 10 níveis (0–10, 11–20, 21–30…).
@@ -673,6 +693,31 @@ window.HC_cashFmt = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR', {
     if (row && toEnd) requestAnimationFrame(() => row.scrollTo({ left: row.scrollWidth, behavior: 'smooth' }));
   }
   /* página da disciplina: capa e nome em cima, progresso e, embaixo, os conteúdos dela em grade */
+  /* fundo colorido da página da disciplina e das telas de conteúdo, prova e questionário:
+     o mesmo dos níveis das lições (cor escura + três luzes de aurora + trama de pontinhos),
+     com um cenário sorteado ao entrar (nunca o mesmo da vez anterior). Some sozinho ao sair dessas telas. */
+  const BG_SCENES = [
+    { base: '14, 32, 46', a1: '45 212 191', a2: '139 92 246', a3: '34 211 238' },
+    { base: '12, 26, 60', a1: '59 130 246', a2: '6 182 212', a3: '99 102 241' },
+    { base: '50, 18, 42', a1: '244 63 94', a2: '245 158 11', a3: '168 85 247' },
+    { base: '26, 16, 62', a1: '168 85 247', a2: '236 72 153', a3: '59 130 246' },
+    { base: '34, 24, 58', a1: '192 132 252', a2: '129 140 248', a3: '240 171 252' },
+    { base: '46, 20, 26', a1: '251 113 133', a2: '251 146 60', a3: '250 204 21' },
+    { base: '16, 20, 38', a1: '56 189 248', a2: '167 139 250', a3: '244 114 182' },
+  ];
+  function pageBg(view) {
+    if (document.getElementById('pf-bgfx')) return; // já aberto (ex.: da disciplina para a aula): mantém o cenário
+    let last = -1; try { last = +localStorage.getItem('hc-pf-scene'); } catch {}
+    let i = Math.floor(Math.random() * (BG_SCENES.length - 1)); if (i >= last && last >= 0) i++;
+    try { localStorage.setItem('hc-pf-scene', String(i)); } catch {}
+    const sc = BG_SCENES[i] || BG_SCENES[0];
+    const el = document.createElement('div'); el.id = 'pf-bgfx'; el.setAttribute('aria-hidden', 'true');
+    el.style.setProperty('--b', sc.base); el.style.setProperty('--a1', sc.a1); el.style.setProperty('--a2', sc.a2); el.style.setProperty('--a3', sc.a3);
+    document.body.appendChild(el); document.body.classList.add('pf-bg-on');
+    const keep = () => view.querySelector(':scope > .pfd, :scope > .ct, :scope > .cx-wrap, :scope > .wrap > .me-loading');
+    const mo = new MutationObserver(() => { if (!keep()) { mo.disconnect(); el.remove(); document.body.classList.remove('pf-bg-on'); } });
+    mo.observe(view, { childList: true });
+  }
   function discPage(view, id, keepScroll) {
     const d = discs().find((x) => x.id === id);
     if (!d || (!d.visivel && !isAdmin())) { location.hash = '#informatica/cursos'; return toast('Esta disciplina não está disponível.'); }
@@ -680,6 +725,7 @@ window.HC_cashFmt = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR', {
     if (dl) { location.hash = '#informatica/cursos'; return toast(`Esta disciplina ainda está trancada. Conclua ${dl.titulo} para liberar.`); }
     const adm = isAdmin(), items = discItems(d.id), p = discProg(d), y = scrollY;
     const notas = items.map((c) => contProg(c.id)?.hist).filter((h) => Array.isArray(h) && h.length).map((h) => Math.max(...h.map((x) => x.nota)));
+    pageBg(view);
     const media = notas.length ? (notas.reduce((a, b) => a + b, 0) / notas.length).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) : '–';
     view.innerHTML = `
     <div class="wrap pfd" style="--tint:${discTint(d)}">
@@ -803,6 +849,7 @@ window.HC_cashFmt = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR', {
     if (!c?.arquivo || (!isAdmin() && (!c.visivel || !d?.visivel))) { location.hash = '#informatica/cursos'; return toast('Este conteúdo não está disponível.'); }
     if (lockOf(c)) { const lk = lockOf(c); location.hash = lk.disc ? '#informatica/cursos' : `#informatica/disciplina-${c.disc}`; return toast(lk.disc ? `Esta disciplina ainda está trancada. Conclua ${lk.disc.titulo} para liberar.` : 'Esta aula ainda está trancada. Passe na anterior com nota 7 ou mais.'); }
     view.innerHTML = '<div class="wrap"><p class="me-loading">Carregando o conteúdo…</p></div>';
+    pageBg(view);
     try { await Promise.all([load('curso/conteudo.css'), load('curso/figuras.js'), load('curso/conteudo.js'), load(c.arquivo), load('curso/capas.css'), load('curso/capas.js').catch(() => {})]); }
     catch { view.innerHTML = '<div class="wrap"><p class="me-loading">Não foi possível abrir o conteúdo. Verifique a internet e tente de novo.</p></div>'; return; }
     if (location.hash !== `#informatica/conteudo-${id}`) return;
@@ -1555,6 +1602,34 @@ window.HC_cashFmt = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR', {
     const r = d.parentElement.previousElementSibling, w = r.firstElementChild.offsetWidth + parseFloat(getComputedStyle(r).columnGap || 0);
     r.scrollTo({ left: w * +d.dataset.jr, behavior: 'smooth' });
   });
+  /* computador: o card do estágio e o do Banco HC dividem o mesmo lugar e se alternam a cada 9 s
+     (bolinhas embaixo para trocar à mão). Para enquanto o mouse está em cima, há foco dentro
+     ou o banco está pareando/transferindo. No celular eles seguem na fileira deslizável. */
+  const JR_MS = 9000;
+  function jrRotate(view) {
+    const rail = view.querySelector('.pf-jr-rail'); if (!rail) return;
+    const cards = [rail.querySelector('.pf-jr:not(.pf-jr-x):not(.bk)'), rail.querySelector('.pf-jr.bk')].filter(Boolean);
+    if (cards.length < 2) return;
+    const dd = document.createElement('div'); dd.className = 'pf-jr-dd';
+    dd.innerHTML = cards.map((c, k) => `<button type="button" aria-label="${k ? 'Mostrar o Banco HC' : 'Mostrar o seu estágio'}"></button>`).join('');
+    rail.after(dd);
+    let i = 0, t = 0;
+    const busy = () => rail.matches(':hover') || rail.contains(document.activeElement) || /\b(pairing|amount|busy)\b/.test(cards[1].className);
+    const restart = () => { clearInterval(t); t = setInterval(() => {
+      if (!rail.isConnected) return clearInterval(t);
+      if (innerWidth <= 860 || document.hidden || busy()) return;
+      show((i + 1) % cards.length);
+    }, JR_MS); };
+    const show = (k) => {
+      i = k;
+      cards.forEach((c, j) => { c.classList.toggle('jr-on', j === k); c.toggleAttribute('inert', j !== k && innerWidth > 860); });
+      dd.querySelectorAll('button').forEach((b, j) => b.classList.toggle('on', j === k));
+      restart();
+    };
+    dd.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) show([...dd.children].indexOf(b)); });
+    addEventListener('resize', () => { if (rail.isConnected && innerWidth <= 860) cards.forEach((c) => c.removeAttribute('inert')); });
+    show(0);
+  }
   function journeyHTML() {
     const j = journeyData(), m = HC_CURSO.modulos[mod];
     const quick = [
@@ -1564,8 +1639,8 @@ window.HC_cashFmt = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR', {
     ];
     return `
             <div class="pf-jr-slider">
-              <div class="pf-jr-rail">${stageCardHTML(j)}${extraCardsHTML(j)}</div>
-              <div class="pf-jr-dots" aria-hidden="true">${[0, 1, 2].map((i) => `<button type="button" tabindex="-1" class="${i ? '' : 'on'}" data-jr="${i}"></button>`).join('')}</div>
+              <div class="pf-jr-rail">${stageCardHTML(j)}<section class="pf-jr bk" data-bank aria-label="Banco HC Educacional"></section>${extraCardsHTML(j)}</div>
+              <div class="pf-jr-dots" aria-hidden="true">${[0, 1, 2, 3].map((i) => `<button type="button" tabindex="-1" class="${i ? '' : 'on'}" data-jr="${i}"></button>`).join('')}</div>
             </div>
             <div class="pf-qs">
               ${quick.map(([ico, label, val, sub, c1, c2]) => `
@@ -1710,6 +1785,8 @@ window.HC_cashFmt = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR', {
     </div>`;
 
     bindLessons(view, view);
+    { const bk = view.querySelector('[data-bank]'); if (bk) Promise.all([load('curso/banco.css'), load('curso/banco.js')]).then(() => bk.isConnected && window.HC_banco.mount(bk)).catch(() => bk.remove()); }
+    jrRotate(view);
     treinoSection(view);
     jogosSection(view);
     bindConts(view);
@@ -1985,6 +2062,7 @@ window.HC_cashFmt = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR', {
     if (xpRow ? window.HC_xp.merge(xpRow.dados) : (window.HC_xp.pull(), false)) changed = true;
     const cashRow = data.find((r) => r.licao === window.HC_cash.ID);
     if (cashRow ? window.HC_cash.merge(cashRow.dados) : (window.HC_cash.pull(), false)) changed = true;
+    if (cashRow && await window.HC_cash.pullBanco().catch(() => false)) changed = true; // transferências do Banco HC (sem a linha, o pull acima já traz)
     const lojaId = window.HC_loja?.ID, lojaRow = lojaId && data.find((r) => r.licao === lojaId); // itens da loja: junta os comprados nos dois lados
     if (lojaRow && window.HC_loja.merge(lojaRow.dados)) changed = true;
     else if (!lojaRow && lojaId) window.HC_loja.send();
@@ -2058,11 +2136,25 @@ window.HC_cashFmt = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR', {
     if (await sync(view)) draw(); // chegou saldo ou itens de outro aparelho
   }
 
+  /* ---------- Banco HC Educacional (curso/banco.js): saldo, extrato e transferências ao vivo ---------- */
+  async function bankPage(view) {
+    const ft = window.HC_bankFromTransition; window.HC_bankFromTransition = false;
+    if (!window.HC_banco) view.innerHTML = '<div class="wrap"><p class="me-loading">Abrindo o Banco HC…</p></div>';
+    try { await Promise.all([load('curso/banco.css'), load('curso/banco.js')]); }
+    catch { view.innerHTML = '<div class="wrap"><p class="me-loading">Não foi possível abrir o banco. Verifique a internet e tente de novo.</p></div>'; return; }
+    if (location.hash !== '#informatica/banco' || !view.isConnected) return;
+    window.scrollTo(0, 0);
+    // card do topo: a mesma imagem do banner do Saldo HC (trocada pelo lápis), ou o dourado padrão
+    window.HC_banco.page(view, { fromTransition: ft, bannerBg: bannerSpan('bsaldo') });
+    sync(view);
+  }
+
   window.HC_platform = { render: (view, sub) => {
     if (!sub && window.HC_menu && window.HC_isComputer()) return window.HC_menu.render(view); // #informatica: tela de seleção (curso/menu.js), só no computador
     if (sub === 'cursos') sub = ''; // #informatica/cursos: módulos e lições
     if (sub === 'progresso') return progressPage(view); // #informatica/progresso: a tela de progresso do aluno
     if (sub === 'loja') return shopPage(view); // #informatica/loja: a loja de itens
+    if (sub === 'banco') return bankPage(view); // #informatica/banco: a conta do Banco HC Educacional
     render(view, sub); if (!sub) sync(view);
   } };
 })();

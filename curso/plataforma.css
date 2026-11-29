@@ -898,6 +898,27 @@ html:has(.pf-stage) { scrollbar-color: #3a3a3c transparent; }
    embaixo os conteúdos dela em grade, no mesmo estilo dos cards de módulo.
    ========================================================= */
 html:has(.pfd), body:has(.pfd) { background: #0d0d0f; }
+
+/* fundo colorido da disciplina e das telas de conteúdo/prova/questionário (plataforma.js: pageBg) — igual ao dos níveis (licao.css: #lc-bgfx) */
+#pf-bgfx { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+  background:
+    radial-gradient(rgba(255, 255, 255, .05) 1px, transparent 1.3px) 0 0 / 22px 22px,
+    linear-gradient(180deg, rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, .45) 100%),
+    linear-gradient(160deg, rgb(var(--b, 14, 32, 46)) 0%, color-mix(in srgb, rgb(var(--b, 14, 32, 46)) 40%, #05050a) 100%);
+  animation: pfBgIn .9s ease both; }
+#pf-bgfx::before { content: ''; position: absolute; inset: -30%; pointer-events: none;
+  background:
+    radial-gradient(32% 28% at 22% 26%, rgb(var(--a1) / .34), transparent 70%),
+    radial-gradient(30% 30% at 80% 22%, rgb(var(--a2) / .3), transparent 70%),
+    radial-gradient(36% 30% at 58% 78%, rgb(var(--a3) / .22), transparent 70%);
+  animation: pfAurora 34s ease-in-out infinite alternate; will-change: transform; }
+@keyframes pfBgIn { from { opacity: 0; } }
+@keyframes pfAurora { 0% { transform: translate3d(0, 0, 0) scale(1); } 50% { transform: translate3d(4%, -3%, 0) scale(1.08); } 100% { transform: translate3d(-3%, 4%, 0) scale(1.03); } }
+/* o fundo fica no html (vai para a tela toda) e o body transparente, senão o body cobriria o #pf-bgfx */
+html:has(body.pf-bg-on) { background: #0b0b10 !important; }
+body.pf-bg-on { background: transparent !important; }
+body.lc-leve #pf-bgfx::before { display: none; }
+@media (prefers-reduced-motion: reduce) { #pf-bgfx::before { animation: none; } }
 .pfd { --ease: cubic-bezier(.28, .11, .32, 1); position: relative; max-width: 1480px; padding-top: 8px; padding-bottom: 60px; color: #fff; }
 .pfd::before { content: ""; position: absolute; z-index: -1; left: 50%; top: -140px; width: min(1400px, 120%); height: 620px; transform: translateX(-50%); pointer-events: none;
   background: radial-gradient(50% 60% at 30% 40%, rgba(var(--tint), .55), transparent 70%), radial-gradient(40% 50% at 80% 20%, rgba(var(--tint), .3), transparent 70%); filter: blur(20px); }
@@ -1113,6 +1134,18 @@ html:has(.pfd), body:has(.pfd) { background: #0d0d0f; }
 /* card do estágio deslizável (só no celular): estágio · progresso · loja.
    No computador o trilho "some" (display: contents) e só o card do estágio aparece. */
 .pf-jr-x, .pf-jr-dots { display: none; }
+/* computador: estágio e Banco HC no mesmo lugar, alternando (plataforma.js: jrRotate) */
+.pf-jr-dd { display: none; }
+@media (min-width: 861px) {
+  .pf-jr-slider { display: block; position: relative; min-width: 0; }
+  .pf-jr-rail { display: grid; }
+  .pf-jr-rail > .pf-jr:not(.pf-jr-x) { grid-area: 1 / 1; transition: opacity .7s ease, transform .7s cubic-bezier(.22, 1, .36, 1), visibility .7s; }
+  .pf-jr-rail > .pf-jr:not(.pf-jr-x):not(.jr-on) { opacity: 0; visibility: hidden; transform: translateY(10px) scale(.985); pointer-events: none; }
+  .pf-jr-dd { position: absolute; left: 0; right: 0; bottom: -18px; display: flex; justify-content: center; gap: 6px; }
+  .pf-jr-dd button { width: 6px; height: 6px; padding: 0; border: 0; border-radius: 99px; cursor: pointer; background: rgba(255, 255, 255, .28); transition: width .35s cubic-bezier(.32, .72, 0, 1), background .3s; }
+  .pf-jr-dd button.on { width: 20px; background: #fff; }
+}
+@media (min-width: 861px) and (prefers-reduced-motion: reduce) { .pf-jr-rail > .pf-jr { transition: none; } }
 .pf-jr-slider, .pf-jr-rail { display: contents; }
 @media (max-width: 860px) {
   .pf-jr-slider { display: block; min-width: 0; }
