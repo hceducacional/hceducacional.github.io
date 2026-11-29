@@ -444,6 +444,60 @@ function hubPanel(p) {
     </section>`;
 }
 
+/* Card do jogo Overclock Match na tela inicial: só no celular e só para alunos de Informática (e administradores).
+   O perfil pode chegar depois da tela: tenta de novo por alguns segundos. O progresso vem do aparelho
+   (o mesmo que o jogo guarda); se não houver, convida a começar */
+const HOME_JOGO = { cod: 'JC-01', nome: 'Overclock Match', fases: 30 };
+function homeJogo(tent = 0) {
+  const box = document.getElementById('home-jogo'); if (!box) return;
+  const pode = typeof auth !== 'undefined' && auth.profile && (auth.profile.informatica || (typeof isAdmin === 'function' && isAdmin()));
+  if (!pode) { box.innerHTML = ''; if (tent < 20 && !(typeof auth !== 'undefined' && auth.profile)) setTimeout(() => homeJogo(tent + 1), 500); return; }
+  let f = {}; try { f = JSON.parse(localStorage.getItem(`hc:info:${auth.user?.id || 'anon'}:jogo-${HOME_JOGO.cod}`) || '{}').f || {}; } catch {}
+  let fase = 1; while (fase <= HOME_JOGO.fases && f[fase]) fase++;
+  const feitas = Object.keys(f).filter((k) => f[k] > 0).length, zerou = fase > HOME_JOGO.fases;
+  const stars = Object.values(f).reduce((t, v) => t + [2000, 4000, 6000, 8000, 10000].filter((x) => v >= x).length, 0);
+  const P = (t) => `assets/jogos/combo/p${t}.webp`;
+  box.innerHTML = `<div class="hj-track" id="hj-track">
+    <a class="hj-card" href="#informatica/jogo-${HOME_JOGO.cod}" aria-label="${HOME_JOGO.nome}: ${zerou ? 'jogar' : `jogar a fase ${fase}`}">
+      <span class="hj-art" aria-hidden="true">
+        <i class="hj-sky"></i>
+        <img class="hj-p a" src="${P(2)}" alt=""><img class="hj-p b" src="${P(3)}" alt=""><img class="hj-p c" src="${P(0)}" alt="">
+        <svg class="hj-bolt" viewBox="0 0 24 24"><path d="M13.5 2 4 13.5h6.5L9 22l10-12h-6.6z"/></svg>
+      </span>
+      <span class="hj-txt">
+        <small>Jogo para celular</small>
+        <strong>${HOME_JOGO.nome}</strong>
+        <span class="hj-prog"><b><i style="width:${(feitas / HOME_JOGO.fases) * 100}%"></i></b><em>${zerou ? 'Todas vencidas' : `Fase ${fase}`} · <svg viewBox="0 0 24 24"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>${stars}</em></span>
+      </span>
+      <span class="hj-go"><svg viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></svg>Jogar</span>
+    </a>
+    <div class="hj-card hj-breve" aria-label="Em breve: mais jogos na Plataforma de Informática">
+      <span class="hj-art" aria-hidden="true">
+        <i class="hj-sky b"></i>
+        <img class="hj-p a" src="${P(5)}" alt=""><img class="hj-p b" src="${P(4)}" alt=""><img class="hj-p c" src="${P(1)}" alt="">
+        <span class="hj-plus">+</span>
+      </span>
+      <span class="hj-txt">
+        <small>Em breve</small>
+        <strong>Mais jogos vindo aí!</strong>
+        <span class="hj-sub">Novos jogos vão chegar à Plataforma de Informática</span>
+      </span>
+    </div></div>
+    <div class="hj-dots" aria-hidden="true"><i class="on"></i><i></i></div>`;
+  /* desliza com o dedo e troca sozinho a cada 15 s (o tempo recomeça quando o aluno desliza) */
+  const track = box.querySelector('#hj-track'), dots = box.querySelectorAll('.hj-dots i');
+  const atual = () => Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+  let rolando;
+  track.addEventListener('scroll', () => { clearTimeout(rolando); rolando = setTimeout(() => { dots.forEach((d, i) => d.classList.toggle('on', i === atual())); agenda(); }, 120); }, { passive: true });
+  let timer;
+  const agenda = () => { clearTimeout(timer); timer = setTimeout(() => {
+    if (!track.isConnected) return;
+    if (document.hidden || track.clientWidth === 0) return agenda();
+    track.scrollTo({ left: ((atual() + 1) % 2) * track.clientWidth, behavior: 'smooth' }); agenda();
+  }, 15000); };
+  agenda();
+}
+
 function renderDashboard(view) {
   view.innerHTML = `
   <div class="wrap">
@@ -468,6 +522,8 @@ function renderDashboard(view) {
     </section>` : ''}
     ${hubPanels().map(hubPanel).join('')}
     </div>
+
+    <div class="home-jogo" id="home-jogo"></div>
 
     ${recentNews().length ? `
     <section class="rn" aria-label="Notícias recentes">
@@ -542,6 +598,7 @@ function renderDashboard(view) {
     }), { threshold: 0.6 });
     heads.forEach((h) => stIO.observe(h));
   }
+  homeJogo(); // card do jogo (celular, alunos de Informática)
   // Faixa de painéis escuros (Acesso rápido, Financeiro...).
   // Celular: o Acesso rápido abre e fecha para baixo; os painéis menores embaixo dele se esticam e depois abrem. Computador: ficam lado a lado,
   // o painel sob o mouse se alarga (como as Notícias recentes) e o clique abre o painel
