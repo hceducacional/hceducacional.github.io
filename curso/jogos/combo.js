@@ -500,7 +500,10 @@
           <button type="button" class="cd-btn big oc-play" data-go><span class="oc-play-ic">${ico('play')}</span><span class="oc-play-t">JOGAR</span></button>
         </div>`, 'cd-pre');
       m.querySelector('.cd-sheet').style.setProperty('--zc', z.cor);
-      m.querySelector('[data-x]').addEventListener('click', fecha);
+      // aberto por cima de uma fase já terminada (botão PRÓXIMA): fechar leva ao mapa, senão o jogo ficaria preso nela
+      const foraDoMapa = !dev.querySelector('.cd-s-map');
+      if (foraDoMapa) m.classList.add('fixo');
+      m.querySelector('[data-x]').addEventListener('click', () => { fecha(); if (foraDoMapa) later(() => mapa(n), 200); });
       m.querySelector('[data-go]').addEventListener('click', () => { SOM.entrar(); fecha(); later(() => partida(n), 160); });
     }
 
