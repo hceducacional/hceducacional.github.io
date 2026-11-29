@@ -393,6 +393,10 @@
     // só uma pontuação maior substitui o recorde (no fim da lição)
     let best = saved?.done ? saved : null;
     const ptsOf = (s) => Math.min(PTS_MAX, Math.round((s?.levelPts || []).reduce((t, x) => t + (x || 0), 0)));
+    /* treino livre (Minijogos): o tempo do jogo corre mais devagar (TEST.ritmo < 1, sobe um pouco a cada nível).
+       Todos os minijogos andam pelo dt de cada quadro, então desacelerar o dt deixa tudo mais calmo por igual. */
+    const RITMO = TEST?.treino ? (TEST.ritmo || 1) : 1;
+    const tdt = (ms) => Math.min(.05, ms / 1000) * RITMO;
     let alive = true, busy = false, phase = 'welcome', tick = null, lvlStart = 0;
     let game = {}; // estado do nível atual (minijogos)
 
@@ -759,9 +763,12 @@
        Em cada nível: parte do nível já feita × precisão no nível × a parte dele nos 13.000.
        Sem errar nada em nenhum nível, a lição termina com 13.000. O medidor nunca desce. */
     const needOf = (lv) => (lv.tipo === 'typing' ? lv.texto.length : lv.meta);
-    const PER = PTS_MAX / N; // pontos que cada nível vale
+    // no treino livre os 13.000 pontos são divididos entre os 10 níveis do minijogo: cada nível vale 1.300
+    // e o medidor já começa com os pontos dos níveis anteriores
+    const PER = TEST?.treino ? PTS_MAX / TEST.max : PTS_MAX / N; // pontos que cada nível vale
+    const BASE = TEST?.treino ? PER * (TEST.nivel - 1) : 0;
     const gs = { stars: 0, rank: '' }; // o que o medidor já mostrou (para animar só o que é novo)
-    const totalPts = () => Math.min(PTS_MAX, (st.levelPts || []).reduce((a, x, i) => a + (i === st.lvl && phase === 'play' ? 0 : (x || 0)), 0) + (phase === 'play' ? (game.lp || 0) : 0));
+    const totalPts = () => Math.min(PTS_MAX, BASE + (st.levelPts || []).reduce((a, x, i) => a + (i === st.lvl && phase === 'play' ? 0 : (x || 0)), 0) + (phase === 'play' ? (game.lp || 0) : 0));
     /* medidor no estilo da barra de estrelas do Just Dance: a moldura cresce para cima até a
        próxima meta (com a estrela vazia esperando lá), a estrela conquistada "explode" de brilho,
        e no Superstar/Megastar vem o clarão, as estrelas grandes e o nome escrito na vertical. */
@@ -1097,8 +1104,27 @@
       ({ typing: typingInit, hacker: hackerInit, fila: filaInit, corrida: corridaInit, estrelas: estrelasInit, nave: naveInit, gp: gpInit, baloes: balaoInit, duelo: dueloInit, resgate: resgateInit, saltos: saltosInit, mouse: mouseInit })[lv.tipo](lv);
     }
     function goal(n, total) {
+      mjGoal(n, total);
       const t = $q('#lc-goal-txt'), b = $q('#lc-goal-bar'); if (!t) return;
       t.textContent = `Progresso: ${n}/${total}`; b.style.width = `${Math.min(100, (n / total) * 100)}%`;
+    }
+    /* contador dos minijogos (na barra de cima do jogo): quantos faltam, com uma barrinha que enche */
+    function mjGoal(n, total) {
+      const bar = $q('#lc-stage .lc-hk-bar'); if (!bar || !total) return;
+      let el = bar.querySelector('.lc-mjg');
+      if (!el) {
+        el = document.createElement('span'); el.className = 'lc-mjg'; el.setAttribute('role', 'status');
+        el.innerHTML = '<span class="lc-mjg-t"><em>Faltam</em> <b></b> <small></small></span><i class="lc-mjg-bar"><i></i></i>';
+        const ref = bar.querySelector('.lc-hk-lives') || bar.querySelector('.lc-hk-title');
+        ref ? ref.after(el) : bar.prepend(el);
+      }
+      const left = Math.max(0, total - n), un = game.un || 'letras';
+      el.classList.toggle('done', !left);
+      el.querySelector('em').textContent = left ? 'Faltam' : 'Meta';
+      const b = el.querySelector('b'), txt = left ? String(left) : 'completa!';
+      if (b.textContent !== txt) { b.textContent = txt; if (n) replay(b, 'tick'); }
+      el.querySelector('small').textContent = left ? `de ${total} ${un}` : '';
+      el.querySelector('.lc-mjg-bar > i').style.transform = `scaleX(${Math.min(1, n / total).toFixed(3)})`;
     }
 
     /* ---------- pílula de suporte (no cabeçalho do nível) ----------
@@ -1159,6 +1185,7 @@
       const pts = Math.round((game.lp || 0) * 100) / 100; // com centavos: 30 × 433,33 fecha nos 13.000
       st.levelPts = st.levelPts || [];
       st.levelPts[st.lvl] = Math.max(st.levelPts[st.lvl] || 0, pts); // guarda a melhor pontuação do nível
+      if (TEST?.treino) { st.lvl++; return treinoWin(); } // treino: sem a tela de pontos, direto às moedas e ao próximo nível
       const over = $q('#lc-over'); const n = st.lvl + 1;
       st.lvl++;
       if (!best && !TEST) saveProgress(L.id, { ...st, done: false }); // refazendo: o recorde salvo fica intacto até o fim
@@ -2328,7 +2355,7 @@
       clearInterval(game.timer);
       game.timer = setInterval(() => {
         if (!alive || busy || game.paused || document.visibilityState !== 'visible') return;
-        game.left -= .05;
+        game.left -= .05 * RITMO;
         if (game.left <= 0) {
           hackerBurst(game.target, false); miss(null); game.streak = 0;
           if (!hackerHurt('Falha: a ameaça passou pelo firewall')) return;
@@ -2520,7 +2547,7 @@
       const frame = (t) => {
         if (!alive || !field?.isConnected) return;
         game.raf = requestAnimationFrame(frame);
-        const dt = Math.min(.05, (t - last) / 1000); last = t;
+        const dt = tdt(t - last); last = t;
         if (busy || game.paused || document.visibilityState !== 'visible') return;
         const v = 1 / filaFall();
         const top = game.items[game.items.length - 1];
@@ -2658,7 +2685,7 @@
       const frame = (t) => {
         if (!alive || !world?.isConnected) return;
         game.raf = requestAnimationFrame(frame);
-        const dt = Math.min(.05, (t - last) / 1000); last = t;
+        const dt = tdt(t - last); last = t;
         if (busy || game.paused || document.visibilityState !== 'visible') return;
         const v = 1 / runTravel(), W = boxOf(world).w;
         game.dist += v * dt;
@@ -2849,7 +2876,7 @@
       const frame = (t) => {
         if (!alive || !world?.isConnected) return;
         game.raf = requestAnimationFrame(frame);
-        const dt = Math.min(.05, (t - last) / 1000); last = t;
+        const dt = tdt(t - last); last = t;
         if (busy || game.paused || document.visibilityState !== 'visible') return;
         const p = estProg(), maxOn = 2 + Math.round(p * 2);
         game.nextIn -= dt;
@@ -3087,7 +3114,7 @@
       const frame = (t) => {
         if (!alive || !world?.isConnected) return;
         game.raf = requestAnimationFrame(frame);
-        const dt = Math.min(.05, (t - last) / 1000); last = t;
+        const dt = tdt(t - last); last = t;
         if (busy || game.paused || document.visibilityState !== 'visible') return;
         const g = naveGeo(), p = naveProg(), maxOn = 2 + Math.round(p * 3);
         game.nextIn -= dt;
@@ -3363,7 +3390,7 @@
       const frame = (t) => {
         if (!alive || !$q('#lc-gp')) return;
         game.raf = requestAnimationFrame(frame);
-        const dt = Math.min(.05, (t - last) / 1000); last = t;
+        const dt = tdt(t - last); last = t;
         if (busy || game.paused || document.visibilityState !== 'visible') return;
         const len = game.text.length;
         game.racers.forEach((r, i) => {
@@ -3569,7 +3596,7 @@
       const frame = (t) => {
         if (!alive || !$q('#lc-bl')) return;
         game.raf = requestAnimationFrame(frame);
-        const dt = Math.min(.05, (t - last) / 1000); last = t;
+        const dt = tdt(t - last); last = t;
         if (busy || game.paused || document.visibilityState !== 'visible') return;
         const g = blGeo(), bot = game.bot;
         // o balão em que o robô está desce
@@ -3799,7 +3826,7 @@
       const frame = (t) => {
         if (!alive || !$q('#lc-du')) return;
         game.raf = requestAnimationFrame(frame);
-        const dt = Math.min(.05, (t - last) / 1000); last = t;
+        const dt = tdt(t - last); last = t;
         if (busy || game.paused || document.visibilityState !== 'visible') return;
         const g = duGeo(), m = game.mon;
         if (m) {
@@ -4019,7 +4046,7 @@
       const frame = (now) => {
         if (!alive || !$q('#lc-rs')) return;
         game.raf = requestAnimationFrame(frame);
-        const dt = Math.min(.05, (now - last) / 1000); last = now;
+        const dt = tdt(now - last); last = now;
         if (busy || game.paused || document.visibilityState !== 'visible') return;
         const g = rsGeo(), p = rsProg();
         game.nextAt -= dt;
@@ -4230,7 +4257,7 @@
       const frame = (now) => {
         if (!alive || !$q('#lc-sr')) return;
         game.raf = requestAnimationFrame(frame);
-        const dt = Math.min(.05, (now - last) / 1000); last = now;
+        const dt = tdt(now - last); last = now;
         if (busy || game.paused || document.visibilityState !== 'visible') return;
         const g = srGeo(), v = srSpeed(g);
         game.cam += v * dt;
@@ -4421,7 +4448,7 @@
       const frame = (now) => {
         if (!alive || !$q('#lc-ms')) return;
         game.raf = requestAnimationFrame(frame);
-        const dt = Math.min(.05, (now - last) / 1000); last = now;
+        const dt = tdt(now - last); last = now;
         if (busy || game.paused || document.visibilityState !== 'visible') return;
         const p = msProg(), slow = performance.now() < game.slowUntil ? .55 : 1;
         game.nextAt -= dt;
@@ -4587,7 +4614,7 @@
     /* contagem 3, 2, 1 (início e volta depois de reviver): número dentro de um anel que se desenha */
     const countHTML = (n, ms) => `<div class="lc-count" style="--cd:${ms}ms${game.sc ? `;--sc:${game.sc}` : ''}"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="trk" cx="50" cy="50" r="44"/><circle class="arc" cx="50" cy="50" r="44" pathLength="100"/></svg><b>${n}</b><small>${n === 3 ? 'Prepare-se' : n === 2 ? 'Mãos no teclado' : 'Já!'}</small></div>`;
     const startOverlay = (name) => {
-      const m = MJ_START[name] || MJ_START['Varredura Hacker']; game.sc = m.c; // a contagem depois de reviver usa a mesma cor
+      const m = MJ_START[name] || MJ_START['Varredura Hacker']; game.sc = m.c; game.un = m.un || 'letras'; // a contagem depois de reviver usa a mesma cor
       const meta = game.meta ? `<span class="chip"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>Meta <b>${game.meta} ${m.un}</b></span>` : '';
       const lives = game.maxLives ? `<span class="chip lives">${HEART}<b>${game.maxLives}</b> ${game.maxLives === 1 ? 'vida' : 'vidas'}</span>` : '';
       return `<div class="lc-start" id="lc-start" style="--sc:${m.c};--sc2:${m.c2}">
@@ -4603,7 +4630,11 @@
         </div>
       </div>`;
     };
-    function bindStart() { $q('.lc-start-btn')?.addEventListener('click', countdown); }
+    function bindStart() {
+      $q('.lc-start-btn')?.addEventListener('click', countdown);
+      // treino: veio do nível anterior, então o próximo já começa sozinho (sem apertar Iniciar)
+      if (TEST?.seguir) { TEST.seguir = false; setTimeout(() => { if (alive && $q('#lc-start')) countdown(); }, 450); }
+    }
     async function countdown() {
       const ov = $q('#lc-start'); if (!ov || game.counting) return; game.counting = true;
       const g = game; // "Recomeçar o minijogo" mostra o botão de novo: a contagem precisa poder rodar outra vez
@@ -4691,8 +4722,114 @@
     }
 
     /* ---------- fim de um nível do treino livre (seção Minijogos do curso) ---------- */
+    /* nível do treino vencido: a moeda gira, o saldo entra e o próximo nível já abre */
+    async function treinoWin() {
+      phase = 'test'; paintProgress(); document.body.classList.remove('lc-playing'); kbTarget(null);
+      const ganho = TEST.vencer?.() || 0; // libera o próximo nível e devolve as moedas ganhas (só na 1ª vez que vence)
+      const ultimo = TEST.nivel >= TEST.max;
+      const over = $q('#lc-over'), main = $q('#lc-main');
+      const fmtC = window.HC_cashFmt || ((v) => v.toFixed(2));
+      const depois = window.HC_cash?.get().saldo || 0, antes = Math.max(0, depois - ganho);
+      const COIN = 'assets/moeda/moeda.webp', calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let espera = ganho ? 4300 : 2300;
+      if (over) {
+        over.hidden = false;
+        over.innerHTML = `
+        <div class="lc-mjc${ganho ? '' : ' sem'}" role="status" aria-live="polite">
+          <div class="lc-mjc-fx" aria-hidden="true"><i class="lc-mjc-glow"></i><i class="lc-mjc-rays r1"></i><i class="lc-mjc-rays r2"></i></div>
+          <div class="lc-mjc-burst" aria-hidden="true"></div>
+          <div class="lc-mjc-coin" aria-hidden="true">
+            <i class="lc-mjc-wave"></i><i class="lc-mjc-wave w2"></i>
+            <span class="lc-mjc-flip"><img src="${COIN}" alt="" draggable="false"><i class="lc-mjc-shine"></i></span>
+            ${Array.from({ length: 6 }, (_, k) => `<i class="lc-mjc-tw" style="--k:${k}"></i>`).join('')}
+          </div>
+          <small class="lc-mjc-kick">${esc(TEST.nome)} · Nível ${String(TEST.nivel).padStart(2, '0')} vencido</small>
+          <strong class="lc-mjc-plus">${ganho ? `+<b id="lc-mjc-gain">0,00</b>` : 'Nível já vencido'}</strong>
+          ${ganho ? `<span class="lc-mjc-wallet"><img class="lc-mjc-wico" src="${COIN}" alt="" draggable="false"><span><small>Seu Saldo HC</small><b id="lc-mjc-val">${fmtC(antes)}</b></span></span>`
+            : '<span class="lc-mjc-saldo">As moedas vêm na primeira vez que você vence cada nível</span>'}
+          <small class="lc-mjc-next">${ultimo ? 'Você chegou ao último nível!' : `<i></i>Preparando o nível ${String(TEST.nivel + 1).padStart(2, '0')}`}</small>
+        </div>`;
+        const box = over.querySelector('.lc-mjc');
+        box.style.setProperty('--wait', espera + 'ms');
+        const count = (el, from, to, ms, delay = 0) => new Promise((ok) => {
+          if (!el) return ok();
+          const t0 = performance.now() + delay;
+          const run = (t) => {
+            if (!el.isConnected) return ok();
+            const k = Math.min(1, Math.max(0, (t - t0) / ms)), e = 1 - (1 - k) ** 3;
+            el.textContent = fmtC(from + (to - from) * e);
+            if (k < 1) requestAnimationFrame(run); else ok();
+          };
+          requestAnimationFrame(run);
+        });
+        /* estouro: moedinhas, confetes e brilhos saem da moeda grande em todas as direções e caem */
+        const burst = () => {
+          const b = over.querySelector('.lc-mjc-burst'); if (!b || calm) return;
+          const CF = ['#fde047', '#fbbf24', '#f472b6', '#60a5fa', '#34d399', '#c084fc', '#fb923c'];
+          for (let k = 0; k < 34; k++) {
+            const kind = k < 12 ? 'c' : k < 26 ? 'f' : 's';
+            const el = document.createElement(kind === 'c' ? 'img' : 'i');
+            if (kind === 'c') { el.src = COIN; el.alt = ''; }
+            el.className = 'lc-mjc-p ' + kind;
+            if (kind === 'f') el.style.background = CF[k % CF.length];
+            b.appendChild(el);
+            const a = (k / 34) * Math.PI * 2 + Math.random() * .4, r = 120 + Math.random() * 170;
+            const x = Math.cos(a) * r, y = Math.sin(a) * r * .8 - 40, rot = (Math.random() - .5) * 720;
+            const d = 1300 + Math.random() * 700;
+            el.animate([
+              { transform: 'translate(-50%,-50%) translate(0,0) rotate(0) scale(.3)', opacity: 1 },
+              { transform: `translate(-50%,-50%) translate(${x}px,${y}px) rotate(${rot / 2}deg) scale(1)`, opacity: 1, offset: .45 },
+              { transform: `translate(-50%,-50%) translate(${x * 1.15}px,${y + 160}px) rotate(${rot}deg) scale(.8)`, opacity: 0 },
+            ], { duration: d, easing: 'cubic-bezier(.15,.7,.35,1)', fill: 'forwards' }).onfinish = () => el.remove();
+          }
+        };
+        /* moedinhas voam da moeda grande até a carteira; cada uma que chega faz o saldo pular */
+        const fly = () => new Promise((ok) => {
+          const from = over.querySelector('.lc-mjc-flip'), to = over.querySelector('.lc-mjc-wico'), wal = over.querySelector('.lc-mjc-wallet');
+          if (!from || !to || calm) return ok();
+          const ob = over.getBoundingClientRect(), fb = from.getBoundingClientRect(), tb = to.getBoundingClientRect();
+          const sx = fb.left + fb.width / 2 - ob.left, sy = fb.top + fb.height / 2 - ob.top;
+          const ex = tb.left + tb.width / 2 - ob.left, ey = tb.top + tb.height / 2 - ob.top;
+          const N = 9; let left = N;
+          for (let k = 0; k < N; k++) {
+            const c = document.createElement('img'); c.src = COIN; c.alt = ''; c.className = 'lc-mjc-fly';
+            c.style.left = sx + 'px'; c.style.top = sy + 'px'; over.appendChild(c);
+            const side = (k % 2 ? 1 : -1) * (60 + Math.random() * 90), mx = (ex - sx) / 2 + side, my = (ey - sy) / 2 - 60;
+            c.animate([
+              { transform: 'translate(-50%,-50%) translate(0,0) scale(.5) rotate(0)', opacity: 0 },
+              { transform: `translate(-50%,-50%) translate(${mx}px,${my}px) scale(1.1) rotate(200deg)`, opacity: 1, offset: .5 },
+              { transform: `translate(-50%,-50%) translate(${ex - sx}px,${ey - sy}px) scale(.45) rotate(400deg)`, opacity: .9 },
+            ], { duration: 720, delay: k * 85, easing: 'cubic-bezier(.45,0,.3,1)', fill: 'forwards' }).onfinish = () => {
+              c.remove(); replay(wal, 'hit');
+              if (--left === 0) ok();
+            };
+          }
+        });
+        if (ganho) {
+          (async () => {
+            await sleep(calm ? 0 : 1150); if (!box.isConnected) return;
+            box.classList.add('landed'); burst();
+            await count(over.querySelector('#lc-mjc-gain'), 0, ganho, 700);
+            if (!box.isConnected) return;
+            box.classList.add('pay');
+            const val = over.querySelector('#lc-mjc-val');
+            await Promise.all([fly(), count(val, antes, depois, 1300, 250)]);
+            if (!box.isConnected) return;
+            val?.classList.add('fin'); box.classList.add('paid');
+          })();
+        } else setTimeout(() => box.classList.add('landed'), calm ? 0 : 1150);
+      }
+      await sleep(espera);
+      if (!alive || !view.isConnected) return;
+      if (!ultimo) {
+        try { sessionStorage.setItem('hc-treino-seguir', `${TEST.cod}-${TEST.nivel + 1}`); } catch {}
+        location.hash = TEST.proximo;
+        return;
+      }
+      if (over) { over.hidden = true; over.innerHTML = ''; }
+      if (main) { main.classList.remove('is-typing'); treinoDone(main); }
+    }
     function treinoDone(main) {
-      TEST.vencer?.(); // libera o próximo nível
       const ultimo = TEST.nivel >= TEST.max;
       main.innerHTML = `
         <div class="lc-test-end lc-treino-end">

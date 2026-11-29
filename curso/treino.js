@@ -12,12 +12,12 @@
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const MAX = 10;
 
-  /* teclas de cada nível (jogos de letras): da base do teclado até o alfabeto inteiro */
+  /* teclas de cada nível (jogos de letras): começa só na base (F J D K), entra uma fileira de cada vez
+     e as teclas mais difíceis (Q, Z, X, Ç…) ficam para os últimos níveis */
   const TECLAS = [
-    'fjdk', 'asdfjklç', 'asdfjklçeiru', 'asdfghjklçeiru', 'asdfghjklçqwertyuiop',
-    'asdfghjklçqwertyuiopvm', 'asdfghjklçqwertyuiopvbnm', 'abcdefghijklmnopqrstuvwxyzç',
-    'abcdefghijklmnopqrstuvwxyzç', 'abcdefghijklmnopqrstuvwxyzç',
-  ].map((t) => [...t]);
+    'fjdk', 'fjdksl', 'asdfjkl', 'asdfghjkl', 'asdfghjklei',
+    'asdfghjkleiru', 'asdfghjkleiruowty', 'asdfghjkleiruowtycnmv', 'abcdefghijklmnopqrstuvwxyz', 'abcdefghijklmnopqrstuvwxyzç',
+].map((t) => [...t]);
 
   /* palavras (jogos de palavras): cada nível usa uma faixa de tamanho, das curtas às longas */
   const PALAVRAS = ('sol lua mar rio luz cor paz voz mel pao fio som dia uva ovo rei boi lei mes ano '
@@ -29,7 +29,12 @@
     + 'bicicleta navegador digitacao professor borboleta horizonte '
     + 'computador impressora biblioteca tecnologia informatica aprendizado conhecimento apresentacao').split(' ');
   const FAIXA = [[3, 4], [3, 5], [4, 5], [4, 6], [5, 6], [5, 7], [6, 8], [6, 9], [7, 10], [7, 12]];
-  const palavrasDo = (n) => { const [a, b] = FAIXA[n - 1]; return PALAVRAS.filter((w) => w.length >= a && w.length <= b); };
+  // palavras com Ç só a partir do nível 8 (é uma tecla difícil para quem está começando)
+  const palavrasDo = (n) => { const [a, b] = FAIXA[n - 1]; return PALAVRAS.filter((w) => w.length >= a && w.length <= b && (n >= 8 || !w.includes('ç'))); };
+  /* ritmo do jogo no treino: o tempo corre a 55% no nível 1 e sobe aos poucos até 82% no nível 10 */
+  const ritmoDo = (n) => +(.55 + .03 * (n - 1)).toFixed(2);
+  /* moedas do Saldo HC por nível vencido (só na primeira vez que o nível é vencido) */
+  const MOEDAS = 25.96;
 
   const sorteia = (arr, k) => arr.slice().sort(() => Math.random() - .5).slice(0, k);
   const ALFA = [...'abcdefghijklmnopqrstuvwxyzç'];
@@ -84,11 +89,15 @@
   /* nível liberado (1 a 10); 11 = todos vencidos */
   const liberado = (cod) => Math.min(MAX + 1, (prog || local())[cod] || 1);
   function vencer(cod, n) {
+    const novo = liberado(cod) <= n; // primeira vez que vence este nível
+    let ganho = 0;
+    if (novo && window.HC_cash) { window.HC_cash.add(MOEDAS, `treino-${cod}-${n}`); ganho = MOEDAS; }
     prog = junta(prog || local(), { [cod]: n + 1 });
     try { localStorage.setItem(lsKey(), JSON.stringify(prog)); } catch {}
-    if (uid() === 'anon' || typeof sb === 'undefined' || !sb) return;
+    if (uid() === 'anon' || typeof sb === 'undefined' || !sb) return ganho;
     sb.from('informatica_progresso').upsert({ user_id: auth.user.id, licao: ID, dados: { ...prog, savedAt: Date.now() }, updated_at: new Date().toISOString() })
       .then(({ error }) => { if (error) console.info('Treino salvo só neste aparelho:', error.message); });
+    return ganho;
   }
 
   /* ---------- seção na tela do curso ---------- */
@@ -117,7 +126,7 @@
   }
   const sectionHTML = () => `
       <div class="pf-mods-head">
-        <h2 class="pf-st-title">Minijogos <span>Treine à vontade: cada nível vencido libera um mais difícil</span></h2>
+        <h2 class="pf-st-title">Minijogos <span>Cada nível vencido rende moedas e libera um mais difícil</span></h2>
         <div class="ap-paddles pf-mod-paddles">
           <button class="ap-paddle" data-jdir="-1" aria-label="Minijogos anteriores">${ARROW('m15 18-6-6 6-6')}</button>
           <button class="ap-paddle" data-jdir="1" aria-label="Próximos minijogos">${ARROW('m9 18 6-6-6-6')}</button>
@@ -155,12 +164,15 @@
     const n = Math.max(1, Math.min(pedido || lib, lib)); // não deixa pular para um nível ainda trancado
     const lv = { tipo: j.tipo, titulo: `Minijogo: ${j.nome} · nível ${n}`, dica: j.txt, ...j.nivel(n) };
     const L = { id: `treino-${cod}-${n}`, numero: '00', titulo: `${j.nome} · Nível ${String(n).padStart(2, '0')}`, teclas: j.teclas(n), intro: '', cards: [], niveis: [lv] };
+    // veio direto do nível anterior (depois das moedas): o minijogo começa sozinho
+    let seguir = false;
+    try { seguir = sessionStorage.getItem('hc-treino-seguir') === `${cod}-${n}`; sessionStorage.removeItem('hc-treino-seguir'); } catch {}
     const meta = {
       tint: j.c,
       teste: {
-        treino: true, cod, nome: j.nome, nivel: n, max: MAX, feitos: liberado(cod) - 1, palavras: !!j.palavras,
+        treino: true, seguir, ritmo: ritmoDo(n), cod, nome: j.nome, nivel: n, max: MAX, feitos: liberado(cod) - 1, palavras: !!j.palavras,
         voltar: '#informatica/cursos', proximo: `#informatica/minijogo-${cod}-${n + 1}`,
-        vencer: () => vencer(cod, n),
+        vencer: () => vencer(cod, n), // devolve as moedas ganhas
       },
     };
     return { L, meta, n };
