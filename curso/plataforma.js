@@ -1602,16 +1602,17 @@ window.HC_cashFmt = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR', {
     const r = d.parentElement.previousElementSibling, w = r.firstElementChild.offsetWidth + parseFloat(getComputedStyle(r).columnGap || 0);
     r.scrollTo({ left: w * +d.dataset.jr, behavior: 'smooth' });
   });
-  /* computador: o card do estágio e o do Banco HC dividem o mesmo lugar e se alternam a cada 9 s
-     (bolinhas embaixo para trocar à mão). Para enquanto o mouse está em cima, há foco dentro
+  /* computador: o card do estágio e o do Banco HC dividem o mesmo lugar e se alternam a cada 20 s
+     (seletor "Estágio | Banco HC" no alto do card para trocar à mão). Para enquanto o mouse está em cima, há foco dentro
      ou o banco está pareando/transferindo. No celular eles seguem na fileira deslizável. */
-  const JR_MS = 9000;
+  const JR_MS = 20000;
   function jrRotate(view) {
     const rail = view.querySelector('.pf-jr-rail'); if (!rail) return;
     const cards = [rail.querySelector('.pf-jr:not(.pf-jr-x):not(.bk)'), rail.querySelector('.pf-jr.bk')].filter(Boolean);
     if (cards.length < 2) return;
-    const dd = document.createElement('div'); dd.className = 'pf-jr-dd';
-    dd.innerHTML = cards.map((c, k) => `<button type="button" aria-label="${k ? 'Mostrar o Banco HC' : 'Mostrar o seu estágio'}"></button>`).join('');
+    // seletor no alto do card: "Estágio | Banco HC", com o destaque deslizando para o escolhido
+    const dd = document.createElement('div'); dd.className = 'pf-jr-dd'; dd.setAttribute('role', 'tablist'); dd.setAttribute('aria-label', 'Trocar o card');
+    dd.innerHTML = `<i class="pf-jr-dd-pill" aria-hidden="true"></i>` + [['seed', 'Estágio'], ['bank', 'Banco HC']].map(([ico, l]) => `<button type="button" role="tab">${ico === 'bank' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18M12 3l9 5H3l9-5Z"/></svg>' : svg(ico)}${l}</button>`).join('');
     rail.after(dd);
     let i = 0, t = 0;
     const busy = () => rail.matches(':hover') || rail.contains(document.activeElement) || /\b(pairing|amount|busy)\b/.test(cards[1].className);
@@ -1623,10 +1624,11 @@ window.HC_cashFmt = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR', {
     const show = (k) => {
       i = k;
       cards.forEach((c, j) => { c.classList.toggle('jr-on', j === k); c.toggleAttribute('inert', j !== k && innerWidth > 860); });
-      dd.querySelectorAll('button').forEach((b, j) => b.classList.toggle('on', j === k));
+      dd.querySelectorAll('button').forEach((b, j) => { b.classList.toggle('on', j === k); b.setAttribute('aria-selected', j === k); });
+      dd.style.setProperty('--k', k);
       restart();
     };
-    dd.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) show([...dd.children].indexOf(b)); });
+    dd.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) show([...dd.querySelectorAll('button')].indexOf(b)); });
     addEventListener('resize', () => { if (rail.isConnected && innerWidth <= 860) cards.forEach((c) => c.removeAttribute('inert')); });
     show(0);
   }
@@ -1756,7 +1758,8 @@ window.HC_cashFmt = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR', {
                 const ok = canOpen(mm), num = String(i + 1).padStart(2, '0');
                 return `
               <article class="pf-lesson pf-modcard${ok ? '' : ' soon'}${openMod === i ? ' open' : ''}" style="--i:${i};--tint:${MTINTS[i % MTINTS.length]}" data-modcard="${i}" tabindex="0" role="button" aria-expanded="${openMod === i}" aria-label="Módulo ${i + 1}: ${esc(mm.nome)}">
-                <div class="pf-lesson-img">${slot(mm.imagem, 'Imagem do módulo', '1000 × 1250', i + 2)}</div>
+                <div class="pf-lesson-img">${slot(mm.imagem, 'Imagem do módulo', '1000 × 1250', i + 2)}</div>${ok ? '' : `
+                <div class="pf-mod-lock" aria-hidden="true"><span class="pf-mod-lock-ico">${svg('lock')}</span><b>Em breve</b><small>Este módulo será liberado em breve</small></div>`}
                 <div class="pf-lesson-app">
                   <div class="pf-lesson-text">
                     <span class="pf-lesson-tag">Módulo ${i + 1} · ${esc(mm.nivel.replace(/^Nível\s+/i, ''))}</span>

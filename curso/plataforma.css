@@ -230,6 +230,17 @@ html:has(.pf-stage) { scrollbar-color: #3a3a3c transparent; }
 .pf-mods.has-open .pf-modcard:not(.open) { opacity: .55; filter: saturate(.7); }
 .pf-mods.has-open .pf-modcard:not(.open):hover { opacity: .85; filter: none; }
 .pf-modcard.soon { cursor: default; }
+/* módulo ainda sem lições (alunos): imagem apagada e um cadeado com "Em breve" no meio */
+.pf-modcard.soon .pf-lesson-img { filter: grayscale(.55) brightness(.55); }
+.pf-modcard.soon .pf-ph > svg { display: none; } /* o cadeado fica no lugar do teclado da imagem provisória */
+.pf-mod-lock { position: absolute; z-index: 3; left: 0; right: 0; top: 0; height: 58%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 0 20px; text-align: center; color: #fff; pointer-events: none; }
+.pf-mod-lock-ico { display: grid; place-items: center; width: 64px; height: 64px; margin-bottom: 6px; border-radius: 50%;
+  background: rgba(255, 255, 255, .14); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28), 0 14px 30px -12px rgba(0, 0, 0, .6); }
+.pf-mod-lock-ico svg { width: 28px; height: 28px; stroke-width: 2.2; }
+.pf-mod-lock b { font-size: 20px; font-weight: 800; letter-spacing: -.02em; text-shadow: 0 2px 12px rgba(0, 0, 0, .5); }
+.pf-mod-lock small { font-size: 13px; font-weight: 500; color: rgba(255, 255, 255, .75); text-shadow: 0 1px 8px rgba(0, 0, 0, .5); }
+.pf-modcard.soon .pf-lesson-go { display: inline-flex; align-items: center; gap: 5px; }
 /* área do módulo aberto: painel preto que cresce e encolhe como o menu "Acesso rápido"
    (de 0 até a altura do conteúdo); ao abrir, os cards entram em cascata com um brilho */
 .pf-mod-open { --qa-ease: cubic-bezier(.32, .72, 0, 1);
@@ -1137,13 +1148,20 @@ body.lc-leve #pf-bgfx::before { display: none; }
 /* computador: estágio e Banco HC no mesmo lugar, alternando (plataforma.js: jrRotate) */
 .pf-jr-dd { display: none; }
 @media (min-width: 861px) {
-  .pf-jr-slider { display: block; position: relative; min-width: 0; }
-  .pf-jr-rail { display: grid; }
+  .pf-jr-grid .pf-jr-slider { display: block; position: relative; min-width: 0; }
+  .pf-jr-grid .pf-jr-rail { display: grid; height: 100%; }
+  .pf-jr-grid .pf-jr-rail > .pf-jr { height: 100%; }
   .pf-jr-rail > .pf-jr:not(.pf-jr-x) { grid-area: 1 / 1; transition: opacity .7s ease, transform .7s cubic-bezier(.22, 1, .36, 1), visibility .7s; }
   .pf-jr-rail > .pf-jr:not(.pf-jr-x):not(.jr-on) { opacity: 0; visibility: hidden; transform: translateY(10px) scale(.985); pointer-events: none; }
-  .pf-jr-dd { position: absolute; left: 0; right: 0; bottom: -18px; display: flex; justify-content: center; gap: 6px; }
-  .pf-jr-dd button { width: 6px; height: 6px; padding: 0; border: 0; border-radius: 99px; cursor: pointer; background: rgba(255, 255, 255, .28); transition: width .35s cubic-bezier(.32, .72, 0, 1), background .3s; }
-  .pf-jr-dd button.on { width: 20px; background: #fff; }
+  .pf-jr-dd { position: absolute; z-index: 3; top: 16px; left: 50%; transform: translateX(-50%); display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 999px;
+    background: rgba(255, 255, 255, .07); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); }
+  .pf-jr-dd button { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 14px; border: 0; border-radius: 999px; cursor: pointer;
+    background: transparent; font: inherit; font-size: 13px; font-weight: 700; color: rgba(255, 255, 255, .6); white-space: nowrap; transition: color .3s ease; }
+  .pf-jr-dd button svg { width: 16px; height: 16px; }
+  .pf-jr-dd button:hover { color: #fff; }
+  .pf-jr-dd button.on { color: #10130f; }
+  .pf-jr-dd-pill { position: absolute; z-index: 0; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 999px; background: #fff;
+    box-shadow: 0 6px 16px -8px rgba(0, 0, 0, .6); transform: translateX(calc(var(--k, 0) * 100%)); transition: transform .45s cubic-bezier(.32, .72, 0, 1); }
 }
 @media (min-width: 861px) and (prefers-reduced-motion: reduce) { .pf-jr-rail > .pf-jr { transition: none; } }
 .pf-jr-slider, .pf-jr-rail { display: contents; }
