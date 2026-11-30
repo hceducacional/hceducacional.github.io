@@ -476,5 +476,5 @@ window.HC_banco = (() => {
     setTimeout(() => el.classList.add('out'), 3300);
     setTimeout(() => el.remove(), 4200);
   }
-  return { mount, page, receipt };
+  return { mount, page, receipt, openBank };
 })();

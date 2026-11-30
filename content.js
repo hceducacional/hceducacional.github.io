@@ -47,11 +47,13 @@ window.HC_CONTENT = {
     {
       "id": "x1",
       "url": "https://exploradoreshc.lovable.app/",
-      "desc": "Um jogo criado para o nosso curso de Informática Básica que funciona como um treinador de digitação, ajudando os alunos a ganhar velocidade e precisão.",
+      "desc": "Um jogo criado para nossos alunos do curso de informática, que mistura a diversão dos jogos de combinar com elementos e conteúdos do universo da tecnologia.",
       "pill": "Exclusivo HC",
-      "image": "assets/conteudo/exclusivo-x1-258aa068.webp",
-      "title": "Exploradores do Universo",
-      "linkOn": true
+      "image": "https://xeqmgwzkwzhmkpvrguln.supabase.co/storage/v1/object/public/site/2026-11/b475cd9a-d219-4520-af02-5b7ae9e6e212.webp",
+      "title": "Overclock Match",
+      "linkOn": true,
+      "lockInfo": true,
+      "imageMobile": "https://xeqmgwzkwzhmkpvrguln.supabase.co/storage/v1/object/public/site/2026-11/5f995b79-9d96-4283-a9e7-f71623da020f.webp"
     }
   ],
   "links": [

@@ -718,7 +718,7 @@ window.HC_cashFmt = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR', {
     const el = document.createElement('div'); el.id = 'pf-bgfx'; el.setAttribute('aria-hidden', 'true');
     el.style.setProperty('--b', sc.base); el.style.setProperty('--a1', sc.a1); el.style.setProperty('--a2', sc.a2); el.style.setProperty('--a3', sc.a3);
     document.body.appendChild(el); document.body.classList.add('pf-bg-on');
-    const keep = () => view.querySelector(':scope > .pfd, :scope > .ct, :scope > .cx-wrap, :scope > .wrap > .me-loading');
+    const keep = () => view.querySelector(':scope > .pfd, :scope > .ct, :scope > .cx-wrap, :scope > .wrap > .me-loading, :scope > .pa');
     const mo = new MutationObserver(() => { if (!keep()) { mo.disconnect(); el.remove(); document.body.classList.remove('pf-bg-on'); } });
     mo.observe(view, { childList: true });
   }
@@ -1032,6 +1032,20 @@ window.HC_cashFmt = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR', {
     catch { view.innerHTML = '<div class="wrap"><p class="me-loading">Não foi possível abrir o jogo. Verifique a internet e tente de novo.</p></div>'; return; }
     if (!view.isConnected) return;
     window.HC_jogos.open(view, cod, load);
+  }
+  /* atividades práticas (curso/praticas.js): seção abaixo das Disciplinas e a tela da atividade (celular e computador) */
+  const PRATICAS_FILES = ['curso/praticas.css', 'curso/praticas.js'];
+  function praticasSection(view) {
+    const box = view.querySelector('#pf-pas'); if (!box) return;
+    Promise.all(PRATICAS_FILES.map(load)).then(() => box.isConnected && window.HC_praticas.section(box, rowDots)).catch(() => box.remove());
+  }
+  async function openPratica(view, cod) {
+    if (!window.HC_praticas) view.innerHTML = '<div class="wrap"><p class="me-loading">Abrindo a atividade…</p></div>';
+    try { await Promise.all(PRATICAS_FILES.map(load)); }
+    catch { view.innerHTML = '<div class="wrap"><p class="me-loading">Não foi possível abrir a atividade. Verifique a internet e tente de novo.</p></div>'; return; }
+    if (!view.isConnected) return;
+    pageBg(view); // o mesmo fundo das disciplinas: um cenário de cores sorteado a cada entrada
+    window.HC_praticas.open(view, cod, load);
   }
   function treinoSection(view) {
     const box = view.querySelector('#pf-mjs'); if (!box) return;
@@ -1707,11 +1721,12 @@ window.HC_cashFmt = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR', {
   }
 
   function render(view, sub = '') {
-    const ln = /^licao-(\d+)$/.exec(sub), cn = /^conteudo-([\w-]+)$/.exec(sub), dn = /^disciplina-([\w-]+)$/.exec(sub), mj = /^minijogo-(MJ-\d+)(?:-(\d+))?$/.exec(sub); const jg = /^jogo-(JC-\d+)$/.exec(sub);
+    const ln = /^licao-(\d+)$/.exec(sub), cn = /^conteudo-([\w-]+)$/.exec(sub), dn = /^disciplina-([\w-]+)$/.exec(sub), mj = /^minijogo-(MJ-\d+)(?:-(\d+))?$/.exec(sub); const jg = /^jogo-(JC-\d+)$/.exec(sub); const pa = /^pratica-(AP-\d+)$/.exec(sub);
     mergeExtras();
     if (ln) return openLesson(view, +ln[1]);
     if (mj) return openTreino(view, mj[1], +mj[2] || 0);
     if (jg) return openJogo(view, jg[1]);
+    if (pa) return openPratica(view, pa[1]);
     if (cn) return openContPage(view, cn[1]);
     if (dn) return discPage(view, dn[1]);
     const m = HC_CURSO.modulos[mod];
@@ -1786,6 +1801,7 @@ window.HC_cashFmt = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR', {
     <div class="wrap pf">
       <div class="pf-mod-open${openMod !== null ? ' show' : ''}" id="pf-mod-open"><div class="pf-mod-inner" id="pf-mod-inner">${openMod !== null ? modBody(openMod) : ''}</div></div>
       ${contsSection()}
+      <section class="pf-conts pf-mjs pf-pas" id="pf-pas" aria-label="Atividades práticas"></section>
       <section class="pf-conts pf-mjs" id="pf-mjs" aria-label="Minijogos"></section>
       <section class="pf-conts pf-mjs pf-jcs" id="pf-jcs" aria-label="Jogos para celular"></section>
     </div>`;
@@ -1794,6 +1810,7 @@ window.HC_cashFmt = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR', {
     { const on = view.querySelector('[data-online]'); if (on) load('curso/online.js').then(() => on.isConnected && window.HC_online.mount(on)).catch(() => {}); }
     { const bk = view.querySelector('[data-bank]'); if (bk) Promise.all([load('curso/banco.css'), load('curso/banco.js')]).then(() => bk.isConnected && window.HC_banco.mount(bk)).catch(() => bk.remove()); }
     jrRotate(view);
+    praticasSection(view);
     treinoSection(view);
     jogosSection(view);
     bindConts(view);
