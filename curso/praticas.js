@@ -195,6 +195,52 @@
         </div>
       </article>`;
   }
+  /* card "Em breve": canteiro de obras animado (guindaste trazendo um card novo, barras crescendo,
+     setas de atualização girando) e o texto flutuando, avisando que chegam atividades novas */
+  const soonHTML = () => `
+      <aside class="pa-soon" aria-label="Em breve, mais atividades práticas">
+        <span class="pa-soon-tape" aria-hidden="true"></span>
+        <div class="pa-soon-scene" aria-hidden="true">
+          <svg viewBox="0 0 280 220">
+            <g class="pa-soon-sync"><circle cx="40" cy="42" r="22" fill="rgba(56,189,248,.16)"/><path d="M29 38a12 12 0 0 1 21-5l3 3M51 46a12 12 0 0 1-21 5l-3-3" fill="none" stroke="#7dd3fc" stroke-width="3.4" stroke-linecap="round"/><path d="M54 29v8h-8M26 55v-8h8" fill="none" stroke="#7dd3fc" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></g>
+            <path class="pa-soon-tw" d="M98 24l2.5 6.5L107 33l-6.5 2.5L98 42l-2.5-6.5L89 33l6.5-2.5z" fill="#fde68a"/>
+            <path class="pa-soon-tw t2" d="M250 112l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#f0abfc"/>
+            <!-- guindaste -->
+            <g stroke="#facc15" stroke-width="3" fill="none" stroke-linejoin="round">
+              <path d="M214 196V34M226 196V34M214 34h12"/>
+              ${[50, 74, 98, 122, 146, 170].map((y) => `<path d="M214 ${y}l12 24M226 ${y}l-12 24" stroke-width="1.6"/>`).join('')}
+              <path d="M220 34l-16-16M220 34h-110M220 34h36M110 34l14 -10h96" stroke-width="2.6"/>
+            </g>
+            <rect x="246" y="34" width="16" height="16" rx="2" fill="#a16207"/>
+            <g class="pa-soon-hook">
+              <path d="M140 34v44" stroke="#e2e8f0" stroke-width="1.6"/>
+              <g class="pa-soon-load">
+                <rect x="112" y="78" width="56" height="40" rx="7" fill="#fff"/>
+                <rect x="112" y="78" width="56" height="11" rx="7" fill="#4285f4"/><rect x="112" y="84" width="56" height="5" fill="#4285f4"/>
+                <rect x="119" y="95" width="24" height="4" rx="2" fill="#cbd5e1"/><rect x="119" y="103" width="36" height="4" rx="2" fill="#e2e8f0"/>
+                <rect x="140" y="70" width="34" height="14" rx="7" fill="#22c55e"/><text x="157" y="80.5" text-anchor="middle" font-family="Inter,sans-serif" font-size="8.5" font-weight="800" fill="#fff">NOVO</text>
+              </g>
+            </g>
+            <!-- barras crescendo -->
+            ${[[24, 40, '#38bdf8'], [52, 62, '#818cf8'], [80, 86, '#c084fc'], [108, 112, '#f472b6']].map(([x, h, c], i) => `<rect class="pa-soon-bar" style="--i:${i}" x="${x}" y="${196 - h}" width="20" height="${h}" rx="5" fill="${c}"/>`).join('')}
+            <path class="pa-soon-trend" d="M30 160l28-22 28-24 30-26" fill="none" stroke="#4ade80" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path class="pa-soon-trend" d="M104 84l14 2-2 14" fill="none" stroke="#4ade80" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- cone e chão -->
+            <path d="M10 197h264" stroke="rgba(255,255,255,.2)" stroke-width="2" stroke-dasharray="6 6"/>
+            <g class="pa-soon-cone"><path d="M172 196l12-38h6l12 38z" fill="#f97316"/><path d="M178 178h18l2 7h-22zM182 165h10l1.5 5h-13z" fill="#fff"/><rect x="166" y="194" width="42" height="5" rx="2" fill="#ea580c"/></g>
+          </svg>
+        </div>
+        <div class="pa-soon-txt">
+          <span class="pa-soon-tag">${SVG('<path d="M2 18h20M4 18a8 8 0 0 1 16 0M12 6v4M9 7.5 10 10M15 7.5 14 10"/>', 2.2)}Em obras · novidades chegando</span>
+          <h3>Em breve, mais atividades práticas <em>para você produzir em sala</em></h3>
+          <p>A plataforma recebe atualizações com conteúdos novos toda semana. Nosso acervo não para de crescer!</p>
+          <div class="pa-soon-chips">
+            <span>${SVG('<path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5"/>', 2.2)}Toda semana</span>
+            <span>${SVG('<path d="M12 5v14M5 12h14"/>', 2.4)}Conteúdos novos</span>
+            <span>${SVG('<path d="m3 17 6-6 4 4 8-8M15 7h6v6"/>', 2.2)}Acervo crescendo</span>
+          </div>
+        </div>
+      </aside>`;
   const sectionHTML = () => `
       <div class="pf-mods-head">
         <h2 class="pf-st-title">Atividades práticas <span>Siga o passo a passo, crie no computador e ganhe moedas HC</span></h2>
@@ -203,7 +249,7 @@
           <button class="ap-paddle" data-padir="1" aria-label="Próximas atividades">${ARROW('m9 18 6-6-6-6')}</button>
         </div>` : ''}
       </div>
-      <div class="pf-mod-row pf-cont-row pf-mj-row pa-row" id="pf-pa-row">${ATIVIDADES.map(cardHTML).join('')}</div>`;
+      <div class="pf-mod-row pf-cont-row pf-mj-row pa-row" id="pf-pa-row">${ATIVIDADES.map(cardHTML).join('')}${soonHTML()}</div>`;
 
   async function section(box, onRow) {
     if (!box) return;

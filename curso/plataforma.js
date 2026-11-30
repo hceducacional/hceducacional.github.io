@@ -709,6 +709,19 @@ window.HC_cashFmt = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR', {
     { base: '46, 20, 26', a1: '251 113 133', a2: '251 146 60', a3: '250 204 21' },
     { base: '16, 20, 38', a1: '56 189 248', a2: '167 139 250', a3: '244 114 182' },
   ];
+  /* fundo da tela do curso: a cor de base de um dos cenários acima, lisa e parada (sem luzes nem animação,
+     para não pesar). Sorteia de novo a cada vez que o aluno entra na tela, nunca a mesma da vez anterior;
+     redesenhos na mesma visita mantêm a cor. */
+  let bgNovo = true;
+  addEventListener('hashchange', () => { bgNovo = true; });
+  function courseBg() {
+    if (!bgNovo && document.documentElement.style.getPropertyValue('--pf-bgc')) return;
+    bgNovo = false;
+    let last = -1; try { last = +localStorage.getItem('hc-pf-scene'); } catch {}
+    let i = Math.floor(Math.random() * (BG_SCENES.length - 1)); if (i >= last && last >= 0) i++;
+    try { localStorage.setItem('hc-pf-scene', String(i)); } catch {}
+    document.documentElement.style.setProperty('--pf-bgc', (BG_SCENES[i] || BG_SCENES[0]).base);
+  }
   function pageBg(view) {
     if (document.getElementById('pf-bgfx')) return; // já aberto (ex.: da disciplina para a aula): mantém o cenário
     let last = -1; try { last = +localStorage.getItem('hc-pf-scene'); } catch {}
@@ -1729,6 +1742,7 @@ window.HC_cashFmt = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR', {
     if (pa) return openPratica(view, pa[1]);
     if (cn) return openContPage(view, cn[1]);
     if (dn) return discPage(view, dn[1]);
+    courseBg();
     const m = HC_CURSO.modulos[mod];
     const first = HC_CURSO.modulos.slice(0, mod).reduce((a, x) => a + x.licoes.length, 0); // nº da 1ª lição do módulo - 1
     const nextM = HC_CURSO.modulos[mod + 1];
