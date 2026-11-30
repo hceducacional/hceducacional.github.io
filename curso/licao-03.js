@@ -5,7 +5,8 @@
 
    Curva de aprendizagem:
    1. Descoberta (1–4) ......... D (médio esquerdo em casa), E (médio esquerdo sobe) e I (médio direito sobe),
-                                 cada uma num estilo do acervo; depois duplas que vão e voltam da casa.
+                                 em estilos que as Lições 01 e 02 não usam no começo (Máquina de escrever, Dominós,
+                                 Roda-gigante e Painel do aeroporto); depois duplas que vão e voltam da casa.
    2. Primeiras palavras de verdade (6–8)
                                  Com D, E e I já dá para escrever palavras reais: eu, de, rei, deu, fui, rede, ferir…
    3. A sombra ganha mais letras (10 em diante)
@@ -13,7 +14,8 @@
       as outras letras seguem a regra da Lição 01 (mão esquerda → F, mão direita → J).
       Ex.: "um dia de cada vez" → "uj dif de ffdf fef".
    4. Consolidação: textos mais longos, sprint, a ponte para a Lição 04 e o desafio final.
-   Estilos novos nesta lição (acervo DG): Varal de luzes, Pipoca na panela, Quadro revelado e Lanterna no escuro.
+   Estilos nesta lição (acervo DG): Máquina de escrever, Dominós, Roda-gigante, Painel, Cofre, Ligue os pontos,
+   Varal de luzes, Pipoca na panela, Quadro revelado, Lanterna no escuro e Fogos — nenhum repete em dois níveis.
    Minijogos do acervo (MJ) entre os níveis: Varredura Hacker, Travessia dos Balões, Fila de Ancoragem,
    Corrida das Teclas, Resgate das Teclinhas, Palavras das Estrelas, Duelo no Penhasco, Saltos na Rede,
    Grande Prêmio das Teclas e Patrulha das Palavras — todos sorteando só F, J, U, R, K, D, E, I e Espaço.
@@ -40,23 +42,23 @@
     novas: ['d', 'e', 'i'], // as teclas que aparecem na capa da lição
     intro: 'Os dedos médios entram em cena: o médio esquerdo descansa no D e sobe até o E, e o médio direito, que já mora no K, sobe até o I. Com essas três letras, você já consegue escrever as primeiras palavras de verdade!',
     cards: [
-      ['D, E e I', 'O médio esquerdo no D e no E, o médio direito no I, sempre voltando para casa (teclas do fundo, jardim, trilha e outras cenas).'],
+      ['D, E e I', 'O médio esquerdo no D e no E, o médio direito no I, sempre voltando para casa (máquina de escrever, dominós, roda-gigante e outras cenas).'],
       ['Palavras de verdade', 'Eu, de, rei, rede, ferir… e a sombra das palavras agora mostra também o D, o E e o I.'],
-      ['Minijogos', 'Varredura Hacker, Balões, Fila, Corrida, Resgate, Estrelas, Duelo, Saltos, Grande Prêmio e Patrulha.'],
+      ['Minijogos', 'Resgate, Corrida, Estrelas, Balões, Varredura Hacker, Fila, Duelo, Saltos, Grande Prêmio e Patrulha.'],
     ],
     niveis: [
-      /* 1 · DESCOBERTA */
-      { tipo: 'typing', titulo: 'Introdução à tecla D (médio esquerdo)', nova: 'd', esteira: true, dica: 'O dedo médio esquerdo descansa no D, ao lado do F. O indicador não sai do F!', texto: 'd d d d fd fd df df dfd fdf' },
-      { tipo: 'typing', titulo: 'Introdução à tecla E (médio esquerdo)', nova: 'e', jardim: true, dica: 'O médio esquerdo sai do D, sobe um pouquinho até o E e volta. Cada toque, uma flor!', texto: 'e e e e de de ed ed ded ede' },
-      { tipo: 'typing', titulo: 'Introdução à tecla I (médio direito)', nova: 'i', trilha: true, dica: 'Agora o médio direito: sai do K, sobe até o I e volta. As folhas são os espaços.', texto: 'i i i i ki ki ik ik kik iki' },
-      { tipo: 'typing', titulo: 'Subir e voltar para casa', partitura: true, dica: 'Cada dupla sai de casa e volta. Escute: cada tecla nova toca a sua própria nota.', texto: 'de ki ed ik fe ji di id re ui ei ie' },
-      { tipo: 'hacker', titulo: 'Minijogo: Varredura Hacker', dica: 'Tecle a tecla destacada antes que o tempo acabe. Agora são nove teclas: olhe a letra e confie nos dedos!', meta: 10, velocidade: 1.6 },
+      /* 1 · DESCOBERTA (estilos diferentes das Lições 01 e 02) */
+      { tipo: 'typing', titulo: 'Introdução à tecla D (médio esquerdo)', nova: 'd', maquina: true, dica: 'O dedo médio esquerdo descansa no D, ao lado do F. Cada letra certa é carimbada no papel, e o indicador não sai do F!', texto: 'd d d d fd fd df df dfd fdf' },
+      { tipo: 'typing', titulo: 'Introdução à tecla E (médio esquerdo)', nova: 'e', domino: true, dica: 'O médio esquerdo sai do D, sobe um pouquinho até o E e volta. Cada toque certo derruba uma peça!', texto: 'e e e e de de ed ed ded ede' },
+      { tipo: 'typing', titulo: 'Introdução à tecla I (médio direito)', nova: 'i', roda: true, dica: 'Agora o médio direito: sai do K, sobe até o I e volta. A cabine de baixo é a da vez!', texto: 'i i i i ki ki ik ik kik iki' },
+      { tipo: 'typing', titulo: 'Subir e voltar para casa', painel: true, dica: 'Cada dupla sai de casa e volta, como as letras virando no painel do aeroporto.', texto: 'de ki ed ik fe ji di id re ui ei ie' },
+      { tipo: 'resgate', titulo: 'Minijogo: Resgate das Teclinhas', dica: 'Digite a letra de cada teclinha antes que a nave-vírus a puxe para cima. Agora são nove teclas: salve todas!', meta: 15 },
 
       /* 2 · PRIMEIRAS PALAVRAS DE VERDADE */
-      { tipo: 'typing', titulo: 'Primeiras palavras de verdade', cartoes: true, dica: 'Agora são palavras de verdade! Digite o cartão inteiro e só então o Espaço.', texto: 'eu de ir rei deu fui riu rir' },
-      { tipo: 'baloes', titulo: 'Minijogo: Travessia dos Balões', dica: 'Tecle a letra do balão que brilha. O seu balão vai descendo: tecle a próxima antes que ele chegue às nuvens!', meta: 20 },
-      { tipo: 'typing', titulo: 'Palavras de tamanhos diferentes', torre: true, dica: 'Cada palavra vira um andar da torre. Curta ou longa, o ritmo é o mesmo.', texto: 'e eu rei rede jurei ferir de fui kefir diferir' },
-      { tipo: 'fila', titulo: 'Minijogo: Fila de Ancoragem', dica: 'Nove colunas agora! Tecle cada tecla quando ela chegar ao alvo. Meta: 50 acertos.', meta: 50 },
+      { tipo: 'typing', titulo: 'Primeiras palavras de verdade', cofre: true, dica: 'Agora são palavras de verdade! Cada palavra é uma senha: digite certinho e aperte Espaço para abrir o cofre.', texto: 'eu de ir rei deu fui riu rir' },
+      { tipo: 'corrida', titulo: 'Minijogo: Corrida das Teclas', dica: 'Quando um vírus entrar na faixa verde, tecle a tecla dele e o robô dispara o laser. Quanto mais perto, melhor!', meta: 20 },
+      { tipo: 'typing', titulo: 'Palavras de tamanhos diferentes', pontos: true, dica: 'Cada letra certa liga o próximo ponto. Curta ou longa, cada palavra ajuda a formar o desenho!', texto: 'e eu rei rede jurei ferir de fui kefir diferir' },
+      { tipo: 'estrelas', titulo: 'Minijogo: Palavras das Estrelas', dica: 'Agora com palavras de verdade! Digite a palavra de uma estrela antes que o anel acabe, e Backspace troca de estrela.', meta: 10, palavras: PALAVRAS },
 
       /* 3 · A SOMBRA GANHA MAIS LETRAS */
       F({
@@ -68,12 +70,12 @@
           exemplo: sombra('um dia de'),
         },
       }),
-      { tipo: 'corrida', titulo: 'Minijogo: Corrida das Teclas', dica: 'Quando um vírus entrar na faixa verde, tecle a tecla dele e o robô dispara o laser. Quanto mais perto, melhor!', meta: 25 },
+      { tipo: 'baloes', titulo: 'Minijogo: Travessia dos Balões', dica: 'Tecle a letra do balão que brilha. O seu balão vai descendo: tecle a próxima antes que ele chegue às nuvens!', meta: 20 },
       F({ titulo: 'Sombra: os dedos certos', frase: 'Eu digito com os dedos certos', dica: 'Repare quantos D, E e I essa frase tem: eles aparecem de verdade na sombra.' }),
-      { tipo: 'resgate', titulo: 'Minijogo: Resgate das Teclinhas', dica: 'Digite a letra de cada teclinha antes que a nave-vírus a puxe para cima. Salve todas!', meta: 20 },
+      { tipo: 'hacker', titulo: 'Minijogo: Varredura Hacker', dica: 'Tecle a tecla destacada antes que o tempo acabe. Nove teclas: olhe a letra e confie nos dedos!', meta: 12, velocidade: 1.7 },
       { tipo: 'typing', titulo: 'Varal de luzes', varal: true, dica: 'Cada letra certa acende uma lâmpada. Acenda o varal inteiro!', texto: 'rede fere dure jure ferir ruiu deu rei' },
       F({ titulo: 'Sombra: a decisão', frase: 'Ele decidiu ir de trem para a cidade', dica: 'Muitos D, E e I! O médio esquerdo trabalha bastante: volte sempre para o D.' }),
-      { tipo: 'estrelas', titulo: 'Minijogo: Palavras das Estrelas', dica: 'Digite a palavra de uma estrela antes que o anel acabe. Palavras longas valem mais, e Backspace troca de estrela.', meta: 12, palavras: PALAVRAS },
+      { tipo: 'fila', titulo: 'Minijogo: Fila de Ancoragem', dica: 'Nove colunas! Tecle cada tecla quando ela chegar ao alvo. Meta: 50 acertos.', meta: 50 },
       { tipo: 'typing', titulo: 'Pipoca na panela', pipoca: true, dica: 'O milho da frente é o da vez: cada letra certa estoura uma pipoca. Encha o balde!', texto: 'kefir diferir urdir jurei durei fruir' },
       F({ titulo: 'Sombra: devagar e sempre', frase: 'Devagar e sempre se chega longe', dica: 'Precisão antes de velocidade: um toque certo vale mais do que três apressados.' }),
       { tipo: 'hacker', titulo: 'Minijogo: Varredura Hacker intermediária', dica: 'Os pacotes chegam mais rápido. Alterne entre as nove teclas sem olhar para baixo.', meta: 15, velocidade: 1.9 },

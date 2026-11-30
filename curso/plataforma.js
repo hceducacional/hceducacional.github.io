@@ -272,6 +272,7 @@ window.HC_cashFmt = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR', {
   let openMod = (() => { try { const v = sessionStorage.getItem('hc:pf:open'); return v === null ? null : +v; } catch { return null; } })();
   const saveOpen = () => { try { openMod === null ? sessionStorage.removeItem('hc:pf:open') : sessionStorage.setItem('hc:pf:open', String(openMod)); } catch {} };
   const ICO = {
+    users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
     bag: '<path d="M5 8h14l-1.2 12H6.2L5 8Z"/><path d="M9 8V7a3 3 0 0 1 6 0v1"/>',
     kbd: '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/>',
     flag: '<path d="M4 22V4M4 4h13l-2 4 2 4H4"/>',
@@ -1052,7 +1053,7 @@ window.HC_cashFmt = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR', {
     const l = lessonAt(n);
     if (!l?.arquivo) { introEnd(); location.hash = '#informatica/cursos'; return toast('Esta lição será montada em breve.'); }
     view.innerHTML = '<div class="wrap"><p class="me-loading">Carregando a lição…</p></div>';
-    try { await Promise.all([load('curso/licao.css'), load('curso/teclado.js'), load('curso/licao.js'), load(l.arquivo), load('curso/capas.css'), load('curso/capas-teclas.js').catch(() => {})]); }
+    try { await Promise.all([load('curso/licao.css'), load('curso/teclado.js'), load('curso/licao.js'), load(l.arquivo), load('curso/capas.css'), load('curso/capas-teclas.js').catch(() => {}), load('curso/online.js').catch(() => {})]); }
     catch { view.innerHTML = '<div class="wrap"><p class="me-loading">Não foi possível abrir a lição. Verifique a internet e tente de novo.</p></div>'; return introEnd(); }
     if (location.hash !== `#informatica/licao-${n}`) return introEnd();
     window.HC_licao.open(view, window.HC_LICOES[`licao-${n}`], lessonMeta(n));
@@ -1650,11 +1651,10 @@ window.HC_cashFmt = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR', {
                 <span class="pf-q-ico">${svg(ico)}</span>
                 <span class="pf-q-txt"><small>${label}</small><strong>${esc(val)}</strong><em>${esc(sub)}</em></span>
               </div>`).join('')}
-              ${j.passo ? `<a class="pf-q pf-q-go" href="${j.passo.href}" style="--c1:#ea580c;--c2:#fbbf24">
-                <span class="pf-q-ico">${svg(j.passo.ico)}</span>
-                <span class="pf-q-txt"><small>Próximo passo</small><strong>${esc(j.passo.txt)}</strong><em>${esc(j.passo.sub)}</em></span>
-                <span class="pf-q-btn">${j.passo.tag} ${svg('next')}</span>
-              </a>` : `<div class="pf-q" style="--c1:#ea580c;--c2:#fbbf24"><span class="pf-q-ico">${svg('flag')}</span><span class="pf-q-txt"><small>Próximo passo</small><strong>Tudo em dia</strong><em>Novos conteúdos aparecem aqui</em></span></div>`}
+              <div class="pf-q pf-q-on" data-online role="status" aria-live="polite" aria-label="Online agora" style="--c1:#16a34a;--c2:#4ade80">
+                <span class="pf-q-ico">${svg('users')}</span>
+                <span class="pf-q-txt"><small>Online agora</small><strong>Conectando…</strong><em>Vendo quem está na plataforma</em></span>
+              </div>
             </div>`;
   }
   /* palco do topo: decide a altura da imagem (--ih) e onde começam os cards (--sp).
@@ -1788,6 +1788,7 @@ window.HC_cashFmt = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR', {
     </div>`;
 
     bindLessons(view, view);
+    { const on = view.querySelector('[data-online]'); if (on) load('curso/online.js').then(() => on.isConnected && window.HC_online.mount(on)).catch(() => {}); }
     { const bk = view.querySelector('[data-bank]'); if (bk) Promise.all([load('curso/banco.css'), load('curso/banco.js')]).then(() => bk.isConnected && window.HC_banco.mount(bk)).catch(() => bk.remove()); }
     jrRotate(view);
     treinoSection(view);

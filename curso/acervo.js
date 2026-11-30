@@ -564,6 +564,7 @@
         { cod: 'PC-06', nome: 'Resultado e Saldo HC', icon: 'party', teste: { auto: 'moedas' }, desc: 'A tela final com estrelas, pontuação e recorde. As moedas voam das estrelas para o Saldo HC: 35,27 por estrela, +87,76 no Superstar e +97,43 no Megastar. O saldo pode ser gasto para reviver nos minijogos com vidas (MJ-01 a MJ-11).' },
         { cod: 'PC-07', nome: 'Cenários de cor', icon: 'sun', desc: 'Cada vez que a lição começa, um cenário é sorteado (Aurora boreal, Oceano profundo, Pôr do sol, Galáxia, Lavanda, Coral, Meia-noite) e pinta o cartão, as formas flutuantes, a folha e o teclado.' },
         { cod: 'PC-08', nome: 'Suporte (pular nível)', icon: 'lock', desc: 'O cadeado no topo do nível: com a senha do suporte, o professor escolhe "Ir para…" qualquer nível ou o resultado. Administradores já entram liberados.' },
+        { cod: 'PC-09', nome: 'Ritmo adaptativo', icon: 'clock', desc: 'Vale para todos os minijogos das lições: o ritmo já começa 10% mais calmo que o original e, quando o aluno erra muito, o jogo desacelera (cada erro −7%, cada vida perdida −10%, até 55% do ritmo), com o selo "Ritmo mais calmo para você". A cada 4 acertos seguidos o ritmo sobe 5% até voltar ao normal. No minijogo seguinte, parte do ajuste continua.' },
       ],
     },
     {

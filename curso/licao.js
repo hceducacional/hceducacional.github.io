@@ -396,7 +396,35 @@
     /* treino livre (Minijogos): o tempo do jogo corre mais devagar (TEST.ritmo < 1, sobe um pouco a cada nível).
        Todos os minijogos andam pelo dt de cada quadro, então desacelerar o dt deixa tudo mais calmo por igual. */
     const RITMO = TEST?.treino ? (TEST.ritmo || 1) : 1;
-    const tdt = (ms) => Math.min(.05, ms / 1000) * RITMO;
+    /* ritmo dos minijogos nas lições: um pouco mais calmo que o original (o treino livre já tem o RITMO próprio) */
+    const MJ_BASE = TEST?.treino ? 1 : .9;
+    /* ritmo adaptativo (todos os minijogos): se o aluno erra muito, o jogo desacelera; acertando em sequência,
+       volta aos poucos ao ritmo normal (nunca passa dele). Erro: −7%; vida perdida: −10% a mais; mínimo 55%.
+       A cada 4 acertos seguidos: +5%. No próximo minijogo, parte do ajuste continua (o aluno que sofreu não volta do zero). */
+    const AJ_MIN = .55;
+    let ajuste = 1, ajSeq = 0, ajAviso = 1;
+    const tdt = (ms) => Math.min(.05, ms / 1000) * RITMO * MJ_BASE * ajuste;
+    const ajGame = () => phase === 'play' && L.niveis[st.lvl] && L.niveis[st.lvl].tipo !== 'typing';
+    function ajBadge(calmo) {
+      const term = $q('#lc-stage > .lc-term'); if (!term) return;
+      term.querySelector('.lc-aj')?.remove();
+      const b = document.createElement('span');
+      b.className = 'lc-aj' + (calmo ? '' : ' up');
+      b.innerHTML = `<i aria-hidden="true"></i>${calmo ? 'Ritmo mais calmo para você' : 'Ritmo voltando ao normal'}`;
+      term.appendChild(b); setTimeout(() => b.remove(), 2600);
+    }
+    function ajErro(peso = .07) {
+      if (!ajGame()) return;
+      ajSeq = 0; ajuste = Math.max(AJ_MIN, ajuste - peso);
+      if (ajuste <= ajAviso - .12) { ajAviso = ajuste; ajBadge(true); } // avisa a cada degrau, sem repetir a cada erro
+    }
+    function ajAcerto() {
+      if (!ajGame() || ajuste >= 1) { ajSeq = 0; return; }
+      if (++ajSeq >= 4) {
+        ajSeq = 0; ajuste = Math.min(1, ajuste + .05);
+        if (ajuste >= ajAviso + .12 || ajuste >= 1) { ajAviso = ajuste; ajBadge(false); }
+      }
+    }
     let alive = true, busy = false, phase = 'welcome', tick = null, lvlStart = 0;
     let game = {}; // estado do nível atual (minijogos)
 
@@ -668,6 +696,7 @@
     /* acerto e erro valem para todos os tipos de nível */
     function hit(k) {
       presses.push(performance.now()); speedWake();
+      ajAcerto();
       const x = powerOn('xp3') ? 15 : powerOn('xp2') ? 10 : 5; // poderes de XP do personagem
       st.hits++; st.xp += x; gain(x); paintStats(); spark(); kb?.flash(k, true);
       if (powerOn('ima')) pw.coins += .25;
@@ -675,6 +704,7 @@
     }
     function miss(k) {
       if (powerOn('magico')) { if (k) kb?.flash(k, true); return; } // Teclado Mágico: o erro não conta
+      ajErro();
       st.errors++; { const was = st.xp; st.xp = Math.max(0, st.xp - (1 + Math.floor(Math.random() * 6))); gain(st.xp - was); } paintStats(); if (k) kb?.flash(k, false);
       score(false);
     }
@@ -755,6 +785,7 @@
     /* perder uma vida (todos os minijogos): com o Escudo ligado, a vida fica */
     function lifeLoss() {
       if (powerOn('escudo')) { replay($q('#lc-hk-lives'), 'shielded'); replay($q('#lc-pw'), 'block'); return game.lives; }
+      ajErro(.1);
       return Math.max(0, game.lives - 1);
     }
 
@@ -988,6 +1019,7 @@
       }, 100);
     }
     const KB_ICO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></svg>';
+    const LITE_ICO = '<svg class="lc-lite-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>';
     const kbHTML = () => `
       <div class="lc-kbar">
         <span class="lc-speed" id="lc-speed" data-heat="0" role="img" aria-label="Velocidade de digitação">
@@ -997,9 +1029,12 @@
             <span class="lc-spd-track"><span class="lc-speed-pill"><i id="lc-speed-fill" class="zero"></i></span></span>
           </span>
         </span>
-        <span class="lc-kbar-r">
-          <span class="lc-kbar-opts lc-lite" title="Menos animações, para computadores mais simples"><label><input type="checkbox" id="lc-lite" ${document.body.classList.contains('lc-leve') ? 'checked' : ''}><span></span>Modo leve</label></span>
-          <button type="button" class="lc-kbtn${kbOpen ? ' open' : ''}" id="lc-kbtn" aria-expanded="${kbOpen}" aria-controls="lc-kbpop">${KB_ICO}<span>${kbOpen ? 'Ocultar teclado' : 'Ver teclado virtual'}</span><b aria-hidden="true">⌄</b></button>
+        <span class="lc-kbar-r lc-ctl">
+          <span class="lc-dock-on" data-lc-online role="status" aria-live="polite"><span class="on-mdot" aria-hidden="true"></span><span class="on-mtxt">Online</span></span>
+          <i class="lc-dock-sep" aria-hidden="true"></i>
+          <span class="lc-kbar-opts lc-lite" title="Menos animações, para computadores mais simples"><label>${LITE_ICO}<em>Modo leve</em><input type="checkbox" id="lc-lite" role="switch" ${document.body.classList.contains('lc-leve') ? 'checked' : ''}><span></span></label></span>
+          <i class="lc-dock-sep" aria-hidden="true"></i>
+          <button type="button" class="lc-kbtn${kbOpen ? ' open' : ''}" id="lc-kbtn" aria-expanded="${kbOpen}" aria-controls="lc-kbpop">${KB_ICO}<span>${kbOpen ? 'Ocultar teclado' : 'Ver teclado virtual'}</span><b aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></b></button>
         </span>
       </div>`;
     /* teclado virtual numa janela suspensa, presa embaixo da tela (fora do cartão, para não mexer no layout);
@@ -1031,6 +1066,7 @@
       b.setAttribute('aria-expanded', open); b.querySelector('span').textContent = open ? 'Ocultar teclado' : 'Ver teclado virtual';
     }
     function kbMount() {
+      { const on = $q('[data-lc-online]'); if (on && window.HC_online) window.HC_online.mount(on, { mini: true }); else { on?.nextElementSibling?.remove(); on?.remove(); } } // quem está online agora (curso/online.js)
       kb?.destroy(); kb = null;
       if (!window.HC_teclado) return;
       const box = kbPopEl().querySelector('.lc-kb'); box.innerHTML = '';
@@ -1068,6 +1104,7 @@
     function levelRender() {
       busy = false; game = {}; lvlStart = st.time;
       const lv = L.niveis[st.lvl];
+      ajuste = Math.min(1, ajuste + .15); ajAviso = ajuste; ajSeq = 0; // cada minijogo começa um pouco mais perto do ritmo normal
       const isGame = lv.tipo !== 'typing';
       const main = $q('#lc-main');
       const t = (KIND_TINT[lv.tipo] || scene.base).split(',').map(Number);
@@ -2355,7 +2392,7 @@
       clearInterval(game.timer);
       game.timer = setInterval(() => {
         if (!alive || busy || game.paused || document.visibilityState !== 'visible') return;
-        game.left -= .05 * RITMO;
+        game.left -= .05 * RITMO * MJ_BASE * ajuste;
         if (game.left <= 0) {
           hackerBurst(game.target, false); miss(null); game.streak = 0;
           if (!hackerHurt('Falha: a ameaça passou pelo firewall')) return;
