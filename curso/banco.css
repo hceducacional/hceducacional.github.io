@@ -2,6 +2,8 @@
    BANCO HC EDUCACIONAL (curso/banco.js) — card em "Seu curso", no estilo dos cards .pf-jr
    ========================================================= */
 .pf-jr.bk { --c: #22c55e; --c2: #0e7490; display: flex; flex-direction: column; gap: 0; min-height: 230px; }
+/* fundo de cifrões e moedas (assets/moeda/fundo-banco-card.webp, ampliada para cobrir o card inteiro), com um véu escuro para o texto branco continuar legível */
+.pf-jr.bk { background: linear-gradient(160deg, rgba(12, 10, 6, .86) 0%, rgba(12, 10, 6, .74) 55%, rgba(12, 10, 6, .6) 100%), url(../assets/moeda/fundo-banco-card.webp) center / cover no-repeat, #2a1c05; }
 .pf-jr.bk .pf-jr-head { position: relative; }
 .bk-coin { flex: none; width: 54px; height: 54px; object-fit: contain; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, .45)); animation: bkFloat 4s ease-in-out infinite; }
 @keyframes bkFloat { 50% { transform: translateY(-5px) rotate(-6deg); } }
@@ -145,6 +147,10 @@ button.bk-peer:active { transform: scale(.96); }
   background: radial-gradient(60% 90% at 78% 50%, rgba(251, 191, 36, .5), rgba(251, 191, 36, 0) 70%), radial-gradient(40% 70% at 96% 10%, rgba(253, 224, 71, .35), transparent 70%), linear-gradient(115deg, #0d0a05 0%, #2a1c05 45%, #7a4a06 75%, #c98a0b 100%); }
 .bkp-hero-bg .pf-hero-img { height: 100%; }
 .bkp-hero-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(10, 8, 4, .85) 0%, rgba(10, 8, 4, .45) 55%, rgba(10, 8, 4, .15) 100%); }
+/* fundo de cifrões e moedas (assets/moeda/fundo-banco-conta.webp) no lugar da imagem do banner, ampliado para preencher;
+   véu escuro mais forte à esquerda, onde fica o saldo */
+.bkp-hero-bg { background: url(../assets/moeda/fundo-banco-conta.webp) center / cover no-repeat, #2a1c05; }
+.bkp-hero-bg::after { background: linear-gradient(90deg, rgba(12, 10, 6, .88) 0%, rgba(12, 10, 6, .74) 50%, rgba(12, 10, 6, .56) 100%); }
 
 /* fundo do app do banco (banco.js: #bk-bgfx): o cenário sorteado dos níveis das lições na tela inteira */
 html:has(body.bk-bg-on) { background: #0b0b10 !important; }
@@ -171,7 +177,14 @@ body.lc-leve #bk-bgfx::before { display: none; }
   background: rgba(255, 255, 255, .12); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 .bkp-back svg { width: 18px; height: 18px; }
 .bkp-back:hover { background: rgba(255, 255, 255, .2); }
-.bkp-logo { width: 40px; height: 40px; object-fit: contain; filter: drop-shadow(0 6px 12px rgba(0, 0, 0, .5)); }
+/* logo no canto: a mesma pílula clara da transição "Acessar conta" (aparece em qualquer fundo) */
+.bkp-logo { display: flex; align-items: center; height: 44px; padding: 4px; border-radius: 999px; background: linear-gradient(180deg, #fffdf5, #f3ead3);
+  box-shadow: 0 12px 28px -14px rgba(0, 0, 0, .8), 0 0 0 1px rgba(255, 255, 255, .6) inset; }
+.bkp-logo .bkt-mark { width: 36px; height: 36px; }
+.bkp-logo .bkt-mark img { width: 26px; height: 26px; }
+.bkp-logo-t { display: flex; flex-direction: column; justify-content: center; padding: 0 14px 0 9px; white-space: nowrap; line-height: 1.05; }
+.bkp-logo-t small { font-size: 8.5px; font-weight: 800; letter-spacing: .26em; text-transform: uppercase; color: #a16207; }
+.bkp-logo-t b { font-size: 14px; font-weight: 800; letter-spacing: -.02em; color: #1c1408; }
 .bkp-hero-in { display: flex; align-items: center; gap: clamp(16px, 3vw, 40px); margin-top: 18px; }
 .bkp-coin { position: relative; flex: none; display: grid; place-items: center; width: clamp(104px, 12vw, 170px); aspect-ratio: 1; }
 .bkp-coin img { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 20px 26px rgba(0, 0, 0, .55));

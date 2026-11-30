@@ -385,10 +385,10 @@ window.HC_banco = (() => {
     view.innerHTML = `
     <div class="bkp">
       <header class="bkp-hero">
-        <div class="bkp-hero-bg">${opt.bannerBg || ''}</div>
+        <div class="bkp-hero-bg"></div>
         <div class="bkp-top">
           <a class="bkp-back" href="#informatica/cursos">${svg('back')}Seu curso</a>
-          <img class="bkp-logo" src="assets/icons/logo-hc.webp" alt="HC" draggable="false">
+          <span class="bkp-logo"><span class="bkt-mark"><img src="assets/icons/logo-hc.webp" alt="HC" draggable="false"></span><span class="bkp-logo-t"><small>Banco</small><b>HC Educacional</b></span></span>
         </div>
         <div class="bkp-hero-in">
           <div class="bkp-coin" aria-hidden="true"><span class="bkp-ring"></span><span class="bkp-ring r2"></span><img src="${moedaSrc}" alt="" draggable="false"></div>
