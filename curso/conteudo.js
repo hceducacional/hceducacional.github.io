@@ -11,7 +11,7 @@
    Baixado só quando o aluno abre um conteúdo.
    ========================================================= */
 (() => {
-  const PRICE_AULA = 100, PRICE_PROVA = 500, PASS = 7, TEST_SALDO = 5000; // preço da nova tentativa (aula / avaliação), nota mínima, saldo fictício do teste
+  const PRICE_AULA = 100, PRICE_PROVA = 500, PRICE_INICIO = 150, PASS = 7, TEST_SALDO = 5000; // preço da nova tentativa (aula / avaliação), nota mínima, saldo fictício do teste
   const nota = (ok, n) => Math.round((ok / Math.max(1, n)) * 100) / 10; // 0 a 10, uma casa
   const fmtN = (v) => v.toLocaleString('pt-BR', { minimumFractionDigits: v % 1 ? 1 : 0, maximumFractionDigits: 1 });
   const fmtC = (v) => (window.HC_cashFmt ? window.HC_cashFmt(v) : (Math.round(v * 100) / 100).toFixed(2));
@@ -230,6 +230,8 @@
       }
       return intro();
     }
+    // questionário de aula só abre depois de pago (150 moedas em "Iniciar questionário", que já liga o relógio)
+    if (!ler && !exam && !st().fechada && !st().ini) return open(view, C0, { ...meta, modo: 'intro' });
     let part = Math.max(0, Math.min(P.length - 1, +st().part || 0)); // parte aberta (volta onde parou)
     let cur = -1, showResult = false, checking = null; // pergunta aberta; resultado geral; resposta em verificação {q, k}
 
@@ -313,6 +315,7 @@
       const s0 = st(), h = s0.hist || [], best = h.length ? Math.max(...h.map((x) => x.nota)) : null;
       const inProg = !s0.fechada && !!s0.ini, left = inProg ? s0.ini + LIM - Date.now() : LIM, esgot = inProg && left <= 0;
       const lidas = (s0.read || []).length, resp = Object.keys(s0.ans || {}).length;
+      let cobra = !exam && !s0.fechada && !s0.ini; // aula ainda não iniciada: começar custa PRICE_INICIO
       const go = s0.fechada ? (exam ? 'Ver resultado da avaliação' : 'Ver resultado do questionário') : esgot ? 'Ver a nota' : inProg ? (exam ? 'Continuar avaliação' : 'Continuar questionário') : (exam ? 'Iniciar avaliação' : 'Iniciar questionário');
       const fmtLeft = (ms) => { const m = Math.max(0, Math.ceil(ms / 60000)); return m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}min` : ''}` : `${m} min`; };
       /* cores da aula (as mesmas da capa); sem capa, a cor da disciplina */
@@ -338,7 +341,7 @@
         : inProg ? { t: 'run', ico: 'timer', b: `Em andamento · resta ${fmtLeft(left)}`, s: `${resp} de ${Q.length} perguntas respondidas. O tempo continua correndo.` }
         : { t: 'new', ico: 'bulb', b: exam ? 'Pronto para a avaliação?' : 'Pronto para começar?', s: exam ? 'Revise as aulas antes: na avaliação o material fica fechado.' : `Leia com calma (uns ${C.leitura || 10} min) e responda as perguntas de cada parte.` };
       const RULES = [
-        ['timer', `${fmtDur(LIMmin)} de prova`, `O tempo começa em <b>${exam ? 'Iniciar avaliação' : 'Iniciar questionário'}</b> e corre mesmo fora da página.`],
+        ['timer', `${fmtDur(LIMmin)} de prova`, exam ? 'O tempo começa em <b>Iniciar avaliação</b> e corre mesmo fora da página.' : `<b>Iniciar questionário</b> custa <b>${fmtC(PRICE_INICIO)}</b> do Saldo HC; o tempo começa ali e corre mesmo fora da página.`],
         ['lockc', 'Em ordem', exam ? 'Responda um bloco para abrir o próximo.' : 'Responda as perguntas de uma parte para abrir a próxima.'],
         ['warn', 'Se o tempo acabar', 'Envia o que você respondeu; em branco conta como errada.'],
         ['coin', 'Nota 7 para passar', `Nova tentativa: <b>${fmtC(PRICE)}</b> do Saldo HC. Vale a maior nota.`],
@@ -382,7 +385,7 @@
                 <div><span>Perguntas</span><b>${s0.fechada ? `${h[h.length - 1]?.ok ?? resp} de ${Q.length} certas` : `${resp} de ${Q.length} respondidas`}</b><i style="--p:${s0.fechada ? Math.round(((h[h.length - 1]?.ok ?? resp) / Math.max(1, Q.length)) * 100) : pResp}%"></i></div>
               </div>
               <div class="cx-acts">
-                <button type="button" class="cx-btn" data-modo="quiz">${go} ${svg('next')}</button>
+                <button type="button" class="cx-btn${cobra ? ' pay' : ''}" data-modo="quiz"><span class="cx-fill" aria-hidden="true"></span><span class="cx-btn-t">${go}</span>${cobra ? `<span class="cx-cost"><img src="${COIN}" alt="">${fmtC(PRICE_INICIO)}</span>` : svg('next')}</button>
                 ${exam ? '' : `<button type="button" class="cx-btn soft" data-modo="ler">${svg('book')} Ler material</button>`}
               </div>
             </div>
@@ -451,6 +454,12 @@
         if (t.classList.contains('ct-back')) { location.hash = meta.back || '#informatica/cursos'; return; }
         if (t.hasAttribute('data-test')) { delete testStores[id]; return open(view, C0, { ...meta, test: true, modo: 'intro' }); }
         if (t.hasAttribute('data-exittest')) { delete testStores[id]; return open(view, C0, { ...meta, test: false, modo: 'intro' }); }
+        if (t.dataset.modo === 'quiz' && cobra) {
+          // 1º toque pede confirmação no próprio botão; o ✕ cancela; o 2º toque paga
+          if (e.target.closest('.cx-x')) return askOff(t);
+          if (!t.classList.contains('ask')) return askOn(t);
+          return payStart(t);
+        }
         if (t.dataset.modo) {
           loader(t.dataset.modo === 'ler' ? 'ler' : s0.fechada ? 'res' : exam ? 'prova' : 'quiz', id, meta.tint);
           window.scrollTo(0, 0);
@@ -459,6 +468,45 @@
           return open(view, C0, { ...meta, modo: t.dataset.modo, verRes: !!s0.fechada, loading: true });
         }
       });
+      /* pagar para iniciar: o botão se enche de dourado (a cor da moeda), o saldo desce e o questionário abre */
+      let askT = 0;
+      function askOn(b) {
+        if (wallet.saldo() < PRICE_INICIO) return payStart(b); // sem saldo: já mostra o que falta
+        b.classList.add('ask'); b.querySelector('.cx-btn-t').textContent = 'Confirmar?';
+        b.insertAdjacentHTML('afterbegin', '<span class="cx-x" role="button" aria-label="Cancelar">✕</span>');
+        clearTimeout(askT); askT = setTimeout(() => askOff(b), 6000);
+        const out = (ev) => { if (!b.contains(ev.target)) askOff(b); };
+        setTimeout(() => document.addEventListener('pointerdown', out, { once: true }), 0);
+      }
+      function askOff(b) {
+        clearTimeout(askT); if (!b.classList.contains('ask') || b.classList.contains('paying')) return;
+        b.classList.remove('ask'); b.querySelector('.cx-x')?.remove(); b.querySelector('.cx-btn-t').textContent = exam ? 'Iniciar avaliação' : 'Iniciar questionário';
+      }
+      function payStart(b) {
+        clearTimeout(askT); b.querySelector('.cx-x')?.remove();
+        if (b.classList.contains('paying')) return;
+        const saldo = wallet.saldo();
+        if (saldo < PRICE_INICIO) {
+          b.classList.remove('broke'); void b.offsetWidth; b.classList.add('broke');
+          return say(`Faltam ${fmtC(PRICE_INICIO - saldo)} moedas para iniciar. Ganhe moedas concluindo as lições do curso.`);
+        }
+        if (!wallet.spend(PRICE_INICIO)) return;
+        const s1 = st(); if (!s1.ini) { s1.ini = Date.now(); S.save(); } // pago: o relógio começa aqui (não cobra de novo)
+        const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, T = reduce ? 150 : 1300;
+        const txt = b.querySelector('.cx-btn-t'), cost = b.querySelector('.cx-cost');
+        b.style.setProperty('--fill-t', `${T}ms`);
+        b.classList.add('paying');
+        txt.textContent = 'Pagando…';
+        const t0 = performance.now();
+        const run = (now) => {
+          const k = Math.min(1, (now - t0) / T), e = 1 - (1 - k) ** 3;
+          if (cost) cost.lastChild.textContent = `− ${fmtC(PRICE_INICIO * e)}`;
+          if (k < 1) return requestAnimationFrame(run);
+          b.classList.add('paid'); txt.textContent = 'Questionário liberado!';
+          setTimeout(() => { cobra = false; b.click(); }, reduce ? 100 : 650);
+        };
+        requestAnimationFrame(run);
+      }
       if (!meta.embed) window.scrollTo(0, 0);
       S.pull().then((changed) => { if (changed && w.isConnected) intro(); });
     }

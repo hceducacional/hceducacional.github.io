@@ -771,6 +771,40 @@ html:has(#view > .ct), body:has(#view > .ct) { background: #0d0d0f; }
 .cx-btn.soft > svg { transition: transform .3s ease; } .cx-btn.soft:hover > svg { transform: rotate(-8deg) scale(1.12); }
 body.lc-leve .cx-btn, body.lc-leve .cx-btn::after, body.lc-leve .cx-btn > svg { animation: none !important; }
 
+/* iniciar questionário custa moedas: selo com a moeda e, ao pagar, o botão se enche de dourado da esquerda para a direita */
+.cx-btn .cx-btn-t { position: relative; white-space: nowrap; }
+.cx-btn.pay { gap: 10px; padding: 10px 12px 10px 18px; }
+.cx-fill { position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit; transform: scaleX(0); transform-origin: left center;
+  background: linear-gradient(100deg, #b45309, #f59e0b 45%, #fde047 80%, #fff7c2); box-shadow: inset -6px 0 14px -4px rgba(255, 255, 255, .9); }
+.cx-btn.paying .cx-fill { transform: scaleX(1); transition: transform var(--fill-t, 1.3s) cubic-bezier(.33, 0, .2, 1); }
+.cx-btn.paid .cx-fill { box-shadow: none; }
+.cx-cost { position: relative; display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px 4px 5px; border-radius: 99px; font-size: 14px; font-weight: 800;
+  font-variant-numeric: tabular-nums; color: #fde68a; background: rgba(0, 0, 0, .28); box-shadow: inset 0 0 0 1px rgba(253, 224, 71, .4); }
+.cx-cost img { width: 20px; height: 20px; animation: cxCoin 2.4s ease-in-out infinite; }
+@keyframes cxCoin { 0%, 70%, 100% { transform: none; } 80% { transform: rotateY(180deg) scale(1.1); } 90% { transform: rotateY(360deg); } }
+.cx-btn.pay:hover .cx-cost { box-shadow: inset 0 0 0 1px #fde047, 0 0 14px -2px rgba(253, 224, 71, .7); }
+.cx-btn.paying { cursor: default; transform: none; filter: none; box-shadow: 0 16px 34px -14px #f59e0b, inset 0 0 0 1px rgba(253, 224, 71, .6); }
+.cx-btn.paying::after { animation: none; transform: translateX(-120%); }
+.cx-btn.paying .cx-btn-t, .cx-btn.paying .cx-cost { text-shadow: 0 1px 2px rgba(120, 53, 15, .6); }
+.cx-btn.paying .cx-cost img { animation: cxCoinSpin .5s linear infinite; }
+@keyframes cxCoinSpin { to { transform: rotateY(360deg); } }
+.cx-btn.paid { animation: cxPaid .5s ease; }
+.cx-btn.paid .cx-cost { color: #fff; background: rgba(120, 53, 15, .35); }
+@keyframes cxPaid { 40% { transform: scale(1.04); } 100% { transform: none; } }
+.cx-btn.broke { animation: cxBroke .45s ease; }
+@keyframes cxBroke { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+body.lc-leve .cx-cost img { animation: none !important; }
+/* confirmação no próprio botão: borda dourada pulsando, "Confirmar?" e um ✕ para desistir */
+.cx-btn.ask { box-shadow: 0 16px 30px -16px #f59e0b, inset 0 0 0 2px #fde047; animation: cxAsk 1.2s ease-in-out infinite; }
+.cx-btn.ask::after { animation: none; transform: translateX(-120%); }
+@keyframes cxAsk { 50% { box-shadow: 0 0 0 5px rgba(253, 224, 71, .22), inset 0 0 0 2px #fde047; } }
+.cx-x { display: grid; place-items: center; flex: none; width: 30px; height: 30px; margin-right: auto; border-radius: 50%; font-size: 13px; font-weight: 800;
+  background: rgba(0, 0, 0, .3); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25); animation: ctUp .25s ease both; }
+.cx-x:hover { background: rgba(0, 0, 0, .5); }
+.cx-btn.ask .cx-btn-t { animation: ctUp .25s ease both; }
+.cx-btn.ask .cx-cost { margin-left: auto; }
+body.lc-leve .cx-btn.ask { animation: none; }
+
 @media (max-width: 999px) {
   .cx-main { grid-template-columns: minmax(0, 1fr); }
   .cx-rules { grid-template-columns: repeat(2, minmax(0, 1fr)); }

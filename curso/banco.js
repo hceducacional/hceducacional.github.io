@@ -194,6 +194,7 @@ window.HC_banco = (() => {
       const from = box.querySelector('.bk-pair .me'), to = box.querySelector('[data-to] .bk-av');
       await coins(from, to, data.valor);
       countTo(before, saldo());
+      receipt({ tipo: 'enviado', valor: +data.valor, id: data.id, de: meInfo(), para: t });
       dispatchEvent(new CustomEvent('hc-banco', { detail: { tipo: 'enviado', valor: data.valor } }));
       box.classList.add('sent');
       const m = box.querySelector('.bk-err'); if (m) { m.className = 'bk-ok'; m.innerHTML = `${svg('check')} Enviado: <b>${fmt(data.valor)}</b> para ${first(t.nome)}`; }
@@ -211,7 +212,8 @@ window.HC_banco = (() => {
     const fromPoll = prev !== undefined, before = fromPoll ? prev : saldo();
     if (!fromPoll) await C().pullBanco().catch(() => {});
     if (saldo() <= before) C().setBanco({ recebido: C().get().recebido + +p.valor, enviado: C().get().enviado }); // aviso chegou antes do extrato
-    if (!box?.isConnected) return;
+    const rc = () => receipt({ tipo: 'recebido', valor: +p.valor, id: p.id, de: { nome: p.nome, foto: p.foto, focus: p.focus }, para: meInfo() });
+    if (!box?.isConnected) return rc();
     busy = true;
     const src = box.querySelector(`[data-peer="${CSS.escape(p.de || '')}"] .bk-av`) || box.querySelector('.pf-jr-badge');
     const dst = box.querySelector('.bk-radar .me') || box.querySelector('.bk-val');
@@ -219,6 +221,7 @@ window.HC_banco = (() => {
     const m = box.querySelector('.bk-msg'); if (m) m.innerHTML = `<b>${first(p.nome)}</b> te enviou <b class="in">+${fmt(+p.valor)}</b>`;
     await coins(src, dst, +p.valor);
     countTo(before, saldo());
+    rc();
     dispatchEvent(new CustomEvent('hc-banco', { detail: { tipo: 'recebido', valor: +p.valor } }));
     if (navigator.vibrate) try { navigator.vibrate([30, 40, 30]); } catch {}
     setTimeout(() => { busy = false; box.classList.remove('got'); if (mode === 'recv' && box.isConnected) pairing(); }, 2800);
@@ -254,6 +257,60 @@ window.HC_banco = (() => {
     const t0 = performance.now(), D = 900;
     const step = (t) => { const k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(from + (to - from) * e); if (k < 1 && el.isConnected) requestAnimationFrame(step); };
     requestAnimationFrame(step); shown = to;
+  }
+
+  /* ---------- comprovante em tela cheia (quem envia vê um, quem recebe vê outro); fecha sozinho em 6 s ---------- */
+  const RECEIPT_MS = 6000;
+  function receipt({ tipo, valor, id, de, para }) {
+    document.querySelector('.bkr')?.remove();
+    const env = tipo === 'enviado', quando = new Date();
+    const data = quando.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' }).replace('.', '');
+    const nm = (x) => first(x?.nome);
+    const el = document.createElement('div');
+    el.className = `bkr ${env ? 'env' : 'rec'}`;
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'bkr-t');
+    el.style.setProperty('--ms', `${RECEIPT_MS}ms`);
+    el.innerHTML = `
+      <div class="bkr-bg" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="bkr-card">
+        <div class="bkr-check" aria-hidden="true"><span></span><span></span><em class="bkr-halo"></em>${Array.from({ length: 10 }, (_, i) => `<b class="bkr-spark" style="--a:${i * 36}deg;--d:${(i % 2) * 14}px"></b>`).join('')}<div class="bkr-disc"><svg viewBox="11 11 30 30"><path d="M16 27l6.5 6.5L36 20"/></svg></div></div>
+        <small class="bkr-st" id="bkr-t">${env ? 'Transferência enviada' : 'Transferência recebida'}</small>
+        <div class="bkr-val"><img src="${moedaSrc}" alt=""><b>${env ? '−' : '+'}<span>${fmt(0)}</span></b></div>
+        <p class="bkr-msg">${env ? `<b>${nm(para)}</b> recebeu <b>${fmt(valor)}</b> moedas HC enviadas por você.` : `Você recebeu <b>${fmt(valor)}</b> moedas HC de <b>${nm(de)}</b>.`}</p>
+        <div class="bkr-people">
+          <div class="bkr-p">${ava(de, 'bkr-av')}<b>${env ? 'Você' : nm(de)}</b><small>Enviou</small></div>
+          <div class="bkr-flow" aria-hidden="true"><i></i><img src="${moedaSrc}" alt=""><img src="${moedaSrc}" alt=""><img src="${moedaSrc}" alt=""></div>
+          <div class="bkr-p">${ava(para, 'bkr-av')}<b>${env ? nm(para) : 'Você'}</b><small>Recebeu</small></div>
+        </div>
+        <dl class="bkr-info">
+          <div><dt>Status</dt><dd class="ok">${svg('check')}Confirmado</dd></div>
+          <div><dt>Data</dt><dd>${data} · ${quando.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</dd></div>
+          ${id ? `<div><dt>Código</dt><dd>#${esc(String(id)).padStart(6, '0')}</dd></div>` : ''}
+        </dl>
+        <button type="button" class="bkr-ok">Fechar</button>
+        <div class="bkr-time" aria-hidden="true"><i></i></div>
+      </div>`;
+    document.body.append(el);
+    document.documentElement.classList.add('bkr-lock');
+    requestAnimationFrame(() => el.classList.add('in'));
+    // o valor conta de 0 até o total
+    const out = el.querySelector('.bkr-val span'), t0 = performance.now() + 450, D = 1100;
+    const step = (t) => { const k = Math.min(1, Math.max(0, (t - t0) / D)), e = 1 - Math.pow(1 - k, 3); out.textContent = fmt(valor * e); if (k < 1 && el.isConnected) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+    if (navigator.vibrate) try { navigator.vibrate(env ? 40 : [30, 40, 30]); } catch {}
+    let tm = 0;
+    const close = () => {
+      clearTimeout(tm); removeEventListener('keydown', onKey);
+      if (!el.classList.contains('in')) return;
+      el.classList.remove('in'); el.classList.add('out');
+      document.documentElement.classList.remove('bkr-lock');
+      setTimeout(() => el.remove(), 500);
+    };
+    const onKey = (e) => { if (e.key === 'Escape') close(); };
+    addEventListener('keydown', onKey);
+    el.querySelector('.bkr-ok').addEventListener('click', close);
+    tm = setTimeout(close, RECEIPT_MS);
+    setTimeout(() => el.querySelector('.bkr-ok')?.focus({ preventScroll: true }), 300);
   }
 
   /* ---------- montar ---------- */
@@ -416,5 +473,5 @@ window.HC_banco = (() => {
     setTimeout(() => el.classList.add('out'), 3300);
     setTimeout(() => el.remove(), 4200);
   }
-  return { mount, page };
+  return { mount, page, receipt };
 })();
