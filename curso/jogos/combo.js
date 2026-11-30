@@ -515,9 +515,11 @@
     };
     /* widget do topo (tela inicial e fases): uma placa que gira entre as suas faces, como um prisma.
        Tela inicial: distintivo ⇄ saldo HC. Fase: jogadas e objetivos → distintivo → saldo HC.
-       Alterna sozinha; um toque passa para a próxima. Na fase, cada estrela conquistada gira a placa
-       até o saldo e a animação do dinheiro acontece ali dentro */
-    const swapHTML = (mini, info = '') => {
+       Tela inicial: alterna sozinha; um toque passa para a próxima.
+       Fase ("solto"): sem moldura, flutuando na tela, e fica parada em jogadas/objetivos; só troca com um toque.
+       Cada estrela conquistada gira a placa até o saldo, a animação do dinheiro acontece ali dentro e depois
+       ela volta sozinha para jogadas/objetivos */
+    const swapHTML = (mini, info = '', solto = false) => {
       const faces = [
         info && { t: 6000, h: `<div class="oc-info">${info}</div>` },
         { t: 5000, h: distintivo(mini ? 'mini' : '') },
@@ -530,12 +532,12 @@
                 </div>` },
       ].filter(Boolean);
       return `
-          <div class="oc-swap${mini ? ' mini' : ''}" role="button" tabindex="0" aria-label="Alternar informações">
+          <div class="oc-swap${mini ? ' mini' : ''}${solto ? ' solto' : ''}" role="button" tabindex="0" aria-label="Alternar informações">
             <div class="oc-swap-in">${faces.map((f, k) => `<div class="oc-face${k ? '' : ' on'}${f.saldo ? ' sd' : ''}" data-t="${f.t}">${f.h}</div>`).join('')}</div>
             <span class="oc-swap-dots" aria-hidden="true">${faces.map((_, k) => `<i${k ? '' : ' class="on"'}></i>`).join('')}</span>
           </div>`;
     };
-    function ligaSwap(sw) {
+    function ligaSwap(sw, auto = true) {
       const inn = sw.querySelector('.oc-swap-in'), faces = [...sw.querySelectorAll('.oc-face')], dots = [...sw.querySelectorAll('.oc-swap-dots i')];
       const N = faces.length, A = 360 / N, iSaldo = faces.findIndex((f) => f.classList.contains('sd'));
       let pos = 0, t = 0, preso = false;
@@ -547,7 +549,7 @@
         dots.forEach((d, k) => d.classList.toggle('on', k === atual()));
       };
       const vai = (k) => { let d = ((k - atual()) % N + N) % N; pos += d; poe(); return d; }; // sempre gira para o mesmo lado
-      const agenda = () => { clearTimeout(t); if (preso) return; t = setTimeout(() => { if (!vivo || !sw.isConnected || preso) return; vai(atual() + 1); agenda(); }, +faces[atual()].dataset.t || 4000); };
+      const agenda = () => { clearTimeout(t); if (preso || !auto) return; t = setTimeout(() => { if (!vivo || !sw.isConnected || preso) return; vai(atual() + 1); agenda(); }, +faces[atual()].dataset.t || 4000); };
       const toque = () => { if (preso) return; vai(atual() + 1); agenda(); };
       sw.addEventListener('click', toque);
       sw.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toque(); } });
@@ -556,7 +558,7 @@
       agenda();
       return {
         saldo() { clearTimeout(t); preso = true; return iSaldo < 0 ? 0 : vai(iSaldo) ? 800 : 0; }, // gira até o saldo e segura ali
-        solta() { preso = false; agenda(); },
+        solta() { preso = false; if (!auto) vai(0); agenda(); }, // na fase: volta para jogadas/objetivos
       };
     }
     /* cenário da tela inicial e do carregamento, no mesmo estilo do mapa: céu com circuitos e estrelinhas,
@@ -1205,7 +1207,7 @@
         </svg>
         ${[[6, 8, 0], [38, 6, 3.6], [-10, 18, 7.1]].map(([x, y, dl], k) => `<i class="cd-shoot" style="left:${x}%;top:${y}%;--dl:${dl}s;--t:${9 + k * 2.5}s"></i>`).join('')}
         <div class="cd-score">
-          ${swapHTML(true, `<div class="cd-mov"><b id="cd-mov">${mov}</b><small>jogadas</small></div><div class="oc-info-obj"><small>Objetivo</small><div class="cd-objs" id="cd-objs"></div></div>`)}
+          ${swapHTML(true, `<div class="cd-mov"><b id="cd-mov">${mov}</b><small>jogadas</small></div><div class="oc-info-fase"><small>Fase</small><b>${n}</b><em>${lv.zona + 1}. ${esc(z.nome)}</em></div><div class="oc-info-obj"><small>Objetivo</small><div class="cd-objs" id="cd-objs"></div></div>`, true)}
           <div class="cd-lin" id="cd-arc">
             <div class="cd-lin-top">
               <div class="cd-pts"><b id="cd-pts">0</b><small>pontos</small></div>
@@ -1224,7 +1226,7 @@
 
         <div class="cd-banner" id="cd-banner"></div>`, 'cd-s-game');
       const board = s.querySelector('#cd-board'), fx = s.querySelector('#cd-fx'), stage = s.querySelector('#cd-stage');
-      const swap = s.querySelector('.oc-swap') ? ligaSwap(s.querySelector('.oc-swap')) : null; // distintivo ⇄ saldo no topo
+      const swap = s.querySelector('.oc-swap') ? ligaSwap(s.querySelector('.oc-swap'), false) : null; // jogadas/objetivos → distintivo → saldo (só com toque)
       s.style.setProperty('--zc', z.cor); // o tabuleiro usa a cor da zona para se destacar do fundo
       const els = new Map();
       let cell = 40;
@@ -1264,10 +1266,28 @@
 
       /* ---------- HUD ---------- */
       let ptsMostrado = 0, starsMostradas = 0;
+      /* objetivos no topo: cabem 2 por vez; com mais de 2, eles se alternam sozinhos de 2 em 2 */
+      let objPag = 0;
+      function objPagina(anima) {
+        const box = s.querySelector('#cd-objs'); if (!box) return;
+        const itens = [...box.children], pags = Math.ceil(itens.length / 2);
+        if (objPag >= pags) objPag = 0;
+        itens.forEach((el, k) => {
+          const ve = itens.length <= 2 || Math.floor(k / 2) === objPag;
+          el.hidden = !ve;
+          if (ve && anima) { el.classList.remove('vem'); void el.offsetWidth; el.classList.add('vem'); }
+        });
+      }
+      const objTimer = setInterval(() => {
+        if (!vivo || !s.isConnected) return clearInterval(objTimer);
+        const n = s.querySelector('#cd-objs')?.children.length || 0;
+        if (n > 2) { objPag = (objPag + 1) % Math.ceil(n / 2); objPagina(true); }
+      }, 3200);
       function hud() {
         s.querySelector('#cd-mov').textContent = mov;
         s.querySelector('.cd-mov').classList.toggle('low', mov <= 5);
         s.querySelector('#cd-objs').innerHTML = objHTML(lv, M, O, pts13());
+        objPagina(false);
         const p = pts13();
         s.querySelector('#cd-afill').style.width = `${barPct(p).toFixed(2)}%`;
         const st = starsOf(p);
@@ -1302,7 +1322,7 @@
          1) a placa vira do distintivo para o saldo (o mesmo giro da alternância);
          2) a moeda gira, as moedinhas voam da estrela até ela, o "+0,00" sobe até o valor ganho, setas verdes
             sobem na placa e o Saldo HC cresce;
-         3) o valor brilha, o "+" some e a placa volta a alternar sozinha */
+         3) o valor brilha, o "+" some e a placa volta para jogadas/objetivos */
       async function moedasNoArco(de, valor) {
         const card = s.querySelector('.oc-swap .oc-wcard'), alvo = card?.querySelector('.ocw-coin');
         if (!card || !de.isConnected || !swap) { setSaldo(saldoTela + valor); return; }
