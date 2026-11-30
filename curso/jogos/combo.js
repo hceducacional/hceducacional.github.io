@@ -80,8 +80,8 @@
     som: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',
     mudo: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/>',
     ajuda: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7M12 17h.01"/>',
-    martelo: '<path d="M14 6l4 4M5 19l8.5-8.5M12 4.5l2-2 7.5 7.5-2 2zM9.5 8l5 5"/>',
-    embaralhar: '<path d="M4 7h3c4 0 6 10 10 10h3M17 14l3 3-3 3M4 17h3c1.6 0 2.8-1.5 3.8-3.5M13.2 9.5C14.2 8 15.4 7 17 7h3M17 4l3 3-3 3"/>',
+    martelo: () => { nota(180, { d: .26, vol: .18, glide: .55, at: .003 }); nota(1800, { d: .12, vol: .025, at: .002 }); nota(2650, { d: .08, vol: .015, at: .002 }); ruido(.16, { vol: .1, de: 1600, ate: 300, q: 1 }); },
+    embaralhar: () => { ruido(.5, { vol: .06, de: 800, ate: 3000, q: 1.4 }); [0, 1, 2, 3, 4].forEach((k) => { nota(392 + k * 50, { d: .07, tipo: 'triangle', vol: .04, quando: k * .07, corte: 3200 }); clique(.012, 4000, k * .07); }); },
     refresh: '<path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5"/>',
     mapa: '<path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/>',
     mais: '<path d="M12 5v14M5 12h14"/>',
@@ -96,7 +96,7 @@
     pontos: svgP('<path d="M20 6l4.2 8.6 9.4 1.4-6.8 6.6 1.6 9.4L20 27.5 11.6 32l1.6-9.4L6.4 16l9.4-1.4z"/>'),
     listras: svgP('<rect x="6" y="6" width="28" height="28" rx="7"/><path d="M6 16h28M6 24h28"/>'),
     sobrecarga: svgP('<circle cx="20" cy="20" r="13"/><path d="M22 9l-6 12h8l-6 11" stroke-width="2.6"/>'),
-    nuvem: svgP(NUVEM),
+    nuvem: () => { [392, 494, 587, 784, 988].forEach((f, k) => { nota(f, { d: .6, vol: .045, quando: k * .05, at: .015 }); nota(f * 2, { d: .2, vol: .012, quando: k * .05 }); }); nota(196, { d: .5, vol: .05, at: .04 }); ruido(.55, { vol: .04, de: 3200, ate: 900, at: .12 }); },
     virus: svgP('<circle cx="20" cy="20" r="8"/><path d="M20 6v6M20 28v6M6 20h6M28 20h6M10 10l4 4M26 26l4 4M10 30l4-4M26 14l4-4"/><circle cx="17" cy="18" r="1.4" fill="#fff"/><circle cx="23" cy="21" r="1.4" fill="#fff"/>'),
     blocos: svgP('<rect x="6" y="8" width="28" height="24" rx="3"/><path d="M6 16h28M6 24h28M15 8v8M26 16v8M15 24v8"/><path d="M22 10l-3 5 4 3-3 5" stroke="#fde047"/>'),
     arquivos: svgP(ARQ),
@@ -151,7 +151,15 @@
       if (!ac) {
         ac = new (window.AudioContext || window.webkitAudioContext)();
         const comp = ac.createDynamicsCompressor(); comp.threshold.value = -20; comp.ratio.value = 4; comp.attack.value = .004; comp.release.value = .2;
-        const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; lp.Q.value = .5;
+        /* equalização dos efeitos (antes era um passa-baixa em 2600 Hz, que abafava tudo): tira o grave que o
+           alto-falante do celular não toca e só embola (abaixo de ~100 Hz), baixa um pouco o "lamaçal" em 250 Hz,
+           realça a faixa de presença (3 kHz, onde o ouvido entende o som) e só apara o chiado acima de 11 kHz */
+        const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 100; hp.Q.value = .6;
+        const ls = ac.createBiquadFilter(); ls.type = 'lowshelf'; ls.frequency.value = 250; ls.gain.value = -3;
+        const pr = ac.createBiquadFilter(); pr.type = 'peaking'; pr.frequency.value = 3000; pr.Q.value = .8; pr.gain.value = 3.5;
+        const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 11000; lp.Q.value = .5;
+        hp.connect(ls); ls.connect(pr); pr.connect(lp);
+        const revHp = ac.createBiquadFilter(); revHp.type = 'highpass'; revHp.frequency.value = 380; // eco sem grave (não embola)
         const rev = ac.createConvolver(), len = Math.floor(ac.sampleRate * 1.2), buf = ac.createBuffer(2, len, ac.sampleRate);
         for (let ch = 0; ch < 2; ch++) { const d = buf.getChannelData(ch); for (let k = 0; k < len; k++) d[k] = (Math.random() * 2 - 1) * (1 - k / len) ** 3; }
         rev.buffer = buf;
@@ -159,7 +167,7 @@
         const master = ac.createGain(); master.gain.value = .9;
         bus = ac.createGain(); bus.gain.value = volFx;
         musBus = ac.createGain(); musBus.gain.value = volMus * 2; musBus.connect(ac.destination); // 50% = volume original das músicas
-        bus.connect(lp); lp.connect(comp); bus.connect(rev); rev.connect(wet); wet.connect(comp); comp.connect(master); master.connect(ac.destination);
+        bus.connect(hp); lp.connect(comp); bus.connect(revHp); revHp.connect(rev); rev.connect(wet); wet.connect(comp); comp.connect(master); master.connect(ac.destination);
       }
       if (ac.state === 'suspended') ac.resume();
       return ac;
@@ -191,7 +199,11 @@
       src.connect(fl); fl.connect(g); g.connect(bus); src.start(t); src.stop(t + d + .05);
     } catch {}
   }
-  const PENTA = [196, 220, 262, 294, 330, 392, 440, 523]; // Sol 3 … Dó 5
+  /* escala das combinações em cascata: uma oitava acima da antiga (Sol 4 … Dó 6), na faixa que o celular toca bem;
+     o "corpo" grave vem de uma camada uma oitava abaixo, curtinha */
+  const PENTA = [392, 440, 523, 587, 659, 784, 880, 1047];
+  /* estalo: ruído bem curto só nos agudos, dá o "ataque" nítido do som (o que faz ele soar perto e limpo) */
+  const clique = (vol = .03, f = 3500, quando = 0) => ruido(.03, { vol, de: f, tipo: 'highpass', q: .7, at: .002, quando });
   /* motor do OVERCLOCK: um ronco grave e elétrico que fica ligado enquanto o modo overclock dura
      (dois serrotes levemente desafinados + um quadrado uma oitava acima, num filtro que pulsa rápido).
      Ao desligar, a rotação cai (a altura desce) e o som some, como uma máquina desacelerando */
@@ -308,22 +320,22 @@
     } catch {}
   }
   const SOM = {
-    ui: () => { nota(190, { d: .1, tipo: 'triangle', vol: .09, glide: .65, corte: 900 }); ruido(.05, { vol: .03, de: 1200, q: 2 }); },
+    ui: () => { nota(392, { d: .09, tipo: 'triangle', vol: .07, glide: .7, corte: 3200 }); nota(196, { d: .06, vol: .04, glide: .7 }); clique(.025, 3000); },
     abre: () => { nota(196, { d: .45, vol: .07, at: .04 }); nota(294, { d: .45, vol: .05, at: .05, quando: .05 }); ruido(.3, { vol: .04, de: 300, ate: 1400, at: .12 }); },
     fecha: () => { nota(262, { d: .18, tipo: 'triangle', vol: .06, glide: .7, corte: 1200 }); },
     nivel: () => { nota(147, { d: .26, vol: .16, glide: 1.5 }); nota(294, { d: .18, tipo: 'triangle', vol: .05, quando: .06, corte: 1400 }); },
     entrar: () => { ruido(.55, { vol: .09, de: 220, ate: 1800, at: .2 }); [196, 247, 294, 392].forEach((f, k) => nota(f, { d: .5, tipo: 'triangle', vol: .06, quando: .12 + k * .06, corte: 1600 })); },
-    troca: () => { ruido(.13, { vol: .05, de: 350, ate: 900, q: 1.4 }); nota(220, { d: .11, vol: .05, glide: 1.25 }); },
-    erro: () => { nota(123, { d: .16, tipo: 'triangle', vol: .12, corte: 600 }); nota(98, { d: .2, tipo: 'triangle', vol: .12, quando: .11, corte: 500 }); },
-    pop: (n) => { const f = PENTA[Math.min(Math.max(n - 1, 0), PENTA.length - 1)]; nota(f, { d: .3, vol: .14, at: .004 }); nota(f * 2, { d: .12, tipo: 'triangle', vol: .03, corte: 1500 }); ruido(.04, { vol: .03, de: 900, q: 3 }); },
-    esp: () => { nota(130, { d: .38, tipo: 'sawtooth', vol: .05, glide: 2, corte: 700 }); nota(392, { d: .5, vol: .06, quando: .1 }); nota(523, { d: .45, vol: .035, quando: .16 }); },
-    raio: () => { ruido(.38, { vol: .12, de: 250, ate: 2200, q: 1.2 }); nota(98, { d: .35, tipo: 'sawtooth', vol: .05, glide: 2.2, corte: 500 }); },
-    boom: () => { ruido(.55, { vol: .32, de: 380, ate: 50, tipo: 'lowpass', q: .7, at: .005 }); nota(72, { d: .55, vol: .26, glide: .5, at: .004 }); },
+    troca: () => { ruido(.12, { vol: .045, de: 700, ate: 2600, q: 1.2 }); nota(523, { d: .1, vol: .04, glide: 1.3 }); nota(262, { d: .07, tipo: 'triangle', vol: .03, glide: 1.2 }); clique(.02, 4000, .01); },
+    erro: () => { nota(247, { d: .15, tipo: 'triangle', vol: .09, corte: 2400 }); nota(247, { d: .12, tipo: 'square', vol: .015, corte: 1800 }); nota(185, { d: .2, tipo: 'triangle', vol: .09, quando: .11, corte: 2000 }); nota(185, { d: .16, tipo: 'square', vol: .015, quando: .11, corte: 1500 }); },
+    pop: (n) => { const f = PENTA[Math.min(Math.max(n - 1, 0), PENTA.length - 1)]; nota(f, { d: .26, vol: .12, at: .003 }); nota(f / 2, { d: .1, vol: .06, glide: .75, at: .003 }); nota(f * 2, { d: .12, vol: .03 }); nota(f * 3.01, { d: .06, tipo: 'triangle', vol: .015, corte: 6000 }); clique(.03, 3200); },
+    esp: () => { nota(262, { d: .34, tipo: 'sawtooth', vol: .035, glide: 2, corte: 2600 }); nota(196, { d: .2, vol: .06, glide: 1.5 }); nota(784, { d: .45, vol: .06, quando: .1 }); nota(1175, { d: .4, vol: .03, quando: .16 }); nota(1568, { d: .3, tipo: 'triangle', vol: .015, quando: .2, corte: 6000 }); },
+    raio: () => { ruido(.36, { vol: .07, de: 500, ate: 4500, q: 1.1 }); nota(196, { d: .32, tipo: 'sawtooth', vol: .04, glide: 2.5, corte: 3000 }); nota(110, { d: .18, vol: .06, glide: .6 }); [0, .07, .15].forEach((q) => clique(.025, 3800, .12 + q)); },
+    boom: () => { ruido(.5, { vol: .26, de: 1400, ate: 90, tipo: 'lowpass', q: .7, at: .004 }); nota(150, { d: .45, vol: .24, glide: .45, at: .003 }); nota(300, { d: .16, tipo: 'triangle', vol: .06, glide: .5, at: .003 }); ruido(.08, { vol: .07, de: 2500, tipo: 'highpass', at: .002 }); },
     nuvem: () => { [196, 247, 294, 392, 494].forEach((f, k) => nota(f, { d: .7, vol: .05, quando: k * .05, at: .02 })); ruido(.6, { vol: .04, de: 1500, ate: 400, tipo: 'bandpass', at: .15 }); },
-    estrela: (i) => { const f = [262, 294, 330, 392, 440, 523, 587][Math.min(i, 6)]; nota(f, { d: .7, vol: .11, at: .006 }); nota(f * 2.01, { d: .4, vol: .025 }); nota(f / 2, { d: .5, tipo: 'triangle', vol: .05, corte: 600 }); },
-    moeda: () => { nota(659, { d: .16, tipo: 'triangle', vol: .05, corte: 1800 }); nota(880, { d: .14, tipo: 'triangle', vol: .03, quando: .05, corte: 1800 }); },
-    verme: () => { nota(98, { d: .32, tipo: 'sawtooth', vol: .035, glide: 1.6 }); nota(147, { d: .22, tipo: 'triangle', vol: .04, quando: .16, glide: .7 }); ruido(.2, { vol: .03, de: 300, ate: 120, q: 2, quando: .1 }); },
-    baixar: () => { nota(523, { d: .35, vol: .08, glide: .5 }); nota(262, { d: .3, tipo: 'triangle', vol: .05, quando: .12 }); },
+    estrela: (i) => { const f = [523, 587, 659, 784, 880, 1047, 1175][Math.min(i, 6)]; nota(f, { d: .6, vol: .11, at: .004 }); nota(f * 2.01, { d: .3, vol: .025 }); nota(f * 3, { d: .12, tipo: 'triangle', vol: .01, corte: 7000 }); nota(f / 2, { d: .35, tipo: 'triangle', vol: .05, corte: 1600 }); clique(.02, 4000); },
+    moeda: () => { nota(988, { d: .1, tipo: 'square', vol: .015, corte: 4500 }); nota(1319, { d: .22, tipo: 'triangle', vol: .035, quando: .06, corte: 6000 }); nota(659, { d: .08, vol: .03 }); },
+    verme: () => { nota(196, { d: .3, tipo: 'sawtooth', vol: .03, glide: 1.6, corte: 2400 }); nota(294, { d: .22, tipo: 'triangle', vol: .04, quando: .16, glide: .7, corte: 2600 }); nota(98, { d: .2, vol: .04, glide: 1.3 }); ruido(.2, { vol: .03, de: 900, ate: 300, q: 2, quando: .1 }); },
+    baixar: () => { nota(784, { d: .3, vol: .07, glide: .5 }); nota(392, { d: .28, tipo: 'triangle', vol: .05, quando: .12, corte: 2600 }); nota(196, { d: .2, vol: .04, quando: .12 }); },
     embaralhar: () => { ruido(.5, { vol: .07, de: 500, ate: 1500, q: 1.5 }); [0, 1, 2, 3, 4].forEach((k) => nota(196 + k * 25, { d: .07, tipo: 'triangle', vol: .04, quando: k * .07, corte: 1000 })); },
     martelo: () => { nota(90, { d: .28, vol: .22, glide: .6, at: .003 }); ruido(.18, { vol: .12, de: 900, ate: 200, q: 1 }); },
     frase: () => { [262, 330, 392].forEach((f) => nota(f, { d: .6, tipo: 'triangle', vol: .05, corte: 1600 })); nota(131, { d: .6, vol: .07 }); },
@@ -364,10 +376,10 @@
     decola: () => {
       nota(110, { d: .16, vol: .2, glide: .55, at: .003 }); ruido(.05, { vol: .06, de: 1400, q: 2, at: .002 });
       ruido(.5, { vol: .07, de: 420, ate: 70, tipo: 'lowpass', q: .8, at: .03, quando: .04 });
-      ruido(.58, { vol: .1, de: 500, ate: 6000, tipo: 'highpass', q: .7, at: .3, quando: .06 });
+      ruido(.58, { vol: .06, de: 500, ate: 6000, tipo: 'highpass', q: .7, at: .3, quando: .06 });
       nota(110, { d: .56, tipo: 'sawtooth', vol: .05, glide: 8, corte: 2400, at: .25, quando: .06 });
       [523, 659, 784, 1047, 1319].forEach((f, k) => nota(f, { d: .22, tipo: 'triangle', vol: .03, quando: .12 + k * .08, corte: 2600 }));
-      nota(1760, { d: .2, tipo: 'triangle', vol: .05, glide: .5, quando: .58 }); ruido(.12, { vol: .08, de: 3000, tipo: 'highpass', at: .003, quando: .58 });
+      nota(1760, { d: .2, tipo: 'triangle', vol: .05, glide: .5, quando: .58 }); ruido(.12, { vol: .05, de: 3000, tipo: 'highpass', at: .003, quando: .58 });
     },
     /* entrada do mapa (logo depois do JOGAR), no tempo da animação do mapa:
        0s      o círculo do céu abre (um sopro que se expande, com um grave inchando);
