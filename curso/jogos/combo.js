@@ -7,7 +7,8 @@
    e Megastar em 12.000). As estrelas rendem moedas do Saldo HC na hora
    em que acendem no arco (7,00 cada, +6,57 no Superstar e +8,00 no Megastar: até 49,57 por
    partida); as moedas descem girando até o saldo, embaixo no centro.
-   Reforços pagos com o Saldo HC: Caneta Laser, Loop Infinito (embaralha) e +5 jogadas (quando acabam).
+   Reforços pagos com o Saldo HC: Caneta Laser, Loop Infinito (embaralha), Pulso e +5 jogadas (quando acabam),
+   comprados na Loja do jogo (pacotes com desconto). 5 vidas: cada fase começada gasta 1 (volta se vencer); recarga de 30 min.
    ========================================================= */
 (() => {
   const Mo = window.HC_comboMotor, { FASES, ZONAS } = window.HC_comboFases;
@@ -18,7 +19,18 @@
   /* facilidade: a barra enche mais rápido que a do robô de calibragem (teto × FACIL) */
   const FACIL = .88; // 1 = tão difícil quanto o robô de calibragem; menor = mais fácil (era .62 e ficou fácil demais)
   const PTS_MAX = 13000, STAR_AT = [2000, 4000, 6000, 8000, 10000], SUPER_AT = 11000, MEGA_AT = 12000;
-  const PRECO = { mais5: 25 };
+  const PRECO = { mais5: 35 };
+  /* ---------- loja do jogo: pacotes com desconto (pagos com o Saldo HC) ----------
+     preço de 1 unidade fica em curso/loja-itens.js (Caneta 30, Loop 20, Pulso 45); aqui os pacotes.
+     Vida avulsa: 25. Kits = 1, 3 ou 6 de cada poder. tag: selo do cartão */
+  const VIDA_PRECO = 25;
+  const PACOTES_PW = [{ n: 1, d: 0 }, { n: 3, d: .1, tag: 'Mais vendido' }, { n: 5, d: .2, tag: 'Melhor preço' }];
+  const PACOTES_VIDA = [{ n: 1, preco: 25 }, { n: 3, preco: 65, tag: 'Mais vendido' }, { n: 5, preco: 100, tag: 'Melhor preço' }];
+  const KITS = [
+    { id: 'kit-basico', nome: 'Kit Básico', n: 1, d: .1, frase: '1 de cada poder para dar aquele empurrão.' },
+    { id: 'kit-turbo', nome: 'Kit Turbo', n: 3, d: .2, tag: 'Mais vendido', frase: '3 de cada poder. Ótimo para as fases difíceis.' },
+    { id: 'kit-mega', nome: 'Kit Mega', n: 6, d: .3, tag: 'Melhor oferta', frase: '6 de cada poder com o maior desconto da loja.' },
+  ];
   /* poderes do jogo: comprados em quantidade na Loja de itens (categoria Poderes, curso/loja-itens.js) */
   const PODERES_JOGO = [
     { id: 'pw-martelo', b: 'martelo', curto: 'Caneta', nome: 'Caneta Laser', dica: 'Toque na peça que quer apagar', img: 'caneta', cor: '#fb923c' },
@@ -75,6 +87,8 @@
     mais: '<path d="M12 5v14M5 12h14"/>',
     pulso: '<path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12z"/>',
     loja: '<path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+    vida: '<path d="M12 20.5s-7.6-4.7-9.4-9.3C1.2 7.6 3.5 4 7 4c2 0 3.6 1.1 5 2.9C13.4 5.1 15 4 17 4c3.5 0 5.8 3.6 4.4 7.2-1.8 4.6-9.4 9.3-9.4 9.3Z" fill="currentColor" stroke="none"/>',
+    rel: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/>',
     luz: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3Z"/>',
   };
   const ico = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
@@ -91,6 +105,8 @@
   const objIco = (it) => (it.k[0] === 'p' && it.k !== 'pontos' ? `<span class="cd-oi pc3d">${pecaImg(it.t)}</span>` : `<span class="cd-oi ${it.k}">${OBJ_ICO[it.k]}</span>`);
   const OBJ_TXT = { pontos: 'Faça os pontos', listras: 'Crie Varreduras', sobrecarga: 'Crie Sobrecargas', nuvem: 'Crie Nuvens', virus: 'Limpe os vírus', blocos: 'Quebre os blocos', arquivos: 'Baixe os arquivos', worms: 'Elimine os worms' };
   /* curiosidades de informática que aparecem no caminho do mapa ("Você sabia?") */
+  const CURIO_MOEDAS = 50, CURIO_SEG = 10; // cada curiosidade paga 50 moedas uma vez, depois de 10 s de leitura
+  const curioLida = (q) => !!window.HC_loja?.temMarca?.(`${COD}-curio-${q}`);
   const CURIOSIDADES = [
     ['O primeiro mouse era de madeira', 'Em 1964, o engenheiro Douglas Engelbart criou o primeiro mouse: uma caixinha de madeira com duas rodinhas de metal por baixo. O nome veio do fio, que lembrava o rabo de um ratinho.'],
     ['De onde vem a palavra "bug"', 'Em 1947, a equipe da cientista Grace Hopper achou uma mariposa presa dentro do computador Harvard Mark II, causando um defeito. Ela foi colada no caderno de anotações, e "bug" (inseto) virou o nome de qualquer erro em programas.'],
@@ -396,7 +412,23 @@
     // app em segundo plano (trocou de aba, bloqueou o celular): a música some e volta ao retornar à tela inicial
     const visivel = () => { if (document.hidden) musicaPara(); else if (dev.querySelector('.cd-s-menu:not(.cd-go)')) musicaToca('menu', 1.2); else if (dev.querySelector('.cd-s-map')) musicaToca('mapa', 1.2); else if (dev.querySelector('.cd-s-game.oc-mode, .cd-modal.rs')) musicaToca('oc', 1.2); };
     document.addEventListener('visibilitychange', visivel);
-    const sair = () => { vivo = false; timers.forEach(clearTimeout); SOM.motor(false); musicaPara(); document.removeEventListener('visibilitychange', visivel); document.body.classList.remove('cd-open'); jogo?.stop(); if (!location.hash.startsWith('#informatica/jogo-') && topoOriginal) { if (meta && topoOriginal.meta) meta.content = topoOriginal.meta; document.documentElement.style.backgroundColor = topoOriginal.bg; topoOriginal = null; } };
+    /* vidas: os marcadores (data-vidas) se atualizam sozinhos a cada segundo (número e relógio da próxima) */
+    const V = () => window.HC_loja?.vidas?.() || { n: 5, max: 5, falta: 0 };
+    const relogio = (ms) => { const t = Math.ceil(ms / 1000); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+    const vidaTxt = (v) => (v.n >= v.max ? (v.n > v.max ? `+${v.n - v.max} extra` : 'Cheio') : relogio(v.falta));
+    const pintaVidas = () => {
+      const v = V();
+      dev.querySelectorAll('[data-vidas]').forEach((e) => {
+        const nb = e.querySelector('[data-vn]'), tb = e.querySelector('[data-vt]');
+        if (nb && nb.textContent !== String(v.n)) { nb.textContent = v.n; e.classList.remove('bate'); void e.offsetWidth; e.classList.add('bate'); }
+        if (tb) tb.textContent = e.dataset.vidas === 'longo' ? (v.n >= v.max ? (v.n > v.max ? `Vidas cheias (+${v.n - v.max} extra)` : 'Vidas cheias') : `Próxima vida em ${relogio(v.falta)}`) : vidaTxt(v);
+        e.classList.toggle('zero', v.n < 1);
+        e.querySelectorAll('.oc-vh').forEach((h, k) => h.classList.toggle('on', k < v.n));
+      });
+    };
+    const tickVidas = setInterval(() => vivo && pintaVidas(), 1000);
+    const vidasChip = () => { const v = V(); return `<button type="button" class="oc-vidas${v.n < 1 ? ' zero' : ''}" data-vidas data-a="vidas" aria-label="Vidas e loja"><span class="oc-heart">${ico('vida')}<b data-vn>${v.n}</b></span><small data-vt>${vidaTxt(v)}</small></button>`; };
+    const sair = () => { vivo = false; timers.forEach(clearTimeout); clearInterval(tickVidas); SOM.motor(false); musicaPara(); document.removeEventListener('visibilitychange', visivel); document.body.classList.remove('cd-open'); jogo?.stop(); if (!location.hash.startsWith('#informatica/jogo-') && topoOriginal) { if (meta && topoOriginal.meta) meta.content = topoOriginal.meta; document.documentElement.style.backgroundColor = topoOriginal.bg; topoOriginal = null; } };
     window.addEventListener('hashchange', sair, { once: true });
     const saldo = () => window.HC_cash?.get().saldo || 0;
     const prog = () => J.progresso(COD).f;
@@ -593,6 +625,7 @@
           <button type="button" class="cd-btn big oc-play" data-a="jogar"><span class="oc-play-ic">${ico('play')}</span><span class="oc-play-t">JOGAR</span></button>
           <div class="cd-menu-row">
             <button type="button" class="cd-btn soft oc-sec" data-a="ajuda">${ico('ajuda')}Como jogar</button>
+            <button type="button" class="cd-btn soft oc-sec oc-loja" data-a="loja">${ico('loja')}Loja</button>
             <button type="button" class="cd-btn soft sq oc-sec" data-a="som" aria-label="Som e volume">${ico(somOn ? 'som' : 'mudo')}</button>
           </div>
           <a class="cd-ib oc-exit" href="#informatica/cursos" aria-label="Sair do jogo">${ico('x')}</a>
@@ -612,6 +645,7 @@
         later(() => mapa(undefined, true), 640);
       });
       s.querySelector('[data-a="ajuda"]').addEventListener('click', ajuda);
+      s.querySelector('[data-a="loja"]').addEventListener('click', () => loja());
       s.querySelector('[data-a="som"]').addEventListener('click', (e) => somMenu(e.currentTarget));
     }
     function modal(html, cls = '') {
@@ -688,6 +722,187 @@
       m.querySelector('[data-x]').addEventListener('click', fecha);
     }
 
+
+    /* =========================================================
+       Loja do jogo (parecida com as lojas dos jogos de combinar): Kits, Poderes e Vidas,
+       com pacotes em desconto. Paga com o Saldo HC; o botão de preço pede "Confirmar?" no 2º toque.
+       ========================================================= */
+    const PW_LOJA = (pw) => window.HC_loja?.find?.(pw.id) || {};
+    const precoPw = (pw, k) => Math.round(PW_LOJA(pw).preco * k.n * (1 - k.d));
+    const precoKit = (kit) => Math.round(PODERES_JOGO.reduce((t, pw) => t + PW_LOJA(pw).preco, 0) * kit.n * (1 - kit.d));
+    const cheioKit = (kit) => PODERES_JOGO.reduce((t, pw) => t + PW_LOJA(pw).preco, 0) * kit.n;
+    /* cada oferta vira um { titulo, preco, cheio, faz() } guardado pela chave do botão */
+    function oferta(key) {
+      const [tipo, a, b] = key.split(':');
+      if (tipo === 'kit') { const kit = KITS.find((k) => k.id === a); return { titulo: kit.nome, d: kit.d, preco: precoKit(kit), cheio: cheioKit(kit), faz: () => window.HC_loja.buyPack(Object.fromEntries(PODERES_JOGO.map((pw) => [pw.id, kit.n])), precoKit(kit), kit.id) }; }
+      if (tipo === 'pw') { const pw = PODERES_JOGO.find((x) => x.id === a), k = PACOTES_PW[+b]; return { titulo: `${k.n} × ${pw.nome}`, d: k.d, preco: precoPw(pw, k), cheio: PW_LOJA(pw).preco * k.n, faz: () => window.HC_loja.buyPack({ [pw.id]: k.n }, precoPw(pw, k), `${pw.id}x${k.n}`) }; }
+      const k = PACOTES_VIDA[+a]; return { titulo: `${k.n} ${k.n === 1 ? 'vida' : 'vidas'}`, preco: k.preco, cheio: VIDA_PRECO * k.n, faz: () => window.HC_loja.buyVidas(k.n, k.preco) };
+    }
+    const off = (o) => Math.round((o.d ?? 1 - o.preco / o.cheio) * 100);
+    const btnPreco = (key) => { const o = oferta(key); return `<button type="button" class="lj2-buy" data-buy="${key}">${o.preco < o.cheio ? `<s>${fmtC(o.cheio)}</s>` : ''}<span><img src="${COIN}" alt="">${fmtC(o.preco)}</span></button>`; };
+    const selo = (o, tag) => `${off(o) > 0 ? `<i class="lj2-off">−${off(o)}%</i>` : ''}${tag ? `<em class="lj2-tag">${tag}</em>` : ''}`;
+    const HEART = (cls = '') => `<span class="oc-heart ${cls}">${ico('vida')}</span>`;
+    /* um grupo: cabeçalho do item + os 3 pacotes lado a lado */
+    function grupoPw(pw) {
+      const it = PW_LOJA(pw);
+      return `<section class="lj2-g" style="--pc:${pw.cor}">
+        <header><span class="lj2-gi"><img src="${PW_IMG(pw)}" alt=""></span><span class="lj2-gt"><b>${esc(pw.nome)}</b><small>${esc(it.frase || pw.dica)}</small></span><span class="lj2-tem">Você tem <b data-tem="${pw.id}">${qtdPw(pw.id)}</b></span></header>
+        <div class="lj2-tiles">${PACOTES_PW.map((k, i) => { const key = `pw:${pw.id}:${i}`; return `<div class="lj2-tile${k.tag ? ' hot' : ''}">${selo(oferta(key))}<span class="lj2-ti"><img src="${PW_IMG(pw)}" alt="">${k.n > 1 ? `<img src="${PW_IMG(pw)}" alt="" class="b2">` : ''}${k.n > 2 ? `<img src="${PW_IMG(pw)}" alt="" class="b3">` : ''}</span><b class="lj2-n">×${k.n}</b>${btnPreco(key)}</div>`; }).join('')}</div>
+      </section>`;
+    }
+    function grupoVidas() {
+      return `<section class="lj2-g lj2-gv" style="--pc:#f43f5e">
+        <div class="lj2-vst" data-vidas="longo"><span class="lj2-vhs">${Array.from({ length: 5 }, () => HEART('oc-vh')).join('')}</span><small data-vt></small></div>
+        <p class="lj2-vtxt">Cada fase que você começa usa 1 vida e, se vencer, ela volta. Cada vida que falta volta sozinha em <b>30 minutos</b>.</p>
+        <div class="lj2-tiles">${PACOTES_VIDA.map((k, i) => { const key = `vida:${i}`; return `<div class="lj2-tile${k.tag ? ' hot' : ''}">${selo(oferta(key))}<span class="lj2-ti v">${HEART()}<b>${k.n}</b></span><b class="lj2-n">${k.n === 1 ? '1 vida' : `${k.n} vidas`}</b>${btnPreco(key)}</div>`; }).join('')}</div>
+      </section>`;
+    }
+    function cartaoKit(kit) {
+      const key = `kit:${kit.id}`;
+      return `<article class="lj2-kit${kit.tag ? ' hot' : ''} k${KITS.indexOf(kit)}">${selo(oferta(key), kit.tag)}
+        <span class="lj2-kims">${PODERES_JOGO.map((pw) => `<span><img src="${PW_IMG(pw)}" alt=""><b>×${kit.n}</b></span>`).join('')}</span>
+        <span class="lj2-kt"><b>${kit.nome}</b><small>${kit.frase}</small></span>
+        ${btnPreco(key)}
+      </article>`;
+    }
+    /* deixa os números e os botões em dia (saldo, quantos tem, botões sem saldo) */
+    function pintaLoja(m) {
+      const sd = saldo();
+      m.querySelectorAll('[data-saldo]').forEach((e) => { e.textContent = fmtC(sd); });
+      m.querySelectorAll('[data-tem]').forEach((e) => { e.textContent = qtdPw(e.dataset.tem); });
+      m.querySelectorAll('[data-buy]').forEach((b) => { const o = oferta(b.dataset.buy); b.classList.toggle('pobre', sd < o.preco); });
+      pintaVidas();
+      dev.querySelectorAll('.cd-s-map .cd-wallet-s').forEach((e) => { e.innerHTML = `<img src="${COIN}" alt="">${fmtC(sd)}`; });
+    }
+    /* liga os botões de preço: 1º toque pede confirmação, 2º compra (ou avisa que falta saldo) */
+    function ligaCompras(m, depois) {
+      let conf = null, confT = 0;
+      const desarma = () => { if (conf) { conf.classList.remove('conf'); conf.innerHTML = conf.dataset.html; conf = null; } clearTimeout(confT); };
+      m.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-buy]'); if (!b) return;
+        const o = oferta(b.dataset.buy);
+        if (saldo() < o.preco) { desarma(); return aviso(m, `Faltam <b>${fmtC(o.preco - saldo())}</b> moedas. Vença fases para ganhar mais!`, 'ruim'); }
+        if (conf !== b) {
+          desarma(); conf = b; b.dataset.html = b.innerHTML; b.classList.add('conf');
+          b.innerHTML = `<span>Confirmar?</span>`; confT = setTimeout(desarma, 3500); return;
+        }
+        desarma();
+        const r = o.faz();
+        if (!r?.ok) return aviso(m, 'Saldo insuficiente.', 'ruim');
+        SOM.moeda(); vibra(20);
+        const card = b.closest('.lj2-tile, .lj2-kit'); card?.classList.remove('comprou'); void card?.offsetWidth; card?.classList.add('comprou');
+        aviso(m, `<b>${esc(o.titulo)}</b> ${o.titulo.endsWith('vida') || o.titulo.endsWith('vidas') ? 'adicionadas' : 'no seu inventário'}!`, 'bom');
+        pintaLoja(m); depois?.();
+      });
+    }
+    function aviso(m, html, cls) {
+      const box = m.querySelector('.cd-sheet'); box.querySelector('.lj2-aviso')?.remove();
+      const t = document.createElement('div'); t.className = `lj2-aviso ${cls}`; t.innerHTML = html; box.appendChild(t);
+      setTimeout(() => t.classList.add('out'), 2200); setTimeout(() => t.remove(), 2600);
+    }
+    const topoLoja = (titulo) => `
+      <i class="lv-glow" aria-hidden="true"></i>
+      <button type="button" class="cd-x" data-x aria-label="Fechar">${ico('x')}</button>
+      <div class="lv-num ps-t lj2-titulo"><span class="lv-n"><span class="s">${titulo}</span><span class="f">${titulo}</span></span></div>
+      <div class="lj2-carteira"><span class="lj2-sd"><img src="${COIN}" alt=""><b data-saldo>${fmtC(saldo())}</b></span>${vidasChip()}</div>`;
+    /* a loja completa, com abas */
+    function loja(aba = 'kits') {
+      const ABAS = [['kits', 'Kits'], ['poderes', 'Poderes'], ['vidas', 'Vidas']];
+      const corpo = (a) => a === 'kits' ? KITS.map(cartaoKit).join('') : a === 'poderes' ? PODERES_JOGO.map(grupoPw).join('') : grupoVidas();
+      const { m, fecha } = modal(`
+        ${topoLoja('LOJA')}
+        <div class="pl-tabs lj2-tabs" role="tablist" style="--i:${ABAS.findIndex(([k]) => k === aba)}"><i></i>${ABAS.map(([k, t]) => `<button type="button" data-t="${k}" role="tab" class="${k === aba ? 'on' : ''}">${t}</button>`).join('')}</div>
+        <div class="lj2-list">${corpo(aba)}</div>`, 'cd-pre cd-loja2');
+      m.querySelector('.cd-sheet').style.setProperty('--zc', '236, 72, 153');
+      m.querySelector('[data-x]').addEventListener('click', fecha);
+      m.querySelector('[data-a="vidas"]').addEventListener('click', () => troca('vidas'));
+      const lista = m.querySelector('.lj2-list'), tabs = m.querySelector('.lj2-tabs');
+      function troca(k) {
+        if (aba === k) return; aba = k; SOM.troca();
+        tabs.style.setProperty('--i', ABAS.findIndex(([x]) => x === k));
+        tabs.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.t === k));
+        lista.innerHTML = corpo(k); lista.scrollTop = 0; pintaLoja(m);
+      }
+      tabs.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => troca(b.dataset.t)));
+      ligaCompras(m); pintaLoja(m);
+      return { m, fecha };
+    }
+    /* janela de compra de UM item (na partida, ao tocar num poder que acabou) */
+    function comprarPw(pw, depois) {
+      const { m, fecha } = modal(`
+        ${topoLoja('COMPRAR')}
+        <div class="lj2-list solo">${grupoPw(pw)}</div>
+        <button type="button" class="cd-btn soft sm lj2-tudo" data-a="tudo">${ico('loja')}Ver a loja completa</button>
+        <button type="button" class="cd-btn big oc-play" data-a="ok"><span class="oc-play-t">CONTINUAR</span></button>`, 'cd-pre cd-loja2');
+      m.querySelector('.cd-sheet').style.setProperty('--zc', '236, 72, 153');
+      const sai = () => { fecha(); depois?.(); };
+      m.querySelector('[data-x]').addEventListener('click', sai);
+      m.querySelector('[data-a="ok"]').addEventListener('click', sai);
+      m.querySelector('[data-a="vidas"]').addEventListener('click', () => { m.remove(); loja('vidas'); depois?.(); });
+      m.querySelector('[data-a="tudo"]').addEventListener('click', () => { m.remove(); loja('poderes'); depois?.(); });
+      ligaCompras(m); pintaLoja(m);
+    }
+    /* sem vidas: relógio da próxima e as vidas à venda; com pelo menos 1, o botão JOGAR começa a fase */
+    function semVidas(n) {
+      const { m, fecha } = modal(`
+        ${topoLoja('SEM VIDAS')}
+        <p class="lj2-sem">Suas vidas acabaram. Espere a próxima encher ou compre mais para continuar agora.</p>
+        <div class="lj2-list solo">${grupoVidas()}</div>
+        <button type="button" class="cd-btn big oc-play" data-a="ok" disabled><span class="oc-play-ic">${ico('play')}</span><span class="oc-play-t">JOGAR</span></button>`, 'cd-pre cd-loja2');
+      m.querySelector('.cd-sheet').style.setProperty('--zc', '244, 63, 94');
+      const ok = m.querySelector('[data-a="ok"]');
+      const libera = () => { ok.disabled = V().n < 1; };
+      const t = setInterval(() => { if (!m.isConnected) return clearInterval(t); libera(); }, 1000);
+      m.querySelector('[data-x]').addEventListener('click', fecha);
+      m.querySelector('[data-a="vidas"]').addEventListener('click', () => {});
+      ok.addEventListener('click', () => { if (V().n < 1) return; m.remove(); iniciar(n); });
+      ligaCompras(m, libera); pintaLoja(m); libera();
+    }
+    /* começar uma fase gasta 1 vida (volta se vencer); sem vidas, abre a janela de vidas */
+    function iniciar(n) {
+      if (!window.HC_loja?.perdeVida) return partida(n);
+      if (!window.HC_loja.perdeVida()) { if (!dev.querySelector('.cd-s-map')) mapa(n); return semVidas(n); }
+      return partida(n, null, true);
+    }
+
+    /* curiosidade nova: janela no centro com 10 s de leitura (anel contando); no fim, as 50 moedas
+       entram no saldo e só então aparece o botão de fechar. Cada curiosidade paga uma vez só */
+    function curiosidade(q, btn, tela) {
+      const [t, txt] = CURIOSIDADES[q];
+      const { m, fecha } = modal(`
+        <i class="lv-glow" aria-hidden="true"></i>
+        <span class="cd-fact-ic cu-ic">${ico('luz')}</span>
+        <small class="cu-kick">Você sabia?</small>
+        <h3 class="cu-t">${esc(t)}</h3>
+        <p class="cu-txt">${esc(txt)}</p>
+        <div class="cu-pe">
+          <div class="cu-conta" role="timer" aria-live="off"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" class="tr"/><circle cx="22" cy="22" r="19" class="fl"/></svg><b>${CURIO_SEG}</b></div>
+          <span class="cu-msg">Leia com calma: em <b>${CURIO_SEG} segundos</b> você ganha <span class="cu-moe"><img src="${COIN}" alt="">${CURIO_MOEDAS}</span></span>
+        </div>
+        <button type="button" class="cd-btn big oc-play cu-ok" data-a="ok" hidden><span class="oc-play-t">FECHAR</span></button>`, 'fixo cd-pre cd-curio');
+      m.querySelector('.cd-sheet').style.setProperty('--zc', '250, 204, 21');
+      const conta = m.querySelector('.cu-conta'), num = conta.querySelector('b'), fl = conta.querySelector('.fl');
+      let seg = 0; // conta só com a tela à vista
+      fl.style.strokeDashoffset = 0;
+      const tk = setInterval(() => {
+        if (!m.isConnected || !vivo) return clearInterval(tk);
+        if (document.hidden) return;
+        seg++; num.textContent = Math.max(0, CURIO_SEG - seg); fl.style.strokeDashoffset = (seg / CURIO_SEG) * 119.4;
+        if (seg < CURIO_SEG) return;
+        clearInterval(tk);
+        const nova = window.HC_loja?.marca?.(`${COD}-curio-${q}`) ?? true;
+        if (nova) window.HC_cash?.add(CURIO_MOEDAS, `jogo-${COD}:curiosidade-${q + 1}`);
+        SOM.moeda(); vibra(20);
+        m.querySelector('.cu-pe').innerHTML = `<span class="cu-ganhou"><img src="${COIN}" alt="">+${fmtC(CURIO_MOEDAS)}<small>moedas no seu saldo!</small></span>`;
+        const ok = m.querySelector('.cu-ok'); ok.hidden = false;
+        ok.addEventListener('click', () => {
+          fecha();
+          btn.classList.remove('novo', 'l', 'r'); btn.classList.add('lido'); btn.querySelectorAll('.cf-ex, .cf-bal').forEach((e) => e.remove());
+          tela.querySelectorAll('.cd-wallet-s').forEach((e) => { e.innerHTML = `<img src="${COIN}" alt="">${fmtC(saldo())}`; });
+        });
+      }, 1000);
+    }
+
     /* ---------- 3. mapa das fases ---------- */
     function mapa(foco, entrada) {
       const f = prog(), lib = liberada(), N = FASES.length, GAP = 118, TOPO = 400, CHAO = 250, H = TOPO + (N - 1) * GAP + CHAO;
@@ -699,7 +914,7 @@
         <div class="cd-bg map"></div>
         <header class="cd-top cd-top-map"><button type="button" class="cd-ib" data-a="menu" aria-label="Menu">${ico('back')}</button>
           <span class="cd-top-t">Mapa<small>${zAtual + 1}. ${esc(ZONAS[zAtual].nome)}</small></span>
-          <span class="cd-chip">${ico('star')}${totalEstrelas()}</span><span class="cd-wallet-s"><img src="${COIN}" alt="">${fmtC(saldo())}</span></header>
+          ${vidasChip()}<span class="cd-chip">${ico('star')}${totalEstrelas()}</span><span class="cd-wallet-s"><img src="${COIN}" alt="">${fmtC(saldo())}</span></header>
         <div class="cd-map" id="cd-map"><div class="cd-map-in" id="cd-map-in" style="height:${H}px"></div></div>`, 'cd-s-map' + (entrada ? ' cd-entra' : ''));
       if (entrada) SOM.mapaEntra();
       musicaToca('mapa', entrada ? 2.2 : 1.4); // na entrada animada, chega devagar depois da parada de fita da tela inicial
@@ -781,7 +996,8 @@
         if (selos.some((sl) => Math.abs(sl.y - yDe(i)) < 80 && Math.abs(sl.x - x) < 22)) continue; // não fica em cima de um selo
         fatos.push({ y: yDe(i), lado, x, q: qi++, fechado: FASES[i].zona > zAtual });
       }
-      h += fatos.map((f) => `<button type="button" class="cd-fact${f.fechado ? ' lock' : ''}" data-q="${f.q}" style="left:${f.x}%;top:${f.y}px" ${f.fechado ? 'disabled aria-label="Curiosidade: abre quando você chegar nesta área"' : `aria-label="Você sabia? ${esc(CURIOSIDADES[f.q][0])}"`}><i>${ico('luz')}</i></button>`).join('');
+      // curiosidade liberada e ainda não lida: vira um aviso chamando o aluno (balão "Você sabia? +50" e um "!")
+      h += fatos.map((f) => { const nova = !f.fechado && !curioLida(f.q); return `<button type="button" class="cd-fact${f.fechado ? ' lock' : nova ? ' novo ' + f.lado : ' lido'}" data-q="${f.q}" style="left:${f.x}%;top:${f.y}px" ${f.fechado ? 'disabled aria-label="Curiosidade: abre quando você chegar nesta área"' : `aria-label="Você sabia? ${esc(CURIOSIDADES[f.q][0])}${nova ? ` (ganhe ${CURIO_MOEDAS} moedas)` : ''}"`}><i>${ico('luz')}</i>${nova ? `<b class="cf-ex">!</b><span class="cf-bal">Você sabia?<em><img src="${COIN}" alt="">+${CURIO_MOEDAS}</em></span>` : ''}</button>`; }).join('');
       h += '<div class="cd-fact-pop" id="cd-fact-pop" hidden></div>';
       // enfeites: peças 3D flutuando dos lados, longe da estrada e dos botões de curiosidade
       ZONAS.forEach((z, k) => [0, 1, 2].forEach((q) => {
@@ -822,6 +1038,7 @@
       }));
       s.querySelectorAll('.cd-fact:not(.lock)').forEach((b) => b.addEventListener('click', (e) => {
         e.stopPropagation();
+        if (b.classList.contains('novo')) { fechaPop(); return curiosidade(+b.dataset.q, b, s); }
         if (b.classList.contains('on')) return fechaPop();
         s.querySelectorAll('.cd-fact.on').forEach((x) => x.classList.remove('on'));
         const [t, txt] = CURIOSIDADES[+b.dataset.q];
@@ -834,6 +1051,7 @@
       pop.addEventListener('click', (e) => e.stopPropagation());
       box.addEventListener('click', fechaPop);
       s.querySelector('[data-a="menu"]').addEventListener('click', menu);
+      s.querySelector('[data-a="vidas"]').addEventListener('click', () => loja('vidas'));
       s.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => { SOM.nivel(); antes(+b.dataset.f); }));
       const alvo = s.querySelector(`[data-f="${foco || lib}"]`);
       requestAnimationFrame(() => {
@@ -873,13 +1091,18 @@
         <div class="lv-go">
           <span class="lv-mov"><b>${lv.mov}</b><small>jogadas</small></span>
           <button type="button" class="cd-btn big oc-play" data-go><span class="oc-play-ic">${ico('play')}</span><span class="oc-play-t">JOGAR</span></button>
-        </div>`, 'cd-pre');
+        </div>
+        <div class="lv-vidas" data-vidas="longo"><span class="lj2-vhs">${Array.from({ length: 5 }, (_, k) => HEART('oc-vh' + (k < V().n ? ' on' : ''))).join('')}</span><small data-vt></small></div>`, 'cd-pre');
       m.querySelector('.cd-sheet').style.setProperty('--zc', z.cor);
       // aberto por cima de uma fase já terminada (botão PRÓXIMA): fechar leva ao mapa, senão o jogo ficaria preso nela
       const foraDoMapa = !dev.querySelector('.cd-s-map');
       if (foraDoMapa) m.classList.add('fixo');
       m.querySelector('[data-x]').addEventListener('click', () => { fecha(); if (foraDoMapa) later(() => mapa(n), 200); });
-      m.querySelector('[data-go]').addEventListener('click', () => { SOM.entrar(); musicaPara('jogar'); fecha(); later(() => partida(n), 160); });
+      pintaVidas();
+      m.querySelector('[data-go]').addEventListener('click', () => {
+        if (V().n < 1) { fecha(); return later(() => semVidas(n), 160); }
+        SOM.entrar(); musicaPara('jogar'); fecha(); later(() => iniciar(n), 160);
+      });
     }
 
     /* =========================================================
@@ -949,7 +1172,8 @@
         pinta();
       });
     }
-    function partida(n, extra = null) {
+    function partida(n, extra = null, comVida = false) {
+      let vidaVolta = comVida; // a vida gasta para começar volta quando vence
       musicaPara(); // durante a fase não tem música (se ainda houver alguma tocando, some num fade)
       { const a = audio(); if (a) carregaMusica(a, 'oc'); } // deixa a do OVERCLOCK pronta para entrar sem atraso
       jogo?.stop();
@@ -1383,6 +1607,7 @@
         if (!vivo) return;
         await sleep(400);
         piso = STAR_AT[0]; hud(); // vencer garante pelo menos 1 estrela (e as moedas dela)
+        if (vidaVolta) { vidaVolta = false; window.HC_loja?.devolveVida?.(); }
         const p = pts13();
         const recorde = (prog()[n] || 0);
         J.salvar(COD, n, p);
@@ -1429,7 +1654,7 @@
         if (ganho) later(() => { const c = m.querySelector('.rs-coin'); if (!c) return; c.querySelector('em').textContent = fmtC(saldo()); c.classList.add('in'); SOM.moeda(); }, T0 + 5 * 280 + (rk ? 600 : 250));
         later(() => m.querySelector('.rs-act')?.classList.add('in'), T0 + 5 * 280 + (rk ? 900 : 500));
         m.querySelector('[data-a="prox"]')?.addEventListener('click', () => { m.remove(); antes(n + 1); });
-        m.querySelector('[data-a="de-novo"]').addEventListener('click', () => { musicaPara('jogar'); m.remove(); partida(n); });
+        m.querySelector('[data-a="de-novo"]').addEventListener('click', () => { musicaPara('jogar'); m.remove(); iniciar(n); });
         m.querySelector('[data-a="mapa"]').addEventListener('click', () => { m.remove(); mapa(n + 1); });
       }
       function derrota() {
@@ -1439,6 +1664,7 @@
         const { m, fecha } = modal(`
           <h3>Acabaram as jogadas!</h3>
           <p>Faltou pouco. Veja o que ainda falta:</p>
+          ${vidaVolta ? `<div class="lv-vidas perdeu" data-vidas="longo"><span class="lj2-vhs">${Array.from({ length: 5 }, (_, k) => HEART('oc-vh' + (k < V().n ? ' on' : ''))).join('')}</span><small data-vt></small></div><small class="cd-miss">Se desistir, você perde 1 vida.</small>` : ''}
           <div class="cd-objs big">${objHTML(lv, M, O, pts13(), true)}</div>
           <button type="button" class="cd-btn big gold" data-a="mais"${pode ? '' : ' disabled'}>${ico('mais')}+5 jogadas <span class="cd-price"><img src="${COIN}" alt="">${fmtC(PRECO.mais5)}</span></button>
           ${pode ? '' : `<small class="cd-miss">Seu saldo: ${fmtC(saldo())}. Vença fases para ganhar moedas.</small>`}
@@ -1447,7 +1673,7 @@
           if (!window.HC_cash?.spend(PRECO.mais5, `jogo-${COD}:mais5`)) return;
           fecha(); SOM.moeda(); setSaldo(saldo()); mov += 5; acabou = false; ocupado = false; hud(); banner('<b>+5 jogadas!</b>', 'win'); ocioso();
         });
-        m.querySelector('[data-a="de-novo"]').addEventListener('click', () => { m.remove(); partida(n); });
+        m.querySelector('[data-a="de-novo"]').addEventListener('click', () => { m.remove(); iniciar(n); });
         m.querySelector('[data-a="mapa"]').addEventListener('click', () => { m.remove(); mapa(n); });
       }
 
@@ -1534,14 +1760,8 @@
         return sleep(1250);
       }
       function semPoder(pw) {
-        const { m, fecha } = modal(`
-          <span class="cd-semp-ic"><img src="${PW_IMG(pw)}" alt=""></span>
-          <h3>Sem ${esc(pw.nome)}</h3>
-          <p>Você não tem mais este poder. Compre na <b>Loja de itens</b>, na categoria <b>Poderes</b>, e volte para usar aqui.</p>
-          <button type="button" class="cd-btn big oc-play" data-a="loja"><span class="oc-play-ic">${ico('loja')}</span><span class="oc-play-t">LOJA</span></button>
-          <button type="button" class="cd-btn soft sm" data-a="ok">Continuar jogando</button>`, 'cd-semp');
-        m.querySelector('[data-a="loja"]').addEventListener('click', () => { location.hash = '#informatica/loja'; });
-        m.querySelector('[data-a="ok"]').addEventListener('click', fecha);
+        const pausado = ocupado; ocupado = true; dica(false);
+        return comprarPw(pw, () => { ocupado = pausado; pinta(); if (!acabou) ocioso(); });
       }
       function usarNaPeca(tipo, r, c) {
         const pw = PODERES_JOGO.find((x) => x.b === tipo);
@@ -1589,12 +1809,13 @@
           <div class="lv-sec"><small>Objetivo</small><div class="cd-objs big">${objHTML(lv, M, O, p, true)}</div></div>
           <button type="button" class="cd-btn big oc-play" data-a="volta"><span class="oc-play-ic">${ico('play')}</span><span class="oc-play-t">CONTINUAR</span></button>
           <div class="cd-menu-row"><button type="button" class="cd-btn soft oc-sec" data-a="re">${ico('refresh')}Recomeçar</button><button type="button" class="cd-btn soft oc-sec" data-a="mapa">${ico('mapa')}Mapa</button></div>
+          ${vidaVolta ? `<small class="cd-miss ps-vida">${ico('vida')}Sair ou recomeçar gasta 1 vida</small>` : ''}
           <button type="button" class="ps-som" data-a="som">${somTxt()}</button>
           ${volHTML()}`, 'cd-pre cd-pausa');
         ligaVol(m, () => SOM.troca());
         m.querySelector('.cd-sheet').style.setProperty('--zc', z.cor);
         m.querySelector('[data-a="volta"]').addEventListener('click', fecha);
-        m.querySelector('[data-a="re"]').addEventListener('click', () => { m.remove(); partida(n); });
+        m.querySelector('[data-a="re"]').addEventListener('click', () => { m.remove(); iniciar(n); });
         m.querySelector('[data-a="mapa"]').addEventListener('click', () => { m.remove(); mapa(n); });
         m.querySelector('[data-a="som"]').addEventListener('click', (e) => { somOn = !somOn; if (!somOn) SOM.motor(false); try { localStorage.setItem('cd-som', somOn ? '1' : '0'); } catch {} e.currentTarget.innerHTML = somTxt(); });
       });
