@@ -27,7 +27,7 @@ const HC_CURSO = {
       licoes: [
         { tag: 'Introdução', titulo: 'Conhecendo J, F e Espaço', desc: 'Os primeiros toques: os indicadores nas teclas F e J e os polegares na barra de espaço.', imagem: '', arquivo: 'curso/licao-01.js', capa: 'dg-1', teclas: 'F J Espaço' },
         { tag: 'Introdução', titulo: 'Teclas U, R e K', desc: 'Os indicadores sobem para U e R, e o dedo médio direito chega ao K.', imagem: '', arquivo: 'curso/licao-02.js', capa: 'dg-2', teclas: 'U R K' },
-        { tag: 'Introdução', titulo: 'Teclas D, E e I', desc: 'O dedo médio esquerdo no D e no E, e o médio direito no I.', imagem: '', capa: 'dg-3', teclas: 'D E I' },
+        { tag: 'Introdução', titulo: 'Teclas D, E e I', desc: 'O dedo médio esquerdo no D e no E, e o médio direito no I.', imagem: '', arquivo: 'curso/licao-03.js', capa: 'dg-3', teclas: 'D E I' },
         { tag: 'Introdução', titulo: 'Teclas C, G e N', desc: 'O médio esquerdo desce ao C, e os indicadores alcançam o G e o N.', imagem: '', capa: 'dg-4', teclas: 'C G N' },
         { tag: 'Revisão', titulo: 'Revisão Geral 1', desc: 'Uma revisão completa de todas as teclas aprendidas no módulo.', imagem: '', capa: 'dg-5' },
       ],
