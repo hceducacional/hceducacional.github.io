@@ -32,6 +32,9 @@ window.HC_banco = (() => {
   let box = null, ch = null, mode = null, peers = [], target = null, senhaMem = '', lastIn = 0, pollT = 0, watchT = 0, idleT = 0, busy = false, shown = 0;
   const meInfo = () => ({ id: auth.user.id, nome: auth.profile?.name || 'Aluno', foto: auth.profile?.avatar_url || '', focus: auth.profile?.avatar_focus || '' });
   const saldo = () => C().get().saldo;
+  // professor (administrador): transfere do "Caixa do professor", sem limite de saldo, para premiar as atividades presenciais
+  const prof = () => !!window.HC_isAdmin?.();
+  const val = () => (prof() ? 'Ilimitado' : fmt(saldo()));
   // troca as classes do card mantendo a de "card visível" do revezamento com o estágio (plataforma.js: jrRotate)
   const setCls = (c) => { const on = box.classList.contains('jr-on'); box.className = c + (on ? ' jr-on' : ''); };
 
@@ -48,8 +51,8 @@ window.HC_banco = (() => {
     mode = null; target = null; seenPeers.clear();
     setCls('pf-jr bk'); box.dataset.pm = '';
     const pg = !!box.dataset.page;
-    box.innerHTML = `${head(pg ? 'Área de transferência' : 'Banco HC Educacional', fmt(saldo()), '<img class="bk-coin" src="' + moedaSrc + '" alt="" draggable="false">')}
-      <p class="pf-jx-msg">${pg ? 'Toque em Transferir ou Receber: o colega que tocar no outro botão aparece aqui na hora.' : 'Transfira moedas HC para colegas ou receba de quem quiser te recompensar.'}</p>
+    box.innerHTML = `${head(prof() ? 'Caixa do professor' : pg ? 'Área de transferência' : 'Banco HC Educacional', val(), '<img class="bk-coin" src="' + moedaSrc + '" alt="" draggable="false">')}
+      <p class="pf-jx-msg">${prof() ? 'Saldo ilimitado para premiar os alunos: toque em Transferir e o aluno em Receber. O que você envia não sai das suas moedas.' : pg ? 'Toque em Transferir ou Receber: o colega que tocar no outro botão aparece aqui na hora.' : 'Transfira moedas HC para colegas ou receba de quem quiser te recompensar.'}</p>
       <div class="bk-acts">
         <button type="button" class="bk-btn send" data-bk="send">${svg('send')}Transferir</button>
         <button type="button" class="bk-btn recv" data-bk="recv">${svg('recv')}Receber</button>
@@ -78,7 +81,7 @@ window.HC_banco = (() => {
     } else {
       box.dataset.pm = mode;
       setCls('pf-jr bk pairing ' + mode + (vindo ? ' coming' : ''));
-      box.innerHTML = `${head(mode === 'send' ? 'Transferir moedas' : 'Receber moedas', fmt(saldo()), closeBtn)}
+      box.innerHTML = `${head(mode === 'send' ? 'Transferir moedas' : 'Receber moedas', val(), closeBtn)}
       <div class="bk-radar" aria-hidden="true"><i></i><i></i><i></i><b class="bk-burst"></b>${ava(meInfo(), 'me')}<span class="bk-mode">${svg(mode)}</span></div>
       <p class="bk-msg" role="status">${msg}</p>
       <div class="bk-peers">${peersHTML}</div>`;
@@ -89,7 +92,7 @@ window.HC_banco = (() => {
   function amountView(err = '') {
     const t = target, on = peers.some((p) => p.id === t.id && p.modo === 'recv');
     box.dataset.pm = ''; setCls('pf-jr bk amount enter'); setTimeout(() => box?.classList.remove('enter'), 1400);
-    box.innerHTML = `${head('Transferir para ' + first(t.nome), fmt(saldo()), closeBtn)}
+    box.innerHTML = `${head('Transferir para ' + first(t.nome), val(), closeBtn)}
       <div class="bk-pair">
         <div>${ava(meInfo(), 'me')}<small>Você</small></div>
         <span class="bk-flow" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -97,7 +100,7 @@ window.HC_banco = (() => {
       </div>
       <form class="bk-form" autocomplete="off">
         <label class="bk-amt"><span>HC</span><input name="v" inputmode="decimal" placeholder="0,00" aria-label="Valor da transferência" required></label>
-        <div class="bk-chips">${[5, 10, 50, 100].map((n) => `<button type="button" data-add="${n}">+${n}</button>`).join('')}<button type="button" data-add="tudo">Tudo</button></div>
+        <div class="bk-chips">${[5, 10, 50, 100].map((n) => `<button type="button" data-add="${n}">+${n}</button>`).join('')}${prof() ? '' : '<button type="button" data-add="tudo">Tudo</button>'}</div>
         <label class="bk-pass">${svg('lock')}<input name="s" type="password" autocomplete="current-password" placeholder="Senha da sua conta" aria-label="Senha da sua conta" required></label>
         <p class="bk-err" role="alert">${err}</p>
         <div class="bk-acts">
@@ -110,7 +113,7 @@ window.HC_banco = (() => {
     setTimeout(() => v.focus({ preventScroll: true }), 50);
     f.addEventListener('click', (e) => {
       const b = e.target.closest('[data-add]'); if (!b) return;
-      const cur = parse(v.value) || 0, s = saldo();
+      const cur = parse(v.value) || 0, s = prof() ? Infinity : saldo();
       v.value = fmt(b.dataset.add === 'tudo' ? s : Math.min(s, cur + +b.dataset.add));
     });
     f.addEventListener('submit', (e) => { e.preventDefault(); send(parse(v.value), f.s.value); });
@@ -167,7 +170,7 @@ window.HC_banco = (() => {
     if (busy) return;
     const err = (m) => { const e = box.querySelector('.bk-err'); if (e) e.textContent = m; };
     if (!(v > 0)) return err('Digite o valor da transferência.');
-    if (v > saldo()) return err(`Saldo insuficiente: você tem ${fmt(saldo())}.`);
+    if (!prof() && v > saldo()) return err(`Saldo insuficiente: você tem ${fmt(saldo())}.`);
     if (!senha) return err('Digite a senha da sua conta.');
     busy = true; box.classList.add('busy'); err('');
     const btn = box.querySelector('button[type=submit]'); if (btn) btn.disabled = true;
@@ -252,7 +255,7 @@ window.HC_banco = (() => {
     return Promise.all(ps).then(() => layer.remove());
   }
   function countTo(from, to) {
-    const el = box?.querySelector('.bk-val'); if (!el) return;
+    const el = box?.querySelector('.bk-val'); if (!el || prof()) return;
     el.classList.remove('up', 'down'); void el.offsetWidth; el.classList.add(to >= from ? 'up' : 'down');
     const t0 = performance.now(), D = 900;
     const step = (t) => { const k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(from + (to - from) * e); if (k < 1 && el.isConnected) requestAnimationFrame(step); };
@@ -391,8 +394,8 @@ window.HC_banco = (() => {
           <div class="bkp-coin" aria-hidden="true"><span class="bkp-ring"></span><span class="bkp-ring r2"></span><img src="${moedaSrc}" alt="" draggable="false"></div>
           <div class="bkp-info">
             <span class="bkp-tag">${svg('bank')}Banco HC Educacional</span>
-            <small class="bkp-lbl">Saldo disponível</small>
-            <strong class="bkp-saldo" data-v="${c.saldo}">${money(0)}</strong>
+            <small class="bkp-lbl">${prof() ? 'Caixa do professor' : 'Saldo disponível'}</small>
+            <strong class="bkp-saldo" data-v="${c.saldo}">${prof() ? 'Ilimitado' : money(0)}</strong>
             <div class="bkp-owner">${ava(me)}<span>Conta de <b>${esc(me.nome)}</b></span></div>
           </div>
         </div>
@@ -426,7 +429,7 @@ window.HC_banco = (() => {
     mount(root.querySelector('[data-bank-page]'), { page: true });
     // saldo sobe contando quando a tela entra
     const sEl = root.querySelector('.bkp-saldo');
-    const run = (from, to, ms = 1400, delay = 0) => { const t0 = performance.now() + delay; const step = (t) => { const k = Math.min(1, Math.max(0, (t - t0) / ms)), e = 1 - Math.pow(1 - k, 4); sEl.innerHTML = money(from + (to - from) * e); if (k < 1 && sEl.isConnected) requestAnimationFrame(step); }; requestAnimationFrame(step); };
+    const run = (from, to, ms = 1400, delay = 0) => { if (prof()) return; const t0 = performance.now() + delay; const step = (t) => { const k = Math.min(1, Math.max(0, (t - t0) / ms)), e = 1 - Math.pow(1 - k, 4); sEl.innerHTML = money(from + (to - from) * e); if (k < 1 && sEl.isConnected) requestAnimationFrame(step); }; requestAnimationFrame(step); };
     run(0, c.saldo, 1500, opt.fromTransition ? 250 : 400);
     root.querySelector('.bkp-filtro').addEventListener('click', (e) => {
       const b = e.target.closest('[data-f]'); if (!b) return;

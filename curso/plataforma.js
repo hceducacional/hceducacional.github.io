@@ -170,7 +170,10 @@ window.HC_cash = (() => {
   const bkey = () => `hc:info:${uid()}:banco`;
   const banco = () => { try { return { recebido: 0, enviado: 0, ...(JSON.parse(localStorage.getItem(bkey()) || 'null') || {}) }; } catch { return { recebido: 0, enviado: 0 }; } };
   const setBanco = (b) => { const o = banco(); const n = { recebido: c2(+b?.recebido || 0), enviado: c2(+b?.enviado || 0) }; try { localStorage.setItem(bkey(), JSON.stringify(n)); } catch {} return n.recebido !== o.recebido || n.enviado !== o.enviado; };
-  const extra = () => { const b = banco(); return c2(b.recebido - b.enviado); };
+  /* professor (administrador): o que ele transfere sai do "Caixa do professor", ilimitado, e não desconta das moedas dele */
+  const prof = () => typeof isAdmin === 'function' && isAdmin();
+  const env = (b) => (prof() ? 0 : b.enviado);
+  const extra = () => { const b = banco(); return c2(b.recebido - env(b)); };
   const online = () => auth?.user && typeof sb !== 'undefined' && sb;
   /* quanto uma lição rende: estrelas (0–5) e o título (''/'super'/'mega'); o Megastar soma também o bônus do Superstar */
   const ganhoDe = (estrelas, rank) => c2(estrelas * POR_ESTRELA + (rank === 'mega' ? SUPERSTAR + MEGASTAR : rank === 'super' ? SUPERSTAR : 0));
@@ -237,7 +240,7 @@ window.HC_cash = (() => {
   };
   addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && timer) push(); });
   addEventListener('pagehide', () => { if (timer) push(); });
-  const get = () => { const d = cur(), b = banco(); return { saldo: Math.max(0, c2(d.ganho - (d.gasto || 0) + b.recebido - b.enviado)), ganho: d.ganho, gasto: d.gasto || 0, recebido: b.recebido, enviado: b.enviado, hist: d.hist || [] }; };
+  const get = () => { const d = cur(), b = banco(); return { saldo: Math.max(0, c2(d.ganho - (d.gasto || 0) + b.recebido - env(b))), ganho: d.ganho, gasto: d.gasto || 0, recebido: b.recebido, enviado: b.enviado, hist: d.hist || [] }; };
   return { ID, get, add, spend, merge, pull, pullBanco, setBanco, sync, ganhoDe, POR_ESTRELA, SUPERSTAR, MEGASTAR, flush: () => { if (timer) push(); } };
 })();
 window.HC_levelColor = (() => {
@@ -618,7 +621,7 @@ window.HC_cashFmt = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR', {
         ${adm ? `<button class="pf-cnew-btn" type="button" data-newdisc>${svg('plus')} Nova disciplina</button>` : ''}
       </div>`;
     return `
-    <section class="pf-conts" aria-label="Disciplinas">
+    <section class="pf-conts" id="pf-discs" aria-label="Disciplinas">
       <div class="pf-mods-head">
         <h2 class="pf-st-title">Disciplinas <span>Informática do zero: aulas, questionários e avaliações</span></h2>
         ${list.length ? `<div class="ap-paddles pf-mod-paddles">
@@ -676,7 +679,7 @@ window.HC_cashFmt = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR', {
   let contsResize = null, lessonsResize = null, discResize = null;
   const discRowX = {}; // onde a fileira de aulas de cada disciplina estava (para voltar no mesmo lugar)
   function bindConts(view) {
-    const sec = view.querySelector('.pf-conts'); if (!sec) return;
+    const sec = view.querySelector('#pf-discs'); if (!sec) return; // pelo id: no celular a seção Jogos para celular (também .pf-conts) sobe para antes dela
     bindCards(sec, view);
     const row = sec.querySelector('#pf-cont-row'); if (!row) return;
     const pads = sec.querySelectorAll('[data-cdir]');
@@ -688,7 +691,7 @@ window.HC_cashFmt = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR', {
     contsResize = upd; addEventListener('resize', upd, { passive: true }); upd(); rowDots(row);
   }
   function refreshConts(view, toEnd) {
-    const sec = view.querySelector('.pf-conts'); if (!sec) return;
+    const sec = view.querySelector('#pf-discs'); if (!sec) return; // pelo id: no celular a seção Jogos para celular (também .pf-conts) sobe para antes dela
     sec.outerHTML = contsSection(); bindConts(view);
     const row = view.querySelector('#pf-cont-row');
     if (row && toEnd) requestAnimationFrame(() => row.scrollTo({ left: row.scrollWidth, behavior: 'smooth' }));
