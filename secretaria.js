@@ -357,7 +357,7 @@ function secHome(view) {
 
   // saudação: decidida antes de montar o painel, para ele já nascer escondido por baixo dela
   // (se o Início for redesenhado durante a saudação, ela continua pelo tempo que falta)
-  if (secIntro) { secIntroAte = Date.now() + 5000; secIntro = false; }
+  if (secIntro) { secIntroAte = Date.now() + 5000; secIntro = false; secIntroFeita = true; }
   const resta = secIntroAte - Date.now();
   const body = `
     <div class="sw-grid">
@@ -1753,13 +1753,13 @@ async function secMapa(view, soft) {
 /* =========================================================
    ROTA
    ========================================================= */
-let secIntro = false, secIntroAte = 0;
+let secIntro = false, secIntroAte = 0, secIntroFeita = false; // saudação: uma vez só por carregamento do site
 window.HC_ROUTES = window.HC_ROUTES || {};
 window.HC_ROUTES.secretaria = async (view, r = 'secretaria') => {
   const parts = r.split('/');
   const fresh = !secLastR.startsWith('secretaria'); // entrou agora na secretaria: busca os dados de novo (outro administrador pode ter mexido)
   const moved = secLastR !== r; secLastR = r;
-  if (fresh) secIntro = true; // a saudação só é gasta quando o Início aparece
+  if (fresh && !secIntroFeita) secIntro = true; // a saudação só é gasta quando o Início aparece (e só uma vez até recarregar o site)
   if (parts[1]) secIntro = false; // entrou direto em outra aba: sem saudação
   if (!SEC.ready || fresh) {
     secLoading(view);
