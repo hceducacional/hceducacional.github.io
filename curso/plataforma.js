@@ -1599,11 +1599,11 @@ window.HC_cashFmt = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR', {
   document.addEventListener('scroll', (e) => {
     const r = e.target; if (!r.classList?.contains('pf-jr-rail')) return;
     const w = r.firstElementChild.offsetWidth + parseFloat(getComputedStyle(r).columnGap || 0), i = Math.round(r.scrollLeft / w);
-    r.nextElementSibling?.querySelectorAll('button').forEach((d, k) => d.classList.toggle('on', k === i));
+    r.closest('.pf-jr-slider')?.querySelectorAll('.pf-jr-dots button').forEach((d, k) => d.classList.toggle('on', k === i)); // pelo slider: o seletor Estágio | Banco HC entra logo depois da fileira
   }, { capture: true, passive: true });
   document.addEventListener('click', (e) => {
     const d = e.target.closest?.('[data-jr]'); if (!d) return;
-    const r = d.parentElement.previousElementSibling, w = r.firstElementChild.offsetWidth + parseFloat(getComputedStyle(r).columnGap || 0);
+    const r = d.closest('.pf-jr-slider')?.querySelector('.pf-jr-rail'); if (!r) return; const w = r.firstElementChild.offsetWidth + parseFloat(getComputedStyle(r).columnGap || 0);
     r.scrollTo({ left: w * +d.dataset.jr, behavior: 'smooth' });
   });
   /* computador: o card do estágio e o do Banco HC dividem o mesmo lugar e se alternam a cada 20 s
@@ -1641,7 +1641,7 @@ window.HC_cashFmt = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR', {
     const quick = [
       ['stack', 'Módulo atual', `${mod + 1} de ${HC_CURSO.modulos.length}`, m.titulo, '#2563eb', '#38bdf8'],
       ['kbd', 'Lições de digitação', `${j.lic.f} de ${j.lic.t}`, j.lic.t ? `${Math.round((j.lic.f / j.lic.t) * 100)}% concluídas` : 'Em breve', '#7c3aed', '#a78bfa'],
-      ['texto', 'Aulas aprovadas', `${j.aulas.f} de ${j.aulas.t}`, j.aulas.t ? 'com nota 7 ou mais' : 'Em breve', '#059669', '#34d399'],
+      ['texto', 'Aulas aprovadas', `${j.aulas.f} de ${j.aulas.t}`, j.aulas.t ? 'com nota 7 ou mais' : 'Em breve', '#db2777', '#f472b6'],
     ];
     return `
             <div class="pf-jr-slider">

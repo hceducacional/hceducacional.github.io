@@ -1120,6 +1120,25 @@ body.lc-leve #pf-bgfx::before { display: none; }
 .pf-q { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 14px 14px 13px; border-radius: 20px; color: #fff; text-decoration: none;
   background: radial-gradient(90% 90% at 100% 0%, color-mix(in srgb, var(--c1) 24%, transparent), transparent 70%), rgba(18, 20, 28, .92);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); }
+/* cards rápidos de "Seu curso" coloridos por inteiro: degradê da cor do card, brilho no canto, reflexo em cima e anéis decorativos */
+.pf-qs .pf-q { isolation: isolate;
+  background: radial-gradient(85% 110% at 100% 0%, color-mix(in srgb, var(--c2) 75%, transparent), transparent 62%),
+    linear-gradient(150deg, var(--c1) 0%, color-mix(in srgb, var(--c1) 62%, #0b0b16) 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), inset 0 1px 0 rgba(255, 255, 255, .28), 0 18px 34px -22px var(--c1); }
+.pf-qs .pf-q::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, 0) 45%); }
+.pf-qs .pf-q::after { content: ''; position: absolute; z-index: -1; right: -34px; bottom: -44px; width: 130px; height: 130px; border-radius: 50%; pointer-events: none;
+  border: 14px solid rgba(255, 255, 255, .08); box-shadow: 0 0 0 16px rgba(255, 255, 255, .04); }
+.pf-qs .pf-q .pf-q-ico { background: rgba(255, 255, 255, .2); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3), 0 8px 16px -8px rgba(0, 0, 0, .45); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.pf-qs .pf-q-txt small { color: rgba(255, 255, 255, .82); }
+.pf-qs .pf-q-txt em { color: rgba(255, 255, 255, .74); }
+.pf-qs .pf-q-txt strong { text-shadow: 0 1px 10px rgba(0, 0, 0, .18); }
+/* Online agora no card verde: argolas e selo na cor do card */
+.pf-qs .pf-q-on { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), inset 0 1px 0 rgba(255, 255, 255, .28), 0 18px 34px -22px var(--c1); }
+.pf-qs .pf-q-on .on-av, .pf-qs .on-more, .pf-qs .on-p::after { box-shadow: 0 0 0 2px color-mix(in srgb, var(--c1) 70%, #0b0b16); }
+.pf-qs .on-live { color: #fff; background: rgba(0, 0, 0, .2); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25); }
+.pf-qs .on-solo i { border-color: rgba(255, 255, 255, .6); }
+.pf-qs .on-ico { background: rgba(255, 255, 255, .2); }
 .pf-q-ico { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; color: #fff; background: linear-gradient(145deg, var(--c2), var(--c1)); box-shadow: 0 8px 16px -8px var(--c1); }
 .pf-q-ico svg { width: 19px; height: 19px; }
 .pf-q-txt { display: flex; flex-direction: column; min-width: 0; }
