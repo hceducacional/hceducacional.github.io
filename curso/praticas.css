@@ -601,3 +601,11 @@
   .pa-test-btn, .pa-test-reset { width: 38px; padding: 0; justify-content: center; }
   .pa-test-btn span, .pa-test-reset span { display: none; }
 }
+/* celular (até 860px): o aluno rola a tela, então os botões e o aviso ficam logo abaixo do cartão,
+   no fim da página, em vez de flutuar por cima do conteúdo */
+@media (max-width: 860px) {
+  .pa-nav { position: static; flex-wrap: wrap; margin-top: 12px; padding: 0; background: none; }
+  .pa-nav::before { display: none; }
+  .pa-nav-msg { position: static; order: -1; flex: 1 0 100%; margin: 0; text-align: center; }
+  .pa-nav-msg:empty { display: none; }
+}
