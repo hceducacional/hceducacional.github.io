@@ -6413,3 +6413,14 @@ button.sa-prog:focus-visible { outline: 0; box-shadow: var(--ring); }
 @media (max-width: 720px) { .sw-hero { padding: 22px 20px 20px; } .swh-intro { padding: 22px 20px; } }
 /* durante a saudação o conteúdo do painel fica totalmente escondido (sem transparência aparecendo) */
 .sw-hero.intro .swh-slides, .sw-hero.intro .swh-tabs { opacity: 0; visibility: hidden; transition: none; }
+/* indicadores: dividem a largura por igual e encolhem junto com o painel (nada corta em telas menores) */
+.swh-slide[data-slide="0"] .sw-hero-kpis { container-type: inline-size; }
+.sw-hero-kpis .swk { flex: 1 1 0; min-width: 0; }
+.sw-hero-kpis .swk .swk-num b { font-size: clamp(26px, 8.5cqw, 54px); }
+.sw-hero-kpis .swk .swk-pbar-t { min-width: 0; }
+.sw-hero-kpis .swk .swk-pbar-t small { min-width: 0; flex: 1; }
+.sw-hero-kpis .swk .swk-pbar-t em { flex: none; }
+@container (max-width: 640px) {
+  .sw-hero-kpis .swk .swk-pbar-t { flex-direction: column-reverse; align-items: flex-start; gap: 2px; }
+  .sw-hero-kpis .swk .swk-pbar-t small { white-space: normal; font-size: 11px; line-height: 1.3; }
+}
