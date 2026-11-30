@@ -72,7 +72,10 @@
     return `<span class="on-stack sm">${fotos.map((p, i) => `<span class="on-p" style="--i:${i}" data-id="${esc(p.id)}">${ava(p)}</span>`).join('')}</span><span class="on-mtxt"><b>${n + 1}</b> online</span>`;
   }
   const seen = new Set(); // a foto só faz a animação de entrada na primeira vez
+  const watchers = new Set(); // quem quer os dados crus (ex.: o quadro "online agora" da tela inicial, curso/menu.js)
   function paint() {
+    const data = { peers: peers.slice(), me: logged() ? me() : null, status };
+    watchers.forEach((fn) => { try { fn(data); } catch {} });
     for (const b of [...boxes]) {
       if (!b.isConnected) { boxes.delete(b); continue; }
       b.innerHTML = b._mini ? miniHTML() : html();
@@ -86,5 +89,8 @@
 
   window.HC_online = {
     mount(box, o = {}) { box._mini = !!o.mini; boxes.add(box); if (naPlataforma()) join(); paint(); },
+    /* recebe { peers (sem você), me, status } agora e a cada mudança; devolve a função que para de ouvir */
+    watch(fn) { watchers.add(fn); if (naPlataforma()) join(); paint(); return () => watchers.delete(fn); },
+    avatar: ava,
   };
 })();

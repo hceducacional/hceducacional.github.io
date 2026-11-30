@@ -69,6 +69,81 @@
       </div>`;
   }
 
+  /* ONLINE AGORA: no alto, à direita (lado escuro). Entra depois da faixa de boas-vindas:
+     o cartão desliza, o número grande conta até o total (você incluído: sozinho aparece 01),
+     as fotos surgem uma a uma e o texto diz quem está estudando. Atualiza ao vivo (curso/online.js). */
+  const ON_FOTOS = 5;
+  const onEsc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const onFirst = (n) => String(n || 'Aluno').trim().split(/\s+/)[0];
+  const onAva = (p) => (typeof avatarHTML === 'function'
+    ? avatarHTML({ name: p?.nome || '?', image: p?.foto || '', focus: p?.focus || '' }, 'ifm-on-av')
+    : `<span class="ifm-on-av">${onEsc(onFirst(p?.nome)[0] || '?')}</span>`);
+  const pad2 = (n) => String(Math.max(0, n)).padStart(2, '0');
+  function onlineHTML() {
+    return `<aside class="ifm-on" role="status" aria-live="polite" aria-label="Pessoas online agora na plataforma">
+        <span class="ifm-on-glow" aria-hidden="true"></span>
+        <span class="ifm-on-num" aria-hidden="true"><b>00</b><i class="ifm-on-ring"></i></span>
+        <span class="ifm-on-body">
+          <span class="ifm-on-live">Ao vivo</span>
+          <strong class="ifm-on-t">conectando…</strong>
+          <span class="ifm-on-row"><span class="ifm-on-stack"></span><em class="ifm-on-sub">Vendo quem está na plataforma</em></span>
+        </span>
+      </aside>`;
+  }
+  function loadOnline() {
+    if (window.HC_online) return Promise.resolve();
+    return new Promise((ok, fail) => {
+      const sc = Object.assign(document.createElement('script'), { src: `curso/online.js?v=${window.HC_V || ''}` });
+      sc.onload = ok; sc.onerror = fail; document.body.append(sc);
+    });
+  }
+  /* liga o quadro: chamado quando a animação de entrada termina */
+  function onlineStart(stage, alive, reduce) {
+    const box = stage.querySelector('.ifm-on'); if (!box) return;
+    const num = box.querySelector('.ifm-on-num b'), tit = box.querySelector('.ifm-on-t'), sub = box.querySelector('.ifm-on-sub'), stack = box.querySelector('.ifm-on-stack');
+    let shown = 0, first = true, stop = null, raf = 0;
+    const seen = new Set();
+    const count = (to) => {
+      cancelAnimationFrame(raf);
+      const from = shown; shown = to;
+      if (reduce || from === to) { num.textContent = pad2(to); return; }
+      const t0 = performance.now(), D = first ? 1100 : 600;
+      const step = (t) => {
+        const k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 3);
+        num.textContent = pad2(Math.round(from + (to - from) * e));
+        if (k < 1) raf = requestAnimationFrame(step);
+        else if (!first) { box.classList.remove('bump'); void box.offsetWidth; box.classList.add('bump'); }
+      };
+      raf = requestAnimationFrame(step);
+    };
+    const paint = ({ peers, me, status }) => {
+      if (!alive()) return stop?.();
+      const n = peers.length + 1, solo = !peers.length, erro = status === 'erro';
+      box.classList.toggle('solo', solo); box.classList.toggle('off', erro);
+      count(n);
+      tit.textContent = n === 1 ? 'pessoa online agora' : 'pessoas online agora';
+      const nomes = peers.map((p) => onEsc(onFirst(p.nome)));
+      sub.innerHTML = erro ? 'Sem conexão ao vivo. Tentando de novo…'
+        : solo ? 'Só você por aqui agora. <b>Bons estudos!</b>'
+        : n === 2 ? `Você e <b>${nomes[0]}</b> estão estudando`
+        : n === 3 ? `Você, <b>${nomes[0]}</b> e <b>${nomes[1]}</b> estão estudando`
+        : `Você, <b>${nomes[0]}</b>, <b>${nomes[1]}</b> e mais ${n - 3} estudando`;
+      const gente = [me, ...peers].filter(Boolean), fotos = gente.slice(0, ON_FOTOS), resto = gente.length - fotos.length;
+      stack.innerHTML = solo
+        ? `<span class="ifm-on-solo"><i></i><i></i>${onAva(me)}</span>`
+        : fotos.map((p, i) => `<span class="ifm-on-p${seen.has(p.id) ? '' : ' new'}" style="--i:${i}" title="${onEsc(p.nome)}">${onAva(p)}</span>`).join('') + (resto > 0 ? `<span class="ifm-on-more">+${resto}</span>` : '');
+      fotos.forEach((p) => seen.add(p.id));
+      box.setAttribute('aria-label', solo ? 'Online agora: só você na plataforma' : `Online agora: ${n} pessoas na plataforma`);
+      first = false;
+    };
+    loadOnline().then(() => {
+      if (!alive()) return;
+      box.classList.add('show');
+      // o número começa a contar quando o cartão termina de entrar
+      setTimeout(() => { if (alive()) stop = window.HC_online.watch(paint); }, reduce ? 0 : 450);
+    }).catch(() => box.remove());
+  }
+
   function render(view) {
     const id = ++run;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -108,6 +183,7 @@
         </button>
       </div>
       ${welcome()}
+      ${onlineHTML()}
       <p class="ifm-wait" role="status"><em>Aguarde, preparando</em><span class="ifm-spin" aria-hidden="true"></span></p>
       <p class="ifm-enter" aria-live="polite"><span class="ifm-enter-ico">${ENTER_SVG}</span><span>Pressione enter <em><span>${OPTS[START].hint}</span></em></span></p>
     </section>`;
@@ -139,7 +215,11 @@
         b.setAttribute('aria-selected', j === k);
         b.style.setProperty('--push', j === k ? 0 : j < k ? -1 : 1);
       });
-      if (!stage.classList.contains('has-sel')) setTimeout(() => { if (alive()) stage.classList.add('hi'); }, reduce ? 0 : 850); // boas-vindas depois que o botão se expande
+      if (!stage.classList.contains('has-sel')) setTimeout(() => {
+        if (!alive()) return;
+        stage.classList.add('hi'); // boas-vindas depois que o botão se expande
+        setTimeout(() => { if (alive() && !leaving) onlineStart(stage, alive, reduce); }, reduce ? 0 : 2300); // e o "online agora" quando ela termina
+      }, reduce ? 0 : 850);
       stage.classList.add('has-sel');
       swapHint(OPTS[k].hint);
       if (focus) opts[k].focus({ preventScroll: true });
