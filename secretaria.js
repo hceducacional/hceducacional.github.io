@@ -68,6 +68,83 @@ function secPeriodo(m, hoje = secToday()) {
   const fim = total && total >= p0 ? secAddMonths(m.inicio, meses * (total - p0 + 1)) : null;
   return { n, total, nome: secPerNome(n), fim, final: total ? n >= total : false, passou: !!(fim && fim <= hoje) };
 }
+/* situação acadêmica: o período atual da matrícula (ciclo de 6 meses desde o início) e as atividades dele */
+const SEC_ATV = [['plataforma', 'Atividades na plataforma', 'Plataforma'], ['avaliacao', 'Avaliação presencial', 'Avaliação'], ['estagio', 'Estágio', 'Estágio']];
+// atividades que NÃO são exigidas do aluno: escolhidas no anel; valem para o período e passam para os
+// seguintes até mudarem (sem escolha, vale a do período anterior). Formato antigo: estagio = 'na'
+function secAtvNa(m, ini) {
+  const all = m.atividades || {}, reg = all[ini] || {};
+  if (Array.isArray(reg.na)) return new Set(reg.na);
+  const ant = Object.keys(all).filter((k) => k < ini && Array.isArray(all[k].na)).sort().pop();
+  const na = new Set(ant ? all[ant].na : []);
+  if (reg.estagio === 'na') na.add('estagio');
+  return na;
+}
+function secCiclo(m, hoje = secToday()) {
+  if (!SEC.atvOk || m.status !== 'ativo' || !m.inicio) return null;
+  const tipo = secTipoDoCurso(secCurso(m.curso_id)), meses = tipo?.meses && tipo.meses < 12 ? tipo.meses : 0; if (!meses) return null;
+  let k = 0; while (k < 60 && secAddMonths(m.inicio, meses * (k + 1)) <= hoje) k++;
+  const ini = k ? secAddMonths(m.inicio, meses * k) : m.inicio, fim = secAddMonths(ini, meses), terceiro = secAddMonths(ini, 2);
+  let mes = 1; while (mes < meses && secAddMonths(ini, mes) <= hoje) mes++;
+  const reg = (m.atividades || {})[ini] || {}, na = secAtvNa(m, ini);
+  const conta = SEC_ATV.filter(([k2]) => !na.has(k2));
+  const feitas = conta.filter(([k2]) => reg[k2] && reg[k2] !== 'na').length;
+  return { ini, fim, terceiro, mes, reg, na, feitas, total: conta.length, ok: feitas === conta.length, acompanhar: hoje >= terceiro };
+}
+// falta fazer esta atividade? (só conta se for exigida do aluno)
+const secAtvFalta = (cy, k) => !cy.na.has(k) && !(cy.reg[k] && cy.reg[k] !== 'na');
+// chaves (estilo iPhone) das atividades do cartão da matrícula; as não exigidas aparecem apagadas
+function secAtvItens(m, cy) {
+  return SEC_ATV.map(([k, nome]) => {
+    const v = cy.reg[k] && cy.reg[k] !== 'na' ? cy.reg[k] : '', off = cy.na.has(k);
+    return `<div class="sa-item${off ? ' na' : ''}${v && !off ? ' on' : ''}">
+      <span class="sa-n">${nome}${off ? '<small class="sa-off-t">Não exigido</small>' : v ? `<small>feito ${secDate(v).slice(0, 5)}</small>` : ''}</span>
+      ${off ? '' : `<label class="switch sa-sw"><input type="checkbox" data-atv="${m.id}" data-atv-k="${k}"${v ? ' checked' : ''} aria-label="${nome}"><span></span></label>`}
+    </div>`;
+  }).join('') + `<button type="button" class="sa-cfg" data-atv-cfg="${m.id}"><i data-icon="settings"></i>Escolher as atividades deste aluno</button>`;
+}
+// grava as atividades do período e anima o anel no lugar; a tela é redesenhada depois (after)
+async function secAtvSave(m, cy, mudar, after) {
+  const all = { ...(m.atividades || {}) }, reg = { ...(all[cy.ini] || {}) };
+  mudar(reg); all[cy.ini] = reg;
+  const antes = m.atividades; m.atividades = all;
+  const { error } = await sb.from('sec_matriculas').update({ atividades: all }).eq('id', m.id);
+  if (error) { m.atividades = antes; toast(secErr(error)); route(); return false; }
+  const novo = secCiclo(m);
+  document.querySelectorAll(`[data-ring="${m.id}"]`).forEach((r) => { r.style.setProperty('--sap', (novo.feitas / novo.total).toFixed(3)); r.classList.toggle('full', novo.ok); const t = r.querySelector('em'); if (t) t.textContent = `${novo.feitas}/${novo.total}`; });
+  document.querySelectorAll(`[data-ring-t="${m.id}"]`).forEach((t) => { t.textContent = `${novo.feitas} de ${novo.total} feitas`; });
+  if (novo.ok && !cy.ok) toast(`${secAluno(m.aluno_id)?.nome?.split(' ')[0] || 'Aluno'} concluiu as atividades do período.`);
+  after?.(m, novo);
+  return true;
+}
+// escolher quais atividades são exigidas deste aluno (pelo menos uma)
+function secAtvConfig(m, after) {
+  const cy = secCiclo(m); if (!cy) return;
+  const a = secAluno(m.aluno_id);
+  secSheet('Atividades do aluno', `
+    <p class="sc-sheet-sub">${esc(a?.nome || '')} · ${esc(secCurso(m.curso_id)?.nome || '')}</p>
+    <p class="sc-hint">Ligue as atividades que este aluno precisa fazer. As desligadas não contam no anel; vale para este período e os próximos.</p>
+    <div class="sa-cfg-list">${SEC_ATV.map(([k, nome]) => `<label class="sa-cfg-row"><span>${nome}</span>
+      <span class="switch"><input type="checkbox" name="${k}"${cy.na.has(k) ? '' : ' checked'}><span></span></span></label>`).join('')}</div>`, {
+    saveLabel: 'Salvar',
+    onSave: async (f, say) => {
+      const na = SEC_ATV.map(([k]) => k).filter((k) => !f[k].checked);
+      if (na.length === SEC_ATV.length) return say('Deixe pelo menos uma atividade ligada.'), false;
+      const ok = await secAtvSave(m, cy, (reg) => { reg.na = na; if (reg.estagio === 'na') delete reg.estagio; }, after);
+      if (ok) toast('Atividades do aluno atualizadas.');
+    },
+  });
+}
+function secBindAtv(root, after) {
+  root.querySelectorAll('input[data-atv]').forEach((el) => el.addEventListener('change', () => {
+    const m = SEC.mats.find((x) => x.id === el.dataset.atv), cy = m && secCiclo(m); if (!cy) return;
+    secAtvSave(m, cy, (reg) => { if (el.checked) reg[el.dataset.atvK] = secToday(); else delete reg[el.dataset.atvK]; }, after);
+  }));
+  root.querySelectorAll('[data-atv-cfg]').forEach((el) => el.addEventListener('click', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    const m = SEC.mats.find((x) => x.id === el.dataset.atvCfg); if (m) secAtvConfig(m, after);
+  }));
+}
 const secPerTxt = (pp) => pp ? `${pp.n}º${pp.total ? ` de ${pp.total}` : ''}` : '';
 const SEC_JANELA = { aberta: ['Rematrícula aberta', 'ok'], fechando: ['Rematrícula fechando', 'warn'], atrasada: ['Rematrícula atrasada', 'bad'] };
 const secJanelaTxt = (j) => j.fase === 'aberta' ? `aberta até ${secDate(j.fecha).slice(0, 5)}` : j.fase === 'fechando' ? (j.dias === 0 ? 'fecha hoje' : `fecha em ${j.dias} ${j.dias === 1 ? 'dia' : 'dias'}`) : `há ${j.dias} ${j.dias === 1 ? 'dia' : 'dias'} sem rematrícula`;
@@ -96,10 +173,15 @@ function secLoad(force = false) {
     (async () => { const out = []; for (let f = 0; ; f += 1000) {
       const { data, error } = await sb.from('sec_matriculas').select('id').eq('semipresencial', true).order('id').range(f, f + 999);
       if (error) return null; out.push(...data); if (data.length < 1000) return out; } })().catch(() => null),
-  ]).then(([l, c, a, m, p, t, semi]) => {
+    // Situação acadêmica (script 34): atividades de cada período; se o script ainda não rodou, segue sem
+    (async () => { const out = []; for (let f = 0; ; f += 1000) {
+      const { data, error } = await sb.from('sec_matriculas').select('id,atividades').order('id').range(f, f + 999);
+      if (error) return null; out.push(...data); if (data.length < 1000) return out; } })().catch(() => null),
+  ]).then(([l, c, a, m, p, t, semi, atv]) => {
     const on = new Set((semi || []).map((x) => x.id));
-    m.forEach((x) => { x.semipresencial = on.has(x.id); });
-    Object.assign(SEC, { listas: l, cursos: c, alunos: a, mats: m, pend: p, tarefas: t, semiOk: !!semi, ready: true });
+    const at = new Map((atv || []).map((x) => [x.id, x.atividades || {}]));
+    m.forEach((x) => { x.semipresencial = on.has(x.id); x.atividades = at.get(x.id) || {}; });
+    Object.assign(SEC, { listas: l, cursos: c, alunos: a, mats: m, pend: p, tarefas: t, semiOk: !!semi, atvOk: !!atv, ready: true });
   }).finally(() => { SEC.loading = null; });
   return SEC.loading;
 }
@@ -230,7 +312,9 @@ function secHome(view) {
   const vencidas = vence.filter((m) => secDays(m.expiracao) < 0).length;
   const hoje = secToday().slice(5);
   const niver = SEC.alunos.filter((a) => a.nascimento && a.nascimento.slice(5) === hoje);
-  const aval = ativos.filter((m) => secSameMonth(m.avaliacao)).sort((a, b) => a.avaliacao.localeCompare(b.avaliacao));
+  // situação acadêmica: do 3º mês do período em diante, até avaliação, plataforma e estágio (se houver) estarem feitos
+  const acad = ativos.map((m) => [m, secCiclo(m)]).filter(([, cy]) => cy && cy.acompanhar && !cy.ok)
+    .sort(([a, ca], [b, cb]) => ca.fim.localeCompare(cb.fim) || secFold(secAluno(a.aluno_id)?.nome).localeCompare(secFold(secAluno(b.aluno_id)?.nome)));
   const ordemJ = { atrasada: 0, fechando: 1, aberta: 2 };
   const remat = ativos.map((m) => [m, secJanela(m)]).filter(([, j]) => j && j.fase !== 'antes')
     .sort(([a, ja], [b, jb]) => ordemJ[ja.fase] - ordemJ[jb.fase] || a.expiracao.localeCompare(b.expiracao));
@@ -259,23 +343,49 @@ function secHome(view) {
   const venceTone = (m) => { const d = secDays(m.expiracao); return d < 0 ? 'bad' : d <= 7 ? 'warn' : ''; };
   const venceTag = (m) => { const d = secDays(m.expiracao); return `<span class="sw-chip ${venceTone(m)}">${d < 0 ? `venceu há ${-d} d` : d === 0 ? 'hoje' : `em ${d} d`}</span>`; };
   const empty = (ico, t) => `<div class="sw-empty"><i data-icon="${ico}"></i><span>${t}</span></div>`;
-  const widget = (cls, ico, title, n, body, act = '') => `
+  // fold: quadro recolhido (só o cabeçalho); toca no cabeçalho para abrir/fechar e a escolha fica guardada
+  const aberto = (cls) => { try { return localStorage.getItem('sec-sw-' + cls) === '1'; } catch { return false; } };
+  const widget = (cls, ico, title, n, body, act = '', fold = false) => fold ? `
+    <section class="sw ${cls} sw-fold${aberto(cls) ? ' open' : ''}" data-fold="${cls}">
+      <header role="button" tabindex="0" aria-expanded="${aberto(cls)}"><span class="sw-ico"><i data-icon="${ico}"></i></span><h2>${title}</h2>${act}${n != null ? `<b class="sw-n">${n}</b>` : ''}<i class="sw-chev" data-icon="chevron"></i></header>
+      <div class="sw-fold-in"><div class="sw-body">${body}</div></div>
+    </section>` : `
     <section class="sw ${cls}">
       <header><span class="sw-ico"><i data-icon="${ico}"></i></span><h2>${title}</h2>${act}${n != null ? `<b class="sw-n">${n}</b>` : ''}</header>
       <div class="sw-body">${body}</div>
     </section>`;
 
+  // saudação: decidida antes de montar o painel, para ele já nascer escondido por baixo dela
+  // (se o Início for redesenhado durante a saudação, ela continua pelo tempo que falta)
+  if (secIntro) { secIntroAte = Date.now() + 5000; secIntro = false; }
+  const resta = secIntroAte - Date.now();
   const body = `
     <div class="sw-grid">
-      <section class="sw sw-hero">
+      <section class="sw sw-hero${resta > 300 ? ' intro' : ''}" id="sw-hero">
         <span class="sw-hero-glow" aria-hidden="true"></span>
+        <nav class="swh-tabs" role="tablist" aria-label="Painel">${['Resumo', 'Vencimentos', 'Cursos'].map((t, i) => `<button type="button" role="tab" data-swh="${i}" class="${i ? '' : 'on'}" aria-selected="${!i}">${t}</button>`).join('')}</nav>
+        <div class="swh-slides">
+        <div class="swh-slide on" data-slide="0">
         <p class="sw-hero-hi">${hello}${first ? ', ' + esc(first) : ''}</p>
         <h2>${DIAS[now.getDay()]}, ${now.getDate()} de ${MESES[now.getMonth()]}</h2>
         <p class="sw-hero-sum">${resumo.length ? resumo.join(' · ') : 'Tudo em dia por aqui. Nenhum alerta para hoje.'}</p>
-        <div class="sw-hero-kpis">
-          <a href="#secretaria/alunos"><b>${SEC.alunos.length}</b><span>alunos</span></a>
-          <a href="#secretaria/alunos/ativo"><b>${counts[0][1]}</b><span>matrículas ativas</span></a>
-          <a href="#secretaria/cursos"><b>${SEC.cursos.filter((c) => c.ativo).length}</b><span>cursos</span></a>
+        ${(() => {
+          // três indicadores com número que conta, uma frase de contexto e uma barrinha que enche
+          const comMat = new Set(SEC.mats.map((m) => m.aluno_id)).size, nAl = SEC.alunos.length;
+          const cursosAt = SEC.cursos.filter((c) => c.ativo), comAluno = new Set(SEC.mats.filter((m) => m.status === 'ativo').map((m) => m.curso_id)).size;
+          const facs = new Set(cursosAt.map((c) => c.faculdade_id).filter(Boolean)).size;
+          const kpi = (href, ico, n, label, sub, p, tone) => { const pc = Math.round(Math.min(1, p) * 100); return `<div class="swk ${tone}" style="--kp:${pc}">
+            <span class="swk-top"><span class="swk-ico"><i data-icon="${ico}"></i></span><span class="swk-l">${label}</span></span>
+            <span class="swk-mid"><a class="swk-num" href="${href}" title="Ver ${label}"><b data-count="${n}">${n.toLocaleString('pt-BR')}</b><i class="swk-go" data-icon="right"></i></a></span>
+            <span class="swk-pbar"><span class="swk-pbar-t"><small>${sub}</small><em>${pc}%</em></span><span class="swk-pbar-tr"><i></i></span></span></div>`; };
+          return `<div class="sw-hero-kpis">
+            ${kpi('#secretaria/alunos', 'users', nAl, 'alunos', `${comMat.toLocaleString('pt-BR')} com matrícula`, nAl ? comMat / nAl : 0, 'g')}
+            ${kpi('#secretaria/alunos/ativo', 'check', counts[0][1], 'matrículas ativas', `de ${totalMats} matrículas no total`, totalMats ? counts[0][1] / totalMats : 0, 'b')}
+            ${kpi('#secretaria/cursos', 'cap', cursosAt.length, 'cursos', `${comAluno} com alunos · ${facs} ${facs === 1 ? 'faculdade' : 'faculdades'}`, cursosAt.length ? comAluno / cursosAt.length : 0, 'p')}
+          </div>`; })()}
+        </div>
+        ${secHeroVenc()}
+        ${secHeroCursos()}
         </div>
       </section>
 
@@ -293,7 +403,7 @@ function secHome(view) {
         <div class="sw-alert-foot"><span><b>${vencidas}</b>já ${vencidas === 1 ? 'venceu' : 'venceram'}</span><span><b>${remat.length}</b>na janela de rematrícula</span></div>
       </section>
 
-      ${widget('sw-exp', 'clock', 'Expiração próxima', vence.length, vence.length ? vence.slice(0, 40).map((m) => person(m, m.expiracao, venceTag(m), venceTone(m))).join('') : empty('check', `Nenhuma matrícula ativa vence nos próximos ${SEC_AVISO_DIAS} dias.`))}
+      ${widget('sw-remat', 'refresh', 'Rematrículas', remat.length, remat.length ? remat.map(([m, j]) => person(m, j.fecha, `<span class="sw-chip ${SEC_JANELA[j.fase][1]}">${secJanelaTxt(j)}</span>`, j.fase === 'atrasada' ? 'bad' : j.fase === 'fechando' ? 'warn' : '')).join('') : empty('refresh', 'Nenhum aluno na janela de rematrícula (dia 25 ao dia 10).'))}
 
       <section class="sw sw-bday">
         <header><span class="sw-ico"><i data-icon="party"></i></span><h2>Aniversariantes</h2><b class="sw-n">${niver.length}</b></header>
@@ -304,13 +414,222 @@ function secHome(view) {
         }).join('') : '<p class="sw-bday-none">Ninguém faz aniversário hoje.</p>'}</div>
       </section>
 
-      ${widget('sw-aval', 'report', 'Avaliações do mês', aval.length, aval.length ? aval.map((m) => person(m, m.avaliacao)).join('') : empty('report', 'Nenhuma avaliação marcada para este mês.'))}
-      ${widget('sw-remat', 'refresh', 'Rematrículas', remat.length, remat.length ? remat.map(([m, j]) => person(m, j.fecha, `<span class="sw-chip ${SEC_JANELA[j.fase][1]}">${secJanelaTxt(j)}</span>`, j.fase === 'atrasada' ? 'bad' : j.fase === 'fechando' ? 'warn' : '')).join('') : empty('refresh', 'Nenhum aluno na janela de rematrícula (dia 25 ao dia 10).'))}
-      ${widget('sw-pend', 'bell', 'Pendências', pend.length, pend.length ? pend.map(secPendRow).join('') : empty('check', 'Nenhuma pendência em aberto.'), '<button type="button" class="sw-add" data-pend-new aria-label="Nova pendência"><i data-icon="plus"></i></button>')}
-      ${widget('sw-task', 'check', 'Tarefas do setor', tarefas, secTarefas())}
+      ${widget('sw-aval', 'cap', 'Situação acadêmica', null, !SEC.atvOk ? empty('cap', 'Rode o script supabase/34-secretaria-atividades.sql no Supabase para ativar.') : (() => {
+        const falta = (k) => acad.filter(([, cy]) => secAtvFalta(cy, k)).length;
+        return `<div class="saw">
+          <div class="saw-n"><b>${acad.length}</b><span>${acad.length === 1 ? 'aluno com atividades do período em aberto' : 'alunos com atividades do período em aberto'}</span></div>
+          <ul class="saw-st">
+            <li><span>Atividades na plataforma</span><b>${falta('plataforma')}</b></li>
+            <li><span>Avaliação presencial</span><b>${falta('avaliacao')}</b></li>
+            <li><span>Estágio</span><b>${falta('estagio')}</b></li>
+          </ul>
+          <a class="btn-dark saw-go" href="#secretaria/academico">Conferir alunos<i data-icon="right"></i></a>
+        </div>`; })())}
+      ${widget('sw-exp', 'clock', 'Expiração próxima', vence.length, vence.length ? vence.slice(0, 40).map((m) => person(m, m.expiracao, venceTag(m), venceTone(m))).join('') : empty('check', `Nenhuma matrícula ativa vence nos próximos ${SEC_AVISO_DIAS} dias.`), '', true)}
+      ${widget('sw-pend', 'bell', 'Pendências', pend.length, pend.length ? pend.map(secPendRow).join('') : empty('check', 'Nenhuma pendência em aberto.'), '<button type="button" class="sw-add" data-pend-new aria-label="Nova pendência"><i data-icon="plus"></i></button>', true)}
+      ${widget('sw-task', 'check', 'Tarefas do setor', tarefas, secTarefas(), '', true)}
     </div>`;
   secShell(view, '', 'Início', '', body);
   secBindPend(view); secBindTarefas(view);
+  // ao entrar na Secretaria (vindo de outra página do site), o painel mostra a saudação por 5 s
+  secHeroBind(resta > 300 ? first : null, resta);
+  view.querySelectorAll('[data-fold] > header').forEach((h) => {
+    const sw = h.parentElement, go = (e) => {
+      if (e.target.closest('button, a, input')) return; // o "+" das pendências não abre/fecha
+      const on = sw.classList.toggle('open'); h.setAttribute('aria-expanded', on);
+      try { localStorage.setItem('sec-sw-' + sw.dataset.fold, on ? '1' : '0'); } catch { /* sem armazenamento */ }
+    };
+    h.addEventListener('click', go);
+    h.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(e); } });
+  });
+
+}
+
+/* ---------- painel do Início: resumo + dois gráficos animados (alternam sozinhos) ---------- */
+// vencimentos: matrículas ativas que vencem em cada um dos próximos 6 meses (e as já vencidas)
+function secHeroVenc() {
+  const ativos = SEC.mats.filter((m) => m.status === 'ativo' && m.expiracao), hoje = secToday();
+  const meses = Array.from({ length: 6 }, (_, i) => secAddMonths(hoje.slice(0, 7) + '-01', i) || hoje.slice(0, 7) + '-01').map((d) => d.slice(0, 7));
+  const vencidas = ativos.filter((m) => m.expiracao < hoje).length;
+  const cols = [['Vencidas', vencidas, 'bad'], ...meses.map((ym, i) => [SEC_MES[+ym.slice(5) - 1], ativos.filter((m) => m.expiracao >= hoje && m.expiracao.slice(0, 7) === ym).length, i === 0 ? 'now' : ''])];
+  const max = Math.max(1, ...cols.map(([, n]) => n)), tot = cols.slice(1).reduce((a, [, n]) => a + n, 0);
+  const pico = cols.slice(1).reduce((b, c) => (c[1] > b[1] ? c : b), ['', -1]);
+  return `<div class="swh-slide" data-slide="1">
+    <p class="sw-hero-hi">Vencimentos das matrículas</p>
+    <h2>${tot} nos próximos 6 meses</h2>
+    <p class="sw-hero-sum">${pico[1] > 0 ? `Pico em <b>${pico[0]}</b> com ${pico[1]} ${pico[1] === 1 ? 'matrícula' : 'matrículas'}` : 'Nenhum vencimento previsto'}${vencidas ? ` · <b>${vencidas}</b> já ${vencidas === 1 ? 'venceu' : 'venceram'} sem rematrícula` : ''}.</p>
+    <div class="swh-cols">${cols.map(([t, n, tone], i) => `<a class="swh-col ${tone}${i && n === pico[1] && n > 0 ? ' peak' : ''}" href="#secretaria/relatorios" data-venc="${i ? meses[i - 1] : ''}" style="--swv:${(n / max).toFixed(3)};--i:${i}" title="${n} ${n === 1 ? 'matrícula' : 'matrículas'} ${t === 'Vencidas' ? 'vencidas' : 'vencem em ' + t}">
+      <span class="swh-colbar"><i></i><em>${n}</em></span><small>${t}${i ? `<span>${meses[i - 1].slice(0, 4)}</span>` : '<span>atraso</span>'}</small></a>`).join('')}</div>
+  </div>`;
+}
+// cursos: os 5 com mais matrículas ativas e o restante somado
+function secHeroCursos() {
+  const ativos = SEC.mats.filter((m) => m.status === 'ativo'), g = new Map();
+  ativos.forEach((m) => g.set(m.curso_id || '', (g.get(m.curso_id || '') || 0) + 1));
+  const ord = [...g.entries()].sort((a, b) => b[1] - a[1]);
+  const top = ord.slice(0, 5), resto = ord.slice(5).reduce((a, [, n]) => a + n, 0);
+  const linhas = top.map(([id, n]) => [secCurso(id)?.nome?.replace(/^(Licenciatura|Bacharelado|Tecnólogo) em /, '') || 'Sem curso', secCurso(id) ? `${secCurso(id).nome.split(' em ')[0]} · ${secLNome(secCurso(id).faculdade_id)}` : '', n, id]);
+  const max = Math.max(1, ...linhas.map(([, , n]) => n)), tot = ativos.length || 1;
+  return `<div class="swh-slide" data-slide="2">
+    <p class="sw-hero-hi">Matrículas ativas por curso</p>
+    <h2>${g.size} ${g.size === 1 ? 'curso' : 'cursos'} com alunos</h2>
+    <ul class="swh-rows">${linhas.map(([nome, sub, n], i) => `<li style="--w:${(n / max).toFixed(3)};--i:${i}">
+      <span class="swh-row-t"><b>${esc(nome)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>
+      <span class="swh-rowbar"><i></i></span><em>${n}<small>${Math.round((n / tot) * 100)}%</small></em></li>`).join('')}
+      ${resto ? `<li class="swh-rest" style="--i:${linhas.length}">+ ${resto} ${resto === 1 ? 'matrícula' : 'matrículas'} em outros ${ord.length - 5} cursos (${Math.round((resto / tot) * 100)}%)</li>` : ''}</ul>
+  </div>`;
+}
+let secHeroT = null;
+function secHeroBind(intro = null, ms = 5000) {
+  const hero = $('#sw-hero'); if (!hero) return;
+  let cur = 0, pausa = false;
+  if (intro != null) {
+    const box = document.createElement('div');
+    box.className = 'swh-intro'; box.setAttribute('role', 'status');
+    const R = 54, C = 2 * Math.PI * R;
+    box.innerHTML = `<div class="swh-intro-in"><p class="swh-intro-hi">Olá${intro ? ', ' + esc(intro) : ''}!</p>
+      <p class="swh-intro-sub">Aguarde, estamos preparando tudo<span class="swh-dots"><i></i><i></i><i></i></span></p></div>
+      <div class="swh-ring" aria-hidden="true"><svg viewBox="0 0 128 128">
+        <defs><linearGradient id="swhg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7cf0c4"/><stop offset=".55" stop-color="#22c08a"/><stop offset="1" stop-color="#64b5ff"/></linearGradient></defs>
+        <circle class="swh-ring-bg" cx="64" cy="64" r="${R}"/><circle class="swh-ring-fg" cx="64" cy="64" r="${R}" stroke="url(#swhg)" style="stroke-dasharray:${C.toFixed(2)};stroke-dashoffset:${C.toFixed(2)}"/></svg>
+        <span class="swh-ring-n"><b>0</b><small>%</small></span></div>`;
+    hero.appendChild(box); hero.classList.add('intro');
+    // o anel enche num ritmo sorteado (como os carregamentos da Informática): rápido e depois devagar,
+    // com pausas, em etapas… e a porcentagem do meio acompanha
+    const PERFIS = [
+      [[0, 0], [.22, .46], [.55, .74], [.82, .9], [1, 1]],
+      [[0, 0], [.35, .12], [.62, .33], [.84, .7], [1, 1]],
+      [[0, 0], [.18, .3], [.42, .37], [.54, .63], [.8, .82], [1, 1]],
+      [[0, 0], [.14, .2], [.3, .23], [.48, .55], [.62, .58], [.86, .94], [1, 1]],
+      [[0, 0], [.1, .06], [.4, .58], [.7, .66], [.9, .97], [1, 1]],
+    ];
+    const EASES = ['cubic-bezier(.2, .7, .3, 1)', 'cubic-bezier(.6, 0, .8, .4)', 'cubic-bezier(.45, 0, .2, 1)', 'linear', 'cubic-bezier(.3, .1, .3, 1)'];
+    const sorteia = (a) => a[Math.floor(Math.random() * a.length)];
+    let ult = 0;
+    const frames = sorteia(PERFIS).map(([t, v], i, arr) => {
+      const fim = i === arr.length - 1, val = fim ? 1 : i === 0 ? 0 : Math.min(.97, Math.max(ult + .02, v + (Math.random() - .5) * .1));
+      ult = val; return { offset: t, strokeDashoffset: (C * (1 - val)).toFixed(2), easing: sorteia(EASES) };
+    });
+    const fg = box.querySelector('.swh-ring-fg'), num = box.querySelector('.swh-ring-n b');
+    const anim = fg.animate(frames, { duration: Math.max(800, ms - 900), delay: 350, fill: 'both' });
+    const lendo = () => {
+      if (!box.isConnected) return;
+      const off = parseFloat(getComputedStyle(fg).strokeDashoffset) || 0;
+      num.textContent = Math.round((1 - off / C) * 100);
+      if (anim.playState !== 'finished') requestAnimationFrame(lendo);
+      else { num.textContent = '100'; box.querySelector('.swh-ring').classList.add('done'); }
+    };
+    requestAnimationFrame(lendo);
+    setTimeout(() => {
+      if (!hero.isConnected) return;
+      box.classList.add('out'); hero.classList.remove('intro'); ir(0);
+      setTimeout(() => box.remove(), 700);
+    }, ms);
+  }
+  const ir = (n) => {
+    cur = n;
+    hero.querySelectorAll('[data-swh]').forEach((b) => { const on = +b.dataset.swh === n; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+    hero.querySelectorAll('.swh-slide').forEach((sl) => {
+      const on = +sl.dataset.slide === n;
+      sl.classList.toggle('on', on);
+      sl.classList.remove('play'); if (on) { void sl.offsetWidth; sl.classList.add('play'); } // recomeça a animação dos gráficos
+      if (on) sl.querySelectorAll('[data-count]').forEach((b) => { // números contam de 0 até o valor
+        const alvo = +b.dataset.count, t0 = performance.now(), dur = 1100;
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const step = (t) => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); b.textContent = Math.round(alvo * e).toLocaleString('pt-BR'); if (k < 1 && b.isConnected) requestAnimationFrame(step); };
+        requestAnimationFrame(step);
+      });
+    });
+  };
+  const tick = () => { clearTimeout(secHeroT); secHeroT = setTimeout(() => { if (!document.body.contains(hero)) return; if (!pausa && !document.hidden) ir((cur + 1) % 3); tick(); }, 30000); };
+  hero.querySelectorAll('[data-swh]').forEach((b) => b.addEventListener('click', () => { ir(+b.dataset.swh); tick(); }));
+  hero.addEventListener('mouseenter', () => { pausa = true; });
+  hero.addEventListener('mouseleave', () => { pausa = false; });
+  hero.querySelectorAll('[data-venc]').forEach((a) => a.addEventListener('click', () => { secRelModo = 'venc'; if (a.dataset.venc) secRelState.mes = a.dataset.venc; }));
+  if (intro == null) ir(0); else hero.querySelectorAll('[data-swh]').forEach((b) => b.classList.toggle('on', b.dataset.swh === '0'));
+  tick();
+}
+
+/* ---------- situação acadêmica: tela de conferência ---------- */
+const secAcadState = { f: 'aberto', q: '', fac: '', page: 1 };
+const SEC_ACAD_POR_PAGINA = 25;
+function secAcademico(view) {
+  if (!SEC.atvOk) { secShell(view, '', 'Situação acadêmica', 'Rode o script supabase/34-secretaria-atividades.sql no Supabase para ativar.', '<a class="sc-back" href="#secretaria"><i data-icon="left"></i>Início</a>'); return; }
+  const st = secAcadState;
+  const todos = SEC.mats.filter((m) => m.status === 'ativo').map((m) => [m, secCiclo(m)]).filter(([, cy]) => cy && cy.acompanhar)
+    .sort(([a, ca], [b, cb]) => ca.fim.localeCompare(cb.fim) || secFold(secAluno(a.aluno_id)?.nome).localeCompare(secFold(secAluno(b.aluno_id)?.nome)));
+  const aberto = todos.filter(([, cy]) => !cy.ok);
+  const FILTROS = [
+    ['aberto', 'Em aberto', aberto.length, 'clock'],
+    ['plataforma', 'Sem plataforma', aberto.filter(([, cy]) => secAtvFalta(cy, 'plataforma')).length, 'monitor'],
+    ['avaliacao', 'Sem avaliação', aberto.filter(([, cy]) => secAtvFalta(cy, 'avaliacao')).length, 'report'],
+    ['estagio', 'Sem estágio', aberto.filter(([, cy]) => secAtvFalta(cy, 'estagio')).length, 'building'],
+    ['ok', 'Concluídos', todos.length - aberto.length, 'check'],
+  ];
+  const facs = secLista('faculdade', true);
+  const body = `
+    <a class="sc-back" href="#secretaria"><i data-icon="left"></i>Início</a>
+    <div class="sa-tiles" role="tablist">${FILTROS.map(([k, t, n, ico]) => `<button type="button" role="tab" data-saf="${k}" class="sa-tile${st.f === k ? ' on' : ''}${k === 'ok' ? ' ok' : ''}" aria-selected="${st.f === k}">
+      <i data-icon="${ico}"></i><b>${n}</b><span>${t}</span></button>`).join('')}</div>
+    <div class="sc-tools">
+      <label class="sc-search"><i data-icon="search"></i><input type="search" id="sa-q" placeholder="Buscar aluno" value="${esc(st.q)}" autocomplete="off"></label>
+      <select id="sa-fac" aria-label="Faculdade">${secOpts(facs.map((f) => [f.id, f.nome]), st.fac, 'Todas as faculdades')}</select>
+    </div>
+    <p class="sc-result" id="sa-count"></p>
+    <section class="sa-board">
+      <div class="sa-r sa-r-h" aria-hidden="true"><span>Aluno</span><span>Período</span><span>Plataforma</span><span>Avaliação</span><span>Estágio</span><span></span></div>
+      <div id="sa-list"></div>
+    </section>
+    <nav class="sc-pager" id="sa-pager" aria-label="Páginas da lista"></nav>`;
+  secShell(view, '', 'Situação acadêmica', 'Do 3º mês de cada período em diante, até plataforma, avaliação e estágio estarem feitos.', body);
+
+  const row = ([m, cy]) => {
+    const a = secAluno(m.aluno_id), c = secCurso(m.curso_id), pp = secPeriodo(m), d = secDays(cy.fim);
+    const cell = (k, nome) => {
+      const v = cy.reg[k] && cy.reg[k] !== 'na', off = cy.na.has(k);
+      return `<div class="sa-c${v && !off ? ' on' : ''}${off ? ' na' : ''}"><small class="sa-c-l">${nome}</small>
+        ${off ? '<span class="sa-off" title="Não exigido deste aluno">—</span>' : `<label class="switch"><input type="checkbox" data-atv="${m.id}" data-atv-k="${k}"${v ? ' checked' : ''} aria-label="${nome} de ${esc(a?.nome || '')}"><span></span></label>`}</div>`;
+    };
+    return `<article class="sa-r${cy.ok ? ' done' : ''}" data-sa="${m.id}">
+      <a class="sa-who" href="#secretaria/aluno/${m.aluno_id}"><span class="sa-av">${esc(initials(a?.nome || '?'))}</span>
+        <span class="sw-row-t"><b>${esc(a?.nome || 'Aluno')}</b><small>${esc(c?.nome || 'Curso não informado')}${c?.faculdade_id ? ' · ' + esc(secLNome(c.faculdade_id)) : ''}</small></span></a>
+      <div class="sa-per"><b>${pp ? `${pp.n}º período` : 'Período'}</b><small>${cy.mes}º mês · ${d <= 0 ? 'encerrando' : `faltam ${d} ${d === 1 ? 'dia' : 'dias'}`}</small></div>
+      ${cell('plataforma', 'Plataforma')}${cell('avaliacao', 'Avaliação')}${cell('estagio', 'Estágio')}
+      <button type="button" class="sa-prog" data-ring="${m.id}" data-atv-cfg="${m.id}" style="--sap:${(cy.feitas / cy.total).toFixed(3)}" title="${cy.feitas} de ${cy.total} feitas · toque para escolher as atividades" aria-label="${cy.feitas} de ${cy.total} feitas. Escolher as atividades de ${esc(a?.nome || '')}"><em>${cy.feitas}/${cy.total}</em></button>
+    </article>`;
+  };
+  const draw = () => {
+    const q = secFold(st.q.trim());
+    let lista = st.f === 'ok' ? todos.filter(([, cy]) => cy.ok) : aberto.filter(([, cy]) => st.f === 'aberto' || secAtvFalta(cy, st.f));
+    lista = lista.filter(([m]) => (!st.fac || secCurso(m.curso_id)?.faculdade_id === st.fac) && (!q || secFold(secAluno(m.aluno_id)?.nome).includes(q)));
+    const total = lista.length, POR = SEC_ACAD_POR_PAGINA, pages = Math.max(1, Math.ceil(total / POR));
+    const pg = st.page = Math.min(Math.max(1, st.page), pages), de = (pg - 1) * POR;
+    $('#sa-count').textContent = total > POR ? `${de + 1}–${Math.min(de + POR, total)} de ${total} alunos` : `${total} ${total === 1 ? 'aluno' : 'alunos'}`;
+    $('#sa-list').innerHTML = total ? lista.slice(de, de + POR).map(row).join('')
+      : `<div class="sw-empty sa-empty"><i data-icon="check"></i><span>${st.f === 'ok' ? 'Nenhum aluno concluiu as atividades deste período ainda.' : 'Ninguém aqui. Tudo em dia!'}</span></div>`;
+    const nums = [...new Set([1, pg - 2, pg - 1, pg, pg + 1, pg + 2, pages])].filter((n) => n >= 1 && n <= pages).sort((a, b) => a - b);
+    const btns = []; nums.forEach((n, i) => { if (i && n - nums[i - 1] > 1) btns.push('<span class="sc-pg-gap">…</span>'); btns.push(`<button type="button" data-pg="${n}" class="${n === pg ? 'on' : ''}"${n === pg ? ' aria-current="page"' : ''}>${n}</button>`); });
+    $('#sa-pager').innerHTML = pages > 1 ? `<button type="button" class="sc-pg-arrow" data-pg="${pg - 1}" ${pg === 1 ? 'disabled' : ''} aria-label="Página anterior"><i data-icon="left"></i></button>${btns.join('')}
+      <button type="button" class="sc-pg-arrow" data-pg="${pg + 1}" ${pg === pages ? 'disabled' : ''} aria-label="Próxima página"><i data-icon="right"></i></button>` : '';
+    paintIcons($('#sa-list')); paintIcons($('#sa-pager'));
+    secBindAtv($('#sa-list'), (m, cy) => {
+      const el = view.querySelector(`[data-sa="${m.id}"]`);
+      const sai = st.f === 'ok' ? !cy.ok : (cy.ok || (st.f !== 'aberto' && !secAtvFalta(cy, st.f)));
+      // primeiro o anel enche; depois a linha sai (se saiu do filtro) e a tela se atualiza
+      clearTimeout(secAtvT);
+      secAtvT = setTimeout(() => { if (el && sai) { el.classList.add('out'); secAtvT = setTimeout(() => secAcademico(view), 420); } else secAcademico(view); }, cy.ok ? 750 : 650);
+    });
+  };
+  view.querySelectorAll('[data-saf]').forEach((b) => b.addEventListener('click', () => { st.f = b.dataset.saf; st.page = 1; secAcademico(view); }));
+  $('#sa-q').addEventListener('input', (e) => { st.q = e.target.value; st.page = 1; draw(); });
+  $('#sa-fac').addEventListener('change', (e) => { st.fac = e.target.value; st.page = 1; draw(); });
+  $('#sa-pager').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-pg]'); if (!b || b.disabled) return;
+    st.page = +b.dataset.pg; draw();
+    const top = $('.sa-tiles').getBoundingClientRect().top + window.scrollY - 110;
+    if (window.scrollY > top) window.scrollTo({ top, behavior: 'smooth' });
+  });
+  draw();
 }
 
 /* ---------- pendências ---------- */
@@ -471,6 +790,8 @@ function secFicha(view, id) {
   const a = id === 'novo' ? null : secAluno(id);
   if (id !== 'novo' && !a) { secShell(view, 'alunos', 'Aluno não encontrado', 'Ele pode ter sido excluído.', '<a class="btn-dark" href="#secretaria/alunos">Ver alunos</a>'); return; }
   const v = (k) => esc(a?.[k] ?? '');
+  // transferência: só aparece depois do script 33 (colunas transferido e transferido_polo)
+  const tOk = !SEC.alunos.length || 'transferido' in SEC.alunos[0];
   const sel = (k, tipo) => `<select name="${k}">${secOpts(secLista(tipo).map((l) => l.nome).concat(a?.[k] && !secLista(tipo).some((l) => l.nome === a[k]) ? [a[k]] : []), a?.[k])}</select>`;
   const form = `
   <form class="sc-ficha" id="sc-ficha" novalidate autocomplete="off">
@@ -485,6 +806,10 @@ function secFicha(view, id) {
         ${secField('Naturalidade', `<input name="naturalidade" maxlength="80" value="${v('naturalidade')}" placeholder="Cidade - UF">`)}
         ${secField('Nome da mãe', `<input name="mae" maxlength="160" value="${v('mae')}">`, 'span2')}
         ${secField('Nome do pai', `<input name="pai" maxlength="160" value="${v('pai')}">`, 'span2')}
+        ${tOk ? `<div class="sc-transf span4">
+          <label class="sc-checkline"><input type="checkbox" name="transferido"${a?.transferido ? ' checked' : ''}> Aluno <b>transferido</b> para outro polo</label>
+          <label class="sc-f sc-transf-polo"${a?.transferido ? '' : ' hidden'}><span>Polo de destino</span><input name="transferido_polo" maxlength="160" value="${v('transferido_polo')}" placeholder="Para qual polo ele foi transferido?"></label>
+        </div>` : ''}
       </div>
     </section>
     <section class="sc-block"><h3><i data-icon="phone"></i>Contato e endereço</h3>
@@ -539,11 +864,12 @@ function secFicha(view, id) {
     ${['convalidacao'].map((k) => `<div class="sc-tab" data-pane="${k}"${secTab === k ? '' : ' hidden'}><p class="sc-empty">Em breve.</p></div>`).join('')}
   </section>` : '';
 
-  secShell(view, 'alunos', a ? esc(a.nome) : 'Novo aluno',
+  secShell(view, 'alunos', a ? esc(a.nome) + (a.transferido ? `<span class="sc-transf-tag"><i data-icon="arrow"></i>Transferido${a.transferido_polo ? ` · ${esc(a.transferido_polo)}` : ''}</span>` : '') : 'Novo aluno',
     a ? `Código ${a.codigo} · cadastrado em ${secDate(a.created_at.slice(0, 10))}${a.updated_at && a.updated_at.slice(0, 16) !== a.created_at.slice(0, 16) ? ' · alterado em ' + secDate(a.updated_at.slice(0, 10)) : ''}` : 'Preencha os dados. Só nome e CPF são obrigatórios.',
     `<a class="sc-back" href="#secretaria/alunos"><i data-icon="left"></i>Alunos</a>${a ? tabs : ''}${form}`);
 
   const f = $('#sc-ficha'), msg = $('#sc-ficha-msg');
+  f.transferido?.addEventListener('change', () => { const box = f.querySelector('.sc-transf-polo'); box.hidden = !f.transferido.checked; if (f.transferido.checked) f.transferido_polo.focus(); });
   // máscaras simples
   f.cpf.addEventListener('input', () => { const d = f.cpf.value.replace(/\D/g, '').slice(0, 11); f.cpf.value = d.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d{1,2})$/, '.$1-$2'); });
   ['celular', 'telefone'].forEach((k) => f[k].addEventListener('input', () => {
@@ -572,6 +898,7 @@ function secFicha(view, id) {
     ['nome', 'nascimento', 'rg', 'sexo', 'etnia', 'naturalidade', 'mae', 'pai', 'instrucao', 'formacao', 'instituicao', 'indicacao', 'conhecimento',
       'cep', 'endereco', 'numero', 'complemento', 'bairro', 'estado', 'cidade', 'email', 'celular', 'telefone', 'obs'].forEach((k) => { row[k] = secVal(f, k); });
     row.cpf = f.cpf.value.replace(/\D/g, '');
+    if (tOk) { row.transferido = !!f.transferido.checked; row.transferido_polo = row.transferido ? secVal(f, 'transferido_polo') : null; }
     row.ano_formacao = secVal(f, 'ano_formacao') ? +secVal(f, 'ano_formacao') : null;
     if (!row.nome || row.nome.length < 3) { msg.textContent = 'Informe o nome completo.'; return f.nome.focus(); }
     if (!cpfOk(row.cpf)) { msg.textContent = 'CPF inválido. Confira os números.'; return f.cpf.focus(); }
@@ -612,6 +939,7 @@ function secFicha(view, id) {
       if (error) return toast(secErr(error));
       m.documentos = docs; secOpenDocs = m.id; route();
     }));
+    secBindAtv(el, () => { secOpenAtv = m.id; clearTimeout(secAtvT); secAtvT = setTimeout(route, 700); });
     el.querySelector('[data-pass-show]')?.addEventListener('click', (e) => secShowPass(m, e.currentTarget));
     el.querySelector('[data-pass-copy]')?.addEventListener('click', () => secCopyPass(m));
     el.querySelector('[data-login-copy]')?.addEventListener('click', () => navigator.clipboard?.writeText(m.login).then(() => toast('Login copiado.')));
@@ -620,7 +948,7 @@ function secFicha(view, id) {
 }
 
 /* ---------- cartão de matrícula ---------- */
-let secOpenDocs = null;
+let secOpenDocs = null, secOpenAtv = null, secAtvT = null;
 function secMatCard(m) {
   const c = secCurso(m.curso_id), tipo = secTipoDoCurso(c), d = m.expiracao ? secDays(m.expiracao) : null;
   let prog = null;
@@ -630,7 +958,7 @@ function secMatCard(m) {
   const plural = (n) => `${n} ${n === 1 ? 'dia' : 'dias'}`;
   const prazo = !ativo ? SEC_STATUS[m.status]?.[0] : d == null ? 'Sem data de expiração' : d < 0 ? `Venceu há ${plural(-d)}` : d === 0 ? 'Vence hoje' : `Faltam ${plural(d)}`;
   const j = secJanela(m), docs = secLista('documento'), docOk = docs.filter((dc) => (m.documentos || {})[dc.id]).length;
-  const pp = secPeriodo(m);
+  const pp = secPeriodo(m), cy = secCiclo(m);
   const info = [['Turma', m.turma], ['Período', pp ? `${secPerTxt(pp)}${pp.final && m.status === 'ativo' && !pp.passou ? ' · último' : ''}` : m.periodo],
     ['Conclusão prevista', pp?.fim && m.status === 'ativo' ? `${secDate(pp.fim).slice(3)}${pp.passou ? ' (prazo encerrado)' : ''}` : ''], ['Nº da matrícula', m.numero], ['Próxima avaliação', m.avaliacao && secDate(m.avaliacao)], ['Modalidade', m.semipresencial ? 'Semipresencial' : '']].filter(([, v]) => v);
   return `<article class="sm${alerta ? ' alert' : ''}" data-mat="${m.id}" style="--c:${SEC_STATUS[m.status]?.[1]}">
@@ -653,6 +981,11 @@ function secMatCard(m) {
       <summary><span class="sm-docs-ring" style="--p:${(docOk / docs.length).toFixed(3)}"></span><b>Documentos</b><span>${docOk} de ${docs.length} enviados</span><i data-icon="chevron"></i></summary>
       <ul>${docs.map((dc) => { const em = (m.documentos || {})[dc.id]; return `<li><button type="button" class="sm-doc${em ? ' on' : ''}" data-doc="${dc.id}" aria-pressed="${!!em}">
         <span class="sc-check${em ? ' on' : ''}"><i data-icon="check"></i></span><span class="sm-doc-n">${esc(dc.nome)}</span><small>${em ? 'Enviado ' + secDate(em).slice(0, 5) : 'Pendente'}</small></button></li>`; }).join('')}</ul>
+    </details>` : ''}
+    ${cy ? `<details class="sm-docs sm-atv${cy.ok ? ' done' : ''}"${secOpenAtv === m.id ? ' open' : ''}>
+      <summary><span class="sm-docs-ring" data-ring="${m.id}" style="--sap:${(cy.feitas / cy.total).toFixed(3)}"></span><b>Atividades do período</b><span data-ring-t="${m.id}">${cy.feitas} de ${cy.total} feitas</span><i data-icon="chevron"></i></summary>
+      <div class="sa-list">${secAtvItens(m, cy)}</div>
+      <p class="sa-note">${pp ? `${pp.n}º período · ` : ''}${secDate(cy.ini)} a ${secDate(cy.fim)} · ${cy.acompanhar ? (cy.ok ? 'tudo feito neste período' : 'aparece na Situação acadêmica até tudo estar feito') : `entra na Situação acadêmica em ${secDate(cy.terceiro)} (3º mês)`}</p>
     </details>` : ''}
     ${info.length ? `<dl class="sm-info">${info.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}
     ${m.login || m.tem_senha ? `<div class="sm-cred"><span class="sm-cred-ico"><i data-icon="key"></i></span><div class="sm-cred-in">
@@ -683,6 +1016,7 @@ async function secCopyPass(m) {
 // do dia 25 ao fim do mês → dia 1º do mês seguinte; do dia 1 ao 10 → dia 1º do próprio mês;
 // fora da janela (11 a 24) a faculdade não aceita rematrícula
 const secForaJanela = (data) => { const d = +data.slice(8, 10); return d > 10 && d < 25; };
+const secTurmaDe = (ini) => `${ini.slice(5, 7)}/${ini.slice(0, 4)}`;
 function secInicioPeriodo(data) {
   const [y, m, d] = data.split('-').map(Number);
   if (d >= 25) { const t = new Date(y, m, 1); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-01`; }
@@ -710,15 +1044,22 @@ function secRenew(m) {
       if (secForaJanela(data)) return say('Fora da janela: a rematrícula só é feita do dia 25 ao dia 10.'), false;
       const ini = secInicioPeriodo(data), row = { inicio: ini, expiracao: secAddMonths(ini, tipo.meses) };
       const prox = secProxPeriodo(m, ini); if (prox) row.periodo = secPerNome(prox);
+      row.turma = secTurmaDe(ini); // a turma passa a ser a do mês em que o novo período começa
       const { error } = await sb.from('sec_matriculas').update(row).eq('id', m.id); if (error) throw error;
-      Object.assign(m, row); toast('Rematrícula registrada.'); route();
+      Object.assign(m, row);
+      // turma nova entra na lista de Cadastros para aparecer nos filtros e na edição
+      if (!secLista('turma', true).some((l) => l.nome === row.turma)) {
+        const { data: nova } = await sb.from('sec_listas').insert({ tipo: 'turma', nome: row.turma, ordem: Math.max(0, ...secLista('turma', true).map((l) => l.ordem || 0)) + 1 }).select().single();
+        if (nova) SEC.listas.push(nova);
+      }
+      toast(`Rematrícula registrada. Turma ${row.turma}.`); route();
     },
   });
   const hint = () => {
     const v = form.data.value, el = $('#sc-renew-hint'), fora = v && secForaJanela(v), ini = v && secInicioPeriodo(v);
     el.classList.toggle('sc-warn', !!fora);
     el.textContent = !v ? '' : fora ? 'A faculdade só aceita rematrícula do dia 25 ao dia 10. Nos dias 11 a 24 ela fica fechada; aguarde a próxima janela.'
-      : `Novo período: ${secDate(ini)} até ${secDate(secAddMonths(ini, tipo.meses))} (${tipo.meses} meses).${(() => {
+      : `Novo período: ${secDate(ini)} até ${secDate(secAddMonths(ini, tipo.meses))} (${tipo.meses} meses). Turma ${secTurmaDe(ini)}.${(() => {
         const prox = secProxPeriodo(m, ini), tot = secCurso(m.curso_id)?.periodos, p0 = secPeriodo(m)?.n;
         if (!prox) return '';
         if (tot && p0 >= tot) return ` O aluno já está no último período (${tot}º); se terminou o curso, marque a matrícula como Concluído.`;
@@ -959,7 +1300,8 @@ function secCadastros(view) {
 const secRel = { docs: '', fac: '', curso: '', tipo: '', status: '', turma: '', periodo: '', instrucao: '', formacao: '', estado: '', cidade: '', conhecimento: '', indicacao: '', campo: 'inclusao', de: '', ate: '', ordem: 'alfa' };
 /* tipos de relatório: a lista com filtros e os relatórios prontos */
 const SEC_REL_MODOS = [
-  ['lista', 'Lista de alunos', 'users'], ['remat', 'Rematrículas do mês', 'refresh'], ['venc', 'Vencimentos do mês', 'clock'],
+  ['lista', 'Lista de alunos', 'users'], ['remat', 'Rematrículas do mês', 'refresh'], ['venc', 'Vencimentos do mês', 'clock'], ['novas', 'Novas matrículas', 'userPlus'],
+  ['pendente', 'Pendentes', 'alert'], ['trancado', 'Trancados', 'lock'], ['cancelado', 'Cancelados', 'x'],
   ['fac', 'Por faculdade', 'building'], ['curso', 'Por curso', 'cap'], ['estado', 'Por estado', 'map'], ['cidade', 'Por cidade', 'map'],
   ['turma', 'Por turma', 'users'], ['periodo', 'Por período', 'calendar'], ['niver', 'Aniversariantes do mês', 'party'], ['docs', 'Documentos pendentes', 'report'],
 ];
@@ -1030,6 +1372,12 @@ function secRelModoBind(view) {
   view.querySelectorAll('[data-rmodo]').forEach((b) => b.addEventListener('click', () => { secRelModo = b.dataset.rmodo; secRelatorios(view); }));
 }
 const secRelPrint = () => { document.body.classList.add('sc-printing'); window.print(); setTimeout(() => document.body.classList.remove('sc-printing'), 500); };
+// mês de entrada da matrícula: a turma (MM/AAAA) quando ela está no 1º período gravado; como a rematrícula troca
+// a turma e o período, matrícula em período mais adiantado não é nova; sem período, vale o início
+const secEntrada = (m) => {
+  const p = secPerNum(m.periodo); if (p && p > 1) return '';
+  const t = /^(\d{2})\/(\d{4})$/.exec(String(m.turma || '').trim()); return t ? `${t[2]}-${t[1]}` : (m.inicio || '').slice(0, 7);
+};
 const secMesNome = (ym) => { const [y, m] = ym.split('-').map(Number); return `${MESES[m - 1]} de ${y}`; };
 
 /* relatórios prontos: rematrículas, vencimentos, aniversariantes, documentos e os agrupados */
@@ -1037,7 +1385,7 @@ function secRelPronto(view, modos) {
   const modo = secRelModo, [, titulo] = SEC_REL_MODOS.find(([k]) => k === modo);
   if (!secRelState.mes) secRelState.mes = secToday().slice(0, 7);
   const mes = secRelState.mes, fmt = (n) => n.toLocaleString('pt-BR');
-  const porMes = ['remat', 'venc', 'niver'].includes(modo), agrupado = ['fac', 'curso', 'estado', 'cidade', 'turma', 'periodo'].includes(modo);
+  const porMes = ['remat', 'venc', 'niver', 'novas'].includes(modo), agrupado = ['fac', 'curso', 'estado', 'cidade', 'turma', 'periodo'].includes(modo);
   const pct = (n, t) => (t ? Math.round((n / t) * 100) : 0);
   let head = [], rows = [], csvHead = [], csvRows = [], resumo = '', onRow = null, sub = '';
 
@@ -1080,6 +1428,34 @@ function secRelPronto(view, modos) {
       ['Expiração', (m) => secDate(m.expiracao)]];
     idDe = (m) => m.aluno_id;
     resumo = `${fmt(itens.length)} ${itens.length === 1 ? 'matrícula vence' : 'matrículas vencem'} em ${secMesNome(mes).split(' de')[0]}`;
+  } else if (modo === 'novas') {
+    // mês de entrada: a turma (MM/AAAA) de quem começou no 1º período; sem turma, o início da matrícula
+    itens = SEC.mats.filter((m) => secEntrada(m) === mes).sort((a, b) => secFold(secAluno(a.aluno_id)?.nome).localeCompare(secFold(secAluno(b.aluno_id)?.nome)));
+    const get = (m) => ({ a: secAluno(m.aluno_id), c: secCurso(m.curso_id) });
+    cols = [...base(get),
+      ['Turma', (m) => m.turma || ''],
+      ['Período', (m) => secPeriodo(m)?.nome || m.periodo || ''],
+      ['Celular', (m) => get(m).a?.celular || ''],
+      ['Início', (m) => secDate(m.inicio)],
+      ['Expiração', (m) => secDate(m.expiracao)],
+      ['Situação', (m) => SEC_STATUS[m.status]?.[0] || m.status, (m) => secStatusPill(m.status)]];
+    idDe = (m) => m.aluno_id;
+    resumo = `${fmt(itens.length)} ${itens.length === 1 ? 'nova matrícula' : 'novas matrículas'} em ${secMesNome(mes).split(' de')[0]}`;
+    sub = 'Matrículas que começaram no 1º período nesse mês (pela turma). Rematrículas ficam de fora.';
+  } else if (['pendente', 'trancado', 'cancelado'].includes(modo)) {
+    itens = SEC.mats.filter((m) => m.status === modo).sort((a, b) => secFold(secAluno(a.aluno_id)?.nome).localeCompare(secFold(secAluno(b.aluno_id)?.nome)));
+    const get = (m) => ({ a: secAluno(m.aluno_id), c: secCurso(m.curso_id) });
+    cols = [...base(get),
+      ['Período', (m) => secPeriodo(m)?.nome || m.periodo || ''],
+      ['Turma', (m) => m.turma || ''],
+      ['Celular', (m) => get(m).a?.celular || ''],
+      ['Início', (m) => secDate(m.inicio)],
+      ['Expiração', (m) => secDate(m.expiracao)],
+      ['Última alteração', (m) => secDate(m.updated_at?.slice(0, 10))],
+      ['Observação', (m) => m.obs || '', (m) => `<small>${esc(m.obs || '')}</small>`]];
+    idDe = (m) => m.aluno_id;
+    const nome = { pendente: ['matrícula pendente', 'matrículas pendentes'], trancado: ['matrícula trancada', 'matrículas trancadas'], cancelado: ['matrícula cancelada', 'matrículas canceladas'] }[modo];
+    resumo = `${fmt(itens.length)} ${itens.length === 1 ? nome[0] : nome[1]}`;
   } else if (modo === 'niver') {
     const mm = mes.slice(5), ano = +mes.slice(0, 4);
     itens = SEC.alunos.filter((a) => a.nascimento?.slice(5, 7) === mm).sort((a, b) => a.nascimento.slice(8).localeCompare(b.nascimento.slice(8)) || secFold(a.nome).localeCompare(secFold(b.nome)));
@@ -1377,11 +1753,14 @@ async function secMapa(view, soft) {
 /* =========================================================
    ROTA
    ========================================================= */
+let secIntro = false, secIntroAte = 0;
 window.HC_ROUTES = window.HC_ROUTES || {};
 window.HC_ROUTES.secretaria = async (view, r = 'secretaria') => {
   const parts = r.split('/');
   const fresh = !secLastR.startsWith('secretaria'); // entrou agora na secretaria: busca os dados de novo (outro administrador pode ter mexido)
   const moved = secLastR !== r; secLastR = r;
+  if (fresh) secIntro = true; // a saudação só é gasta quando o Início aparece
+  if (parts[1]) secIntro = false; // entrou direto em outra aba: sem saudação
   if (!SEC.ready || fresh) {
     secLoading(view);
     try { await secLoad(fresh); } catch (err) {
@@ -1395,6 +1774,7 @@ window.HC_ROUTES.secretaria = async (view, r = 'secretaria') => {
   else if (parts[1] === 'cursos') secCursos(view);
   else if (parts[1] === 'cadastros') secCadastros(view);
   else if (parts[1] === 'relatorios') secRelatorios(view);
+  else if (parts[1] === 'academico') secAcademico(view);
   else if (parts[1] === 'mapa') secMapa(view);
   else secHome(view);
   // troca de aba: só sobe se a pessoa estava lá embaixo (a pílula fica à vista); depois de salvar, não pula
