@@ -6,7 +6,9 @@
      normal/lendário dos avatares e o botão Comprar / Equipar; embaixo, o que está equipado.
    - Prateleira: abas, filtros, ordenação e os cartões dos itens (com a cor da raridade).
    O catálogo e o inventário ficam em curso/loja-itens.js (window.HC_loja); as moedas em HC_cash.
-   Teclado: ← → escolhem o item, 1 2 3 trocam a aba, Enter compra ou equipa, Esc volta.
+   - Início (aba que abre primeiro): vitrine de novidades em cartões, com os personagens "vazando"
+     para fora dos cartões. O que aparece nela fica em VITRINE (logo abaixo de TABS).
+   Teclado: ← → escolhem o item, 1 a 5 trocam a aba (1 = Início), Enter compra ou equipa, Esc volta.
    ========================================================= */
 (() => {
   const ICO = {
@@ -35,6 +37,9 @@
     bag: '<path d="M5 8h14l-1 13H6L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
     lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
     x: '<path d="M6 6l12 12M18 6 6 18"/>',
+    home: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-5h4v5"/>',
+    star: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+    arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   };
   const svg = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k] || ''}</svg>`;
   const COIN = 'assets/moeda/moeda.webp';
@@ -45,6 +50,18 @@
     { cat: 'parabens', nome: 'Parabéns', tipo: 'Estilo do “Parabéns!”', slot: 'parabens', ico: 'party', a: '#ff6fb5', b: '#e0287a' },
     { cat: 'poderes', nome: 'Poderes', tipo: 'Poder do Overclock Match', slot: null, ico: 'bolt', a: '#ffb340', b: '#f08a00' },
   ];
+  const HOME_TAB = { a: '#ffb444', b: '#ff6a3d' }; // cores da aba Início
+  /* VITRINE da aba Início. Para trocar as novidades, mude os ids (de curso/loja-itens.js):
+     hero: o banner largo do topo (os personagens do grupo saem por cima do cartão);
+     destaque: o cartão grande da esquerda; poderes/avatares/parabens: os cartões menores. */
+  const VITRINE = {
+    hero: { tag: 'Chegaram agora', t: 'Novos personagens', d: 'Seis amigos novos, cada um com um poder para as lições',
+      ids: ['p-duda', 'p-glitch', 'p-lia', 'p-theo', 'p-mel'], novo: 'p-mel' },
+    destaque: 'p-glitch',
+    poderes: ['pw-martelo', 'pw-pulso', 'pw-embaralhar'],
+    avatares: 6, // quantos avatares lendários mostrar
+    parabens: 'pb-neon',
+  };
   /* círculo colorido atrás da figurinha, só na loja (o avatar em si é só a imagem recortada) */
   const AV_BG = [['#bfdbfe', '#3b82f6'], ['#fbcfe8', '#db2777'], ['#a7f3d0', '#059669'], ['#fde68a', '#f97316'], ['#ddd6fe', '#7c3aed'], ['#a5f3fc', '#0891b2'], ['#fecdd3', '#e11d48'], ['#d9f99d', '#16a34a'], ['#e9d5ff', '#9333ea'], ['#bae6fd', '#0369a1']];
   const avBg = (it) => { if (!it.img) return ''; let h = 0; for (const c of it.id.replace(/-ouro$/, '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; const [a, b] = AV_BG[h % AV_BG.length]; return ` fig" style="--a1:${a};--a2:${b}`; };
@@ -77,7 +94,7 @@
     const colecao = () => { const l = H.ALL.filter((x) => !x.qtd && !x.oculto); return { tem: l.filter((x) => H.owns(x.id)).length, total: l.length }; };
     const par = (it) => it.cat !== 'avatares' || !it.img ? null : H.find(it.lenda ? it.id.replace(/-ouro$/, '') : it.id + '-ouro');
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let tab = Math.max(0, TABS.findIndex((t) => t.cat === mem('hc:lj:tab')));
+    let tab = -1; // -1 = Início (vitrine); 0.. = as abas de TABS
     const sel = {}; // item escolhido em cada aba
     TABS.forEach((t) => { sel[t.cat] = mem('hc:lj:sel:' + t.cat) || items(t.cat)[0]?.id; });
     let shown = 0; // saldo mostrado na carteira (para contar até o novo valor)
@@ -148,6 +165,78 @@
       return `<button class="lj-eq-slot" type="button" data-tab="${k}" data-slot="${t.slot}"><span class="lj-eq-art">${art}</span><span class="lj-eq-txt"><small>${t.slot === 'personagem' ? 'Personagem' : t.slot === 'avatar' ? 'Avatar' : 'Parabéns'}</small><b>${esc(nome)}</b></span></button>`;
     };
 
+    /* ---------- vitrine (aba Início) ---------- */
+    const tabOf = (cat) => TABS.findIndex((t) => t.cat === cat);
+    const NEW = '<b class="ljh-new">Novo</b>';
+    const badge = (ico, a, b) => `<span class="ljh-badge" style="--a:${a};--b:${b}">${svg(ico)}</span>`;
+    function homeHTML() {
+      const V = VITRINE, hero = V.hero.ids.map(H.find).filter(Boolean), nv = H.find(V.hero.novo) || hero[0];
+      const dz = H.find(V.destaque), dp = dz && H.PODERES[dz.poder];
+      const pws = V.poderes.map(H.find).filter(Boolean);
+      const avs = H.ALL.filter((x) => x.cat === 'avatares' && x.lenda && !x.oculto).slice(0, V.avatares);
+      const pb = H.find(V.parabens);
+      const nPers = doCat('personagens').length, nAv = doCat('avatares').length;
+      const mid = Math.floor(hero.length / 2);
+      return `
+        <button class="ljh-hero ljh-c" type="button" data-go="${tabOf('personagens')}" data-id="${nv?.id || ''}" style="--i:0">
+          <span class="ljh-hero-bg"><i></i><i></i><i></i><span class="ljh-rays"></span><span class="ljh-ring" style="--n:${hero.length * 2}">${[...hero, ...hero.slice(2), ...hero.slice(0, 2)].map((it, k) => `<em style="--k:${k};--c1:${it.cores[0]};--c2:${it.cores[1]}"><b>${svg(H.PODERES[it.poder]?.ico)}</b></em>`).join('')}</span><span class="ljh-ring r2" style="--n:${hero.length * 2}">${[...hero.slice(1), hero[0], ...hero.slice(3), ...hero.slice(0, 3)].map((it, k) => `<em style="--k:${k};--c1:${it.cores[0]};--c2:${it.cores[1]}"><b>${svg(H.PODERES[it.poder]?.ico)}</b></em>`).join('')}</span></span>
+          <span class="ljh-hero-txt">
+            <span class="ljh-hero-top"><span class="ljh-globe">${svg('star')}</span><span><b class="ljh-hero-t">${V.hero.t}</b><small>${V.hero.d}</small></span></span>
+            ${nv ? `<span class="ljh-hero-it"><span class="ljh-hero-th" style="--c1:${nv.cores[0]};--c2:${nv.cores[1]}"><img src="${nv.img}" alt="" draggable="false" decoding="async"></span>
+              <span><b>${esc(nv.nome)}</b><small>${esc(H.PODERES[nv.poder]?.nome || '')}</small></span></span>` : ''}
+            <span class="ljh-hero-tag">${svg('bolt')}<span><small>${V.hero.tag}</small><b>${nPers} personagens na loja</b></span></span>
+          </span>
+          <span class="ljh-hero-chars" aria-hidden="true">${hero.map((it, k) => `<img class="ljh-hc" src="${it.img}" alt="" draggable="false" decoding="async" style="--k:${k};--d:${Math.abs(k - mid)};--x:${((k + .5) / hero.length * 100).toFixed(1)}%">`).join('')}</span>
+          <span class="ljh-go"><i>${svg('bag')}</i>Ver personagens</span>
+        </button>
+
+        <div class="ljh-grid">
+          ${dz ? `<div class="ljh-cell ljh-big">
+            <button class="ljh-card ljh-c" type="button" data-go="${tabOf('personagens')}" data-id="${dz.id}" style="--i:1;--c1:${dz.cores[0]};--c2:${dz.cores[1]}">
+              <span class="ljh-bg ljh-bg-spot"><i></i><i></i></span>
+              <img class="ljh-spot" src="${dz.img}" alt="" draggable="false" decoding="async">
+              ${badge(dp?.ico || 'bolt', '#f472b6', '#db2777')}
+              <span class="ljh-label pink"><b>${esc(dz.nome)}</b><small>${esc(dp?.nome || '')}</small></span>
+            </button>
+            <p class="ljh-cap">Personagem em destaque: ${esc((dp?.desc || '').replace(/\.$/, '').toLowerCase())}</p>
+          </div>` : ''}
+          <div class="ljh-cell ljh-pw">
+            <button class="ljh-card ljh-c" type="button" data-go="${tabOf('poderes')}" data-id="${pws[0]?.id || ''}" style="--i:2">
+              <span class="ljh-bg ljh-bg-pw">${[0, 1, 2, 3, 4, 5].map((k) => `<i style="--k:${k}"></i>`).join('')}</span>
+              <span class="ljh-pws">${pws.map((it, k) => `<img src="${it.img}" alt="" draggable="false" decoding="async" style="--k:${k}">`).join('')}</span>
+              ${NEW}${badge('bolt', '#fdba74', '#f97316')}
+              <span class="ljh-label orange"><b>Novos poderes</b><small>${pws.map((x) => x.nome).join(', ')}</small></span>
+            </button>
+            <p class="ljh-cap">Poderes para usar no jogo Overclock Match</p>
+          </div>
+          <div class="ljh-cell ljh-av">
+            <button class="ljh-card ljh-c" type="button" data-go="${tabOf('avatares')}" data-id="${avs[0]?.id || ''}" data-f="lenda" style="--i:3">
+              <span class="ljh-bg ljh-bg-av"></span>
+              <span class="ljh-avs">${avs.map((it, k) => `<span class="ljh-avi" style="--k:${k}">${H.avatarSVG(it)}</span>`).join('')}</span>
+              ${NEW}${badge('smile', '#4ade80', '#16a34a')}
+              <span class="ljh-label green"><b>Avatares de Ouro</b><small>${nAv} avatares para a sua foto</small></span>
+            </button>
+            <p class="ljh-cap">Versões lendárias, só para quem junta bastante moeda</p>
+          </div>
+          ${pb ? `<div class="ljh-cell ljh-pb">
+            <button class="ljh-card ljh-c" type="button" data-go="${tabOf('parabens')}" data-id="${pb.id}" style="--i:4;--f1:${pb.fundo[0]};--f2:${pb.fundo[1]}">
+              <span class="ljh-bg ljh-bg-pb"></span>
+              <b class="ljh-word hcpb hcpb-${pb.estilo}">${letters(WORD)}</b>
+              ${badge('party', '#fda4af', '#e11d48')}
+            </button>
+            <p class="ljh-cap">Estilos para o “Parabéns!” das lições</p>
+          </div>` : ''}
+          <div class="ljh-cell ljh-cash">
+            <button class="ljh-card ljh-c" type="button" data-go="${tabOf('personagens')}" style="--i:5">
+              <span class="ljh-bg ljh-bg-cash"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+              <span class="ljh-money"><img src="${COIN}" alt="" draggable="false"><b class="ljh-cash-n">0,00</b></span>
+              ${badge('bag', '#c4b5fd', '#7c3aed')}
+            </button>
+            <p class="ljh-cap">Seu Saldo HC para gastar na loja</p>
+          </div>
+        </div>`;
+    }
+
     view.innerHTML = `
     <section class="lj${reduce ? ' still' : ''}" aria-label="Loja de itens da Plataforma de Informática">
       <div class="lj-deco" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -162,8 +251,11 @@
         </div>
       </header>
       <nav class="lj-tabs ap-pills" role="tablist" aria-label="Tipos de item"><span class="ap-pill-ind lj-tab-pill" aria-hidden="true"></span>
+        <button class="lj-tab ap-pill" type="button" role="tab" data-tab="-1" aria-selected="false" style="--a:${HOME_TAB.a};--b:${HOME_TAB.b}"><i>${svg('home')}</i><span>Início</span></button>
         ${TABS.map((t, k) => `<button class="lj-tab ap-pill" type="button" role="tab" data-tab="${k}" aria-selected="false" style="--a:${t.a};--b:${t.b}"><i>${svg(t.ico)}</i><span>${t.nome}</span><small>${doCat(t.cat).length}</small></button>`).join('')}
       </nav>
+
+      <div class="lj-home" aria-label="Novidades da loja">${homeHTML()}</div>
 
       <div class="lj-main">
         <aside class="lj-show">
@@ -183,7 +275,7 @@
         </div>
       </div>
 
-      <p class="lj-hint"><kbd>←</kbd><kbd>→</kbd> escolher · <kbd>Enter</kbd> comprar ou equipar · <kbd>Esc</kbd> voltar</p>
+      <p class="lj-hint"><span class="lj-hint-home"><kbd>1</kbd>–<kbd>5</kbd> trocar de aba · <kbd>Esc</kbd> voltar</span><span class="lj-hint-shop"><kbd>←</kbd><kbd>→</kbd> escolher · <kbd>Enter</kbd> comprar ou equipar · <kbd>Esc</kbd> voltar</span></p>
       <div class="lj-modal" hidden></div>
     </section>`;
 
@@ -192,19 +284,20 @@
     const alive = () => id === run && stage.isConnected;
     const grid = $('.lj-grid'), info = $('.lj-info'), stIn = $('.lj-stage-in'), fx = $('.lj-fx'), cashEl = $('.lj-cash'), wallet = $('.lj-wallet'), modal = $('.lj-modal');
     const replay = (el, cls) => { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
-    const cur = () => H.find(sel[TABS[tab].cat]);
+    const homeCash = $('.ljh-cash-n');
+    const cur = () => (tab < 0 ? null : H.find(sel[TABS[tab].cat]));
 
     /* ---------- saldo: conta até o valor (subindo na entrada, descendo ao gastar) ---------- */
     let cashRaf = 0;
     function cashTo(to, ms = 1100) {
       cancelAnimationFrame(cashRaf);
       const from = shown; shown = to;
-      if (reduce || from === to) { cashEl.textContent = fmt(to); return; }
+      if (reduce || from === to) { cashEl.textContent = fmt(to); if (homeCash) homeCash.textContent = cashEl.textContent; return; }
       const t0 = performance.now();
       const step = (t) => {
         if (!alive()) return;
         const k = Math.min(1, (t - t0) / ms), e = 1 - (1 - k) ** 3;
-        cashEl.textContent = fmt(from + (to - from) * e);
+        cashEl.textContent = fmt(from + (to - from) * e); if (homeCash) homeCash.textContent = cashEl.textContent;
         if (k < 1) cashRaf = requestAnimationFrame(step);
       };
       cashRaf = requestAnimationFrame(step);
@@ -212,15 +305,16 @@
 
     /* ---------- desenha ---------- */
     function paintTabs() {
-      stage.querySelectorAll('.lj-tab').forEach((b, k) => { b.classList.toggle('on', k === tab); b.setAttribute('aria-selected', k === tab); });
-      const b = stage.querySelectorAll('.lj-tab')[tab], pill = $('.lj-tab-pill');
-      if (b) { pill.style.width = `${b.offsetWidth}px`; pill.style.transform = `translateX(${b.offsetLeft}px)`; pill.style.setProperty('--a', TABS[tab].a); pill.style.setProperty('--b', TABS[tab].b); }
+      // o botão Início é o primeiro da barra: a aba k fica no botão k + 1
+      stage.querySelectorAll('.lj-tab').forEach((b, k) => { b.classList.toggle('on', k === tab + 1); b.setAttribute('aria-selected', k === tab + 1); });
+      const b = stage.querySelectorAll('.lj-tab')[tab + 1], pill = $('.lj-tab-pill'), cor = tab < 0 ? HOME_TAB : TABS[tab];
+      if (b) { pill.style.width = `${b.offsetWidth}px`; pill.style.transform = `translateX(${b.offsetLeft}px)`; pill.style.setProperty('--a', cor.a); pill.style.setProperty('--b', cor.b); }
       // no celular as abas não cabem: a barra rola para o lado e a aba escolhida vem para o meio
       const nav = $('.lj-tabs');
       if (b && nav && nav.scrollWidth > nav.clientWidth + 2) nav.scrollTo({ left: b.offsetLeft - (nav.clientWidth - b.offsetWidth) / 2, behavior: reduce ? 'auto' : 'smooth' });
     }
     function paintGrid(anim) {
-      const t = TABS[tab];
+      const t = TABS[tab]; if (!t) return;
       grid.className = `lj-grid g-${t.cat}${anim ? ' enter' : ''}`;
       const fl = $('.lj-filt'); fl.hidden = t.cat !== 'avatares';
       fl.querySelectorAll('[data-f]').forEach((b) => { b.classList.toggle('on', b.dataset.f === filtro); b.setAttribute('aria-pressed', b.dataset.f === filtro); });
@@ -233,6 +327,7 @@
       markSel();
     }
     function markSel() {
+      if (tab < 0) return;
       grid.querySelectorAll('.lj-tile').forEach((b) => { const on = b.dataset.id === sel[TABS[tab].cat]; b.classList.toggle('sel', on); b.setAttribute('aria-selected', on); });
     }
     function paintShow(anim) {
@@ -264,9 +359,20 @@
       replay(b.querySelector('.lj-tile-foot'), 'pop');
     }
     function setTab(k) {
-      if (k === tab && grid.children.length) return;
-      tab = k; mem('hc:lj:tab', TABS[k].cat);
+      if (k === tab && (k < 0 || grid.children.length)) return;
+      tab = k; stage.classList.toggle('home', k < 0);
+      if (k < 0) { paintTabs(); replay($('.lj-home'), 'enter'); return; }
+      mem('hc:lj:tab', TABS[k].cat);
       paintTabs(); paintGrid(true); paintShow(true);
+      stage.classList.remove('main-in'); void stage.offsetWidth; stage.classList.add('main-in');
+    }
+    /* cartão da vitrine: abre a aba dele já com o item escolhido */
+    function openCard(b) {
+      const k = +b.dataset.go; if (!(k >= 0)) return;
+      if (b.dataset.f && TABS[k].cat === 'avatares') { filtro = b.dataset.f; mem('hc:lj:filtro', filtro); }
+      if (b.dataset.id && H.find(b.dataset.id)) { sel[TABS[k].cat] = b.dataset.id; mem('hc:lj:sel:' + TABS[k].cat, b.dataset.id); }
+      grid.innerHTML = ''; setTab(k);
+      grid.querySelector('.lj-tile.sel')?.scrollIntoView({ block: 'nearest', behavior: 'auto' });
     }
     function pick(itId, fromTap) {
       const cat = TABS[tab].cat;
@@ -376,6 +482,7 @@
 
     /* ---------- eventos ---------- */
     stage.querySelectorAll('.lj-tab').forEach((b) => b.addEventListener('click', () => setTab(+b.dataset.tab)));
+    stage.querySelectorAll('.ljh-c').forEach((b) => b.addEventListener('click', () => openCard(b)));
     $('.lj-sort select').addEventListener('change', (e) => { ordem = e.target.value; mem('hc:lj:ordem', ordem); grid.scrollTop = 0; paintGrid(true); });
     stage.querySelectorAll('.lj-filt [data-f]').forEach((b) => b.addEventListener('click', () => {
       if (b.dataset.f === filtro) return;
@@ -388,19 +495,21 @@
         if (e.key === 'Escape') { e.preventDefault(); closeModal(null); }
         return; // dentro da confirmação, Enter aperta o botão focado
       }
+      if (/^[1-5]$/.test(e.key)) { e.preventDefault(); return setTab(+e.key - 2); }
+      if (e.key === 'Escape' || e.key === 'Backspace') { e.preventDefault(); return tab < 0 ? (location.hash = '#informatica') : setTab(-1); }
+      if (tab < 0) return; // na vitrine, Tab/Enter andam pelos cartões
       const list = items(TABS[tab].cat); if (!list.length) return;
       const at = list.findIndex((x) => x.id === sel[TABS[tab].cat]);
       if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); pick(list[(at + (e.key === 'ArrowRight' ? 1 : -1) + list.length) % list.length].id); }
-      else if (/^[123]$/.test(e.key)) { e.preventDefault(); setTab(+e.key - 1); }
       else if (e.key === 'Enter' && !e.target.closest?.('a, button:not(.lj-tile)')) { e.preventDefault(); primary(); }
-      else if (e.key === 'Escape' || e.key === 'Backspace') { e.preventDefault(); location.hash = '#informatica'; }
     };
     document.addEventListener('keydown', onKey);
     const onResize = () => { if (!alive()) return removeEventListener('resize', onResize); paintTabs(); };
     addEventListener('resize', onResize);
 
     /* ---------- entrada ---------- */
-    paintGrid(false); paintShow(false); paintEq(); paintTabs();
+    stage.classList.add('home');
+    paintEq(); paintCol(); paintTabs();
     if (reduce) { stage.classList.add('in'); cashTo(C.get().saldo); return; }
     requestAnimationFrame(() => requestAnimationFrame(() => {
       if (!alive()) return;

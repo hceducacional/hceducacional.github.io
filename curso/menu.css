@@ -518,6 +518,22 @@
 @keyframes jmDot { 50% { opacity: .2; } }
 .jm-ld-bar { width: clamp(200px, 20vw, 320px); height: 9px; border-radius: 99px; background: #eef0fb; overflow: hidden; }
 .jm-ld-bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--g1), var(--g2)); animation: jmBar var(--ms) cubic-bezier(.4, 0, .2, 1) forwards; }
+/* telas largas (computador): grupo à esquerda e o nome do lugar grande à direita, no meio da altura.
+   O palco dos personagens mantém a proporção (1,8 : 1) para eles não se amontoarem. */
+@media (min-width: 900px) {
+  .jm-ld-chars { left: clamp(16px, 3vw, 70px); transform: none; top: clamp(96px, 12vh, 140px); bottom: auto;
+    height: min(calc(100% - clamp(96px, 12vh, 140px) - clamp(20px, 4vh, 50px)), 35vw); width: auto; aspect-ratio: 1.75; max-width: 64%; }
+  .jm-ld-info { left: auto; right: clamp(24px, 4vw, 90px); bottom: auto; top: calc(50% + 30px); transform: translateY(-50%);
+    width: clamp(320px, 36%, 700px); max-width: none; }
+  .jm-ld-ico { width: clamp(54px, 4.6vw, 76px); }
+  .jm-ld-txt { margin-top: 14px; }
+  .jm-ld-txt small { font-size: clamp(13px, 1.1vw, 17px); }
+  .jm-ld-logo { width: 100%; height: auto; max-height: 30vh; object-fit: contain; margin-top: 10px; }
+  .jm-ld-txt strong { font-size: clamp(44px, min(5.4vw, 11vh), 100px); }
+  .jm-ld-load { margin-top: clamp(14px, 2.6vh, 28px); }
+  .jm-ld-load em { font-size: 16px; }
+  .jm-ld-bar { width: clamp(220px, 22vw, 400px); height: 11px; }
+}
 @keyframes jmBar { to { width: 100%; } }
 
 @media (max-width: 1100px) { .jm-hi em { display: none; } .jm-keys { font-size: 13px; } }

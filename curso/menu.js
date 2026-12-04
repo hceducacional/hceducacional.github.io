@@ -15,17 +15,17 @@
   const OPTS = [
     { id: 'progresso', go: '#informatica/progresso', t: 'Progresso', d: 'Medalhas, XP e tudo o que você já concluiu', ico: 'chart',
       g1: '#ffb444', g2: '#ff6a3d', rects: ['#ffd166', '#ff8a3d', '#ff5d73'],
-      chars: [['aluno-celular.webp', 36, 92, 1], ['progresso.webp', 50, 100, 3], ['perfil.webp', 64, 93, 2]],
-      deco: [['ico-pasta.webp', 10, 18, 9, -12], ['ico-estrela.webp', 17, 58, 7, 10], ['ico-social.webp', 88, 14, 9, 8], ['ico-pizza.webp', 84, 56, 7, -8]] },
+      chars: [['aluno-celular.webp', 31, 92, 1], ['progresso.webp', 50, 100, 3], ['perfil.webp', 69, 93, 2]],
+      deco: [['ico-pasta.webp', 14, 18, 11, -12], ['ico-estrela.webp', 17, 58, 9, 10], ['ico-social.webp', 86, 16, 11, 8], ['ico-pizza.webp', 84, 56, 9, -8]] },
     { id: 'curso', go: '#informatica/cursos', t: 'Informática', d: 'Módulos, lições e minijogos: bora virar mestre!', ico: 'play', logo: true,
       g1: '#5b21b6', g2: '#a855f7', rects: ['#22d3ee', '#a855f7', '#ff5d8f'],
       chars: [['p-duda-torcida.webp', 23, 87, 1], ['p-glitch-07.webp', 36, 97, 3], ['p-lia-tablet.webp', 50, 100, 5],
         ['p-theo-vr.webp', 64, 96, 3], ['p-diretor-neon.webp', 77.5, 86, 1]],
-      deco: [['ico-raio.webp', 3, 22, 5, -8], ['ico-estrela.webp', 4, 64, 6, 12], ['ico-botoes.webp', 96, 18, 8, 6], ['ico-social.webp', 97, 60, 7, -6]] },
+      deco: [['ico-raio.webp', 11, 24, 8, -8], ['ico-estrela.webp', 11, 62, 9, 12], ['ico-botoes.webp', 90, 20, 11, 6], ['ico-social.webp', 90, 60, 10, -6]] },
     { id: 'loja', go: '#informatica/loja', t: 'Loja', d: 'Troque seu Saldo HC por personagens e avatares', ico: 'bag',
       g1: '#38bdf8', g2: '#2563eb', rects: ['#f472b6', '#3b82f6', '#facc15'],
-      chars: [['aluna-cabelo.webp', 36, 92, 1], ['progresso-sel.webp', 50, 100, 3], ['perfil-sel.webp', 64, 94, 2]],
-      deco: [['ico-moeda.webp', 11, 16, 8, -10], ['ico-coracoes.webp', 15, 56, 10, 4], ['ico-raio.webp', 88, 14, 6, 0], ['ico-botoes.webp', 86, 56, 11, -6]] },
+      chars: [['aluna-cabelo.webp', 30, 92, 1], ['progresso-sel.webp', 50, 100, 3], ['perfil-sel.webp', 69, 94, 2]],
+      deco: [['ico-moeda.webp', 14, 16, 10, -10], ['ico-coracoes.webp', 16, 56, 12, 4], ['ico-raio.webp', 86, 15, 8, 0], ['ico-botoes.webp', 85, 56, 13, -6]] },
   ];
   const START = 1; // botão escolhido na entrada (o do meio)
   const LOAD_MS = 5000; // tempo da tela de carregando antes de abrir o lugar
@@ -48,7 +48,6 @@
     bag: SVG('<path d="M5 8h14l-1.2 12.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8Z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/>'),
   };
   const LOGO = (cls) => `<img class="${cls}" src="assets/plataforma-informatica.webp" width="900" height="184" alt="Plataforma de Informática" draggable="false" decoding="async">`;
-  const BELL_SVG = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a6 6 0 0 0-6 6v3.6l-1.7 3.1A1 1 0 0 0 5.2 16h13.6a1 1 0 0 0 .9-1.3L18 11.6V8a6 6 0 0 0-6-6Z"/><path d="M9.5 18a2.5 2.5 0 0 0 5 0Z"/></svg>';
 
   /* NOVIDADES: o aviso no alto, à esquerda, alterna entre estes itens (o sino mostra quantos são).
      Para anunciar algo novo, acrescente uma linha: tag (etiqueta), t (título), d (detalhe), go (para onde leva) e as cores c1/c2. */
@@ -208,7 +207,6 @@
         </span>
       </footer>
       <div class="ifm-news" role="region" aria-label="Novidades da plataforma">
-        <span class="ifm-bell" aria-hidden="true">${BELL_SVG}<i>${NEWS.length}</i></span>
         <button class="ifm-news-card" type="button">
           <span class="ifm-news-top"><b class="ifm-news-tag"></b><em class="ifm-news-n"></em></span>
           <span class="ifm-news-txt" aria-live="polite"></span>
