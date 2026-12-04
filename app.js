@@ -444,6 +444,20 @@ function hubPanel(p) {
     </section>`;
 }
 
+/* Teste vocacional (vocacional.js): painel fixo da faixa, no lugar do antigo "EM BREVE".
+   Não abre para o lado como os outros: leva direto ao teste (#teste-vocacional). */
+const isBreve = (p) => /^\s*em breve\s*$/i.test(p.title || '');
+function hubVoc() {
+  return `
+    <section class="qa hub hub-only-desk hub-voc" id="hub-voc">
+      <a class="qa-head" href="#teste-vocacional" aria-label="Teste vocacional: descubra a graduação que combina com você">
+        <span class="qa-stack" aria-hidden="true"><span class="qa-dot hub-ico voc-ico">${icon('cap')}</span></span>
+        <span class="qa-txt"><strong>Teste vocacional</strong><small><span class="qa-desk">Descubra a graduação que combina com você</span></small></span>
+        <span class="qa-chev" aria-hidden="true">${CHEV_SVG}</span>
+      </a>
+    </section>`;
+}
+
 /* Card do jogo Overclock Match na tela inicial: só no celular e só para alunos de Informática (e administradores).
    O perfil pode chegar depois da tela: tenta de novo por alguns segundos. O progresso vem do aparelho
    (o mesmo que o jogo guarda); se não houver, convida a começar */
@@ -520,7 +534,8 @@ function renderDashboard(view) {
         </div>
       </div>
     </section>` : ''}
-    ${hubPanels().map(hubPanel).join('')}
+    ${hubPanels().filter((p) => !isBreve(p)).map(hubPanel).join('')}
+    ${hubVoc()}
     </div>
 
     <div class="home-jogo" id="home-jogo"></div>
@@ -604,7 +619,7 @@ function renderDashboard(view) {
   // o painel sob o mouse se alarga (como as Notícias recentes) e o clique abre o painel
   // para o lado, ocupando a faixa; os outros encolhem até a setinha fechar.
   const hub = $('#hub-row');
-  const panels = [...(hub?.querySelectorAll('.hub') || [])];
+  const panels = [...(hub?.querySelectorAll('.hub:not(.hub-voc)') || [])];
   const setPanel = (p, open) => {
     p.classList.toggle('open', open);
     p.querySelector('.qa-head').setAttribute('aria-expanded', open);
@@ -3432,6 +3447,8 @@ function route() {
   else if (r.split('/')[0] === 'semipresencial' && !window.HC_isAdmin?.()) window.HC_adminOnly?.(view, 'Semipresencial');
   // Colaboradores (folha de frequência): administradores e quem tem a tag Colaborador
   else if (r.split('/')[0] === 'colaboradores' && !window.HC_isColab?.()) window.HC_adminOnly?.(view, 'Colaboradores', 'administradores e colaboradores');
+  // Comercial (testes vocacionais recebidos): administradores e quem tem a tag Comercial
+  else if (r.split('/')[0] === 'comercial' && !window.HC_isComercial?.()) window.HC_adminOnly?.(view, 'Comercial', 'administradores e a equipe comercial');
   else if (r === 'config') renderConfig(view);
   else if (r === 'config/noticias') renderNewsAdmin(view);
   else if (r === 'config/informatica') renderAcervo(view);

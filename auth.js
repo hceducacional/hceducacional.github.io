@@ -221,7 +221,7 @@ function compressAvatar(file) {
 }
 const STATUS_TXT = { pending: 'Aguardando aprovação', approved: 'Aprovado', blocked: 'Bloqueado' };
 const isAdmin = () => auth.profile?.role === 'admin' && auth.profile?.status === 'approved';
-const isComercial = () => isAdmin() || (!!auth.profile?.comercial && auth.profile?.status === 'approved'); // setor comercial (funções futuras)
+const isComercial = () => isAdmin() || (!!auth.profile?.comercial && auth.profile?.status === 'approved'); // setor comercial (aba Comercial, vocacional.js)
 const isColab = () => isAdmin() || (!!auth.profile?.colaborador && auth.profile?.status === 'approved'); // aba Colaboradores
 const meName = () => auth.profile?.name || auth.user?.user_metadata?.name || (auth.user?.email || '').split('@')[0];
 const fold = (str = '') => [...String(str)].map((ch) => ch.normalize('NFD')[0].toLowerCase()).join('');
@@ -283,6 +283,7 @@ async function refreshMe() { await loadProfile(); paintUser(); }
 function paintUser() {
   document.body.classList.toggle('is-admin', isAdmin()); // mostra os itens só de administradores
   document.body.classList.toggle('is-colab', isColab()); // aba Colaboradores para quem tem a tag
+  document.body.classList.toggle('is-comercial', isComercial()); // aba Comercial para quem tem a tag
   window.pdKick?.(); // aviso ao vivo do setor pedagógico (pedagogico.js)
   const box = $('#tb-user'); if (!box) return;
   if (!sb) { box.innerHTML = ''; return; }
@@ -1206,6 +1207,7 @@ function renderPrivacy(view) {
       <h3>Quais dados guardamos</h3>
       <p>Para quem cria conta: nome, nome de usuário, e-mail, foto de perfil (se você enviar) e as informações que você mesmo preencher nas áreas do site, como agendamentos e indicações. A senha é guardada de forma criptografada: nem a equipe do polo consegue vê-la.</p>
       <p>Para alunos matriculados, a secretaria do polo registra os dados da matrícula (como CPF, contato, curso e documentos). Esses dados só aparecem para os administradores.</p>
+      <p>Para quem faz o <a href="#teste-vocacional"><strong>Teste vocacional</strong></a> (com ou sem conta): nome, WhatsApp, e-mail, estado e município, as respostas, o resultado e a data e a versão da autorização dada. Não pedimos CPF. Esses dados só aparecem para os administradores e a equipe comercial do polo, que os usa para enviar o resultado e falar com você sobre cursos. O link do resultado não tem seus dados e vale por 90 dias.</p>
       <h3>Para que usamos</h3>
       <p>Para identificar você no site, liberar o acesso às áreas de alunos, registrar atendimentos, presenças e indicações, e enviar os avisos que você ativar. Não vendemos nem compartilhamos seus dados com outras empresas para propaganda.</p>
       <h3>Quem tem acesso</h3>

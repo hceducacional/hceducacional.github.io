@@ -28,7 +28,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="mobile-web-app-capable" content="yes" />
   <!-- Segurança: o navegador só roda scripts deste site e da biblioteca de login (jsDelivr) e só conversa com o nosso banco (Supabase) -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' data: blob: https://*.supabase.co wss://*.supabase.co https://viacep.com.br http://127.0.0.1:5174; frame-src 'self' blob: about:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' data: blob: https://*.supabase.co wss://*.supabase.co https://viacep.com.br https://servicodados.ibge.gov.br http://127.0.0.1:5174; frame-src 'self' blob: about:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <!-- Fonte Inter (Google Fonts): é um serviço de terceiro, então só carrega se a pessoa aceitar os cookies opcionais (cookies.js).
        Sem isso, o site usa a fonte do próprio aparelho (San Francisco no iPhone/Mac, Roboto no Android). -->
@@ -104,7 +104,7 @@
       @keyframes hcsFade { to { opacity: 0; } }
     }
   </style>
-  <link rel="stylesheet" href="styles.css?v=202612041101" />
+  <link rel="stylesheet" href="styles.css?v=202612041133" />
 </head>
 <body>
   <!-- Tela de carregamento do celular (some sozinha quando o site está pronto; no computador nem aparece) -->
@@ -176,6 +176,7 @@
       <div class="sb-section sb-section-gap">Outros</div>
       <a class="sb-item admin-only" data-route="config" href="#config"><i data-icon="settings"></i><span>Configurações</span></a>
       <a class="sb-item admin-only" data-route="secretaria" href="#secretaria"><i data-icon="lock"></i><span>Secretaria</span></a>
+      <a class="sb-item comercial-only" data-route="comercial" href="#comercial"><i data-icon="trophy"></i><span>Comercial</span></a>
       <a class="sb-item admin-only" data-route="semipresencial" href="#semipresencial"><i data-icon="cap"></i><span>Semipresencial</span></a>
       <a class="sb-item colab-only" data-route="colaboradores" href="#colaboradores"><i data-icon="users"></i><span>Colaboradores</span></a>
       <a class="sb-item" data-route="seguranca" href="#seguranca"><i data-icon="shield"></i><span>Segurança</span></a>
@@ -241,6 +242,7 @@
       <a class="more-item" data-route="informatica" href="#informatica"><span class="more-ico" style="--c:#f97316"><i data-icon="monitor"></i></span>Plataforma de Informática</a>
       <a class="more-item admin-only" data-route="config" href="#config"><span class="more-ico" style="--c:#8e8e93"><i data-icon="settings"></i></span>Configurações</a>
       <a class="more-item admin-only" data-route="secretaria" href="#secretaria"><span class="more-ico" style="--c:#5e5ce6"><i data-icon="lock"></i></span>Secretaria</a>
+      <a class="more-item comercial-only" data-route="comercial" href="#comercial"><span class="more-ico" style="--c:#ff9f0a"><i data-icon="trophy"></i></span>Comercial</a>
       <a class="more-item admin-only" data-route="semipresencial" href="#semipresencial"><span class="more-ico" style="--c:#0a84ff"><i data-icon="cap"></i></span>Semipresencial</a>
       <a class="more-item colab-only" data-route="colaboradores" href="#colaboradores"><span class="more-ico" style="--c:#af52de"><i data-icon="users"></i></span>Colaboradores</a>
       <a class="more-item" data-route="seguranca" href="#seguranca"><span class="more-ico" style="--c:#34c759"><i data-icon="shield"></i></span>Segurança</a>
@@ -251,19 +253,20 @@
 
   <div class="toast" id="toast"></div>
 
-  <script>window.HC_V = '202612041101'; /* versão dos arquivos: scripts/versao.py troca a cada publicação */</script>
-  <script src="content.js?v=202612041101"></script>
+  <script>window.HC_V = '202612041133'; /* versão dos arquivos: scripts/versao.py troca a cada publicação */</script>
+  <script src="content.js?v=202612041133"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
-  <script src="app.js?v=202612041101"></script>
-  <script src="auth.js?v=202612041101"></script>
-  <script src="agenda.js?v=202612041101"></script>
-  <script src="indicar.js?v=202612041101"></script>
-  <script src="secretaria.js?v=202612041101"></script>
-  <script src="semipresencial.js?v=202612041101"></script>
-  <script src="informatica.js?v=202612041101"></script>
-  <script src="avisos.js?v=202612041101"></script>
-  <script src="pedagogico.js?v=202612041101"></script>
-  <script src="colaboradores.js?v=202612041101"></script>
-  <script src="cookies.js?v=202612041101"></script>
+  <script src="app.js?v=202612041133"></script>
+  <script src="auth.js?v=202612041133"></script>
+  <script src="agenda.js?v=202612041133"></script>
+  <script src="indicar.js?v=202612041133"></script>
+  <script src="secretaria.js?v=202612041133"></script>
+  <script src="semipresencial.js?v=202612041133"></script>
+  <script src="informatica.js?v=202612041133"></script>
+  <script src="avisos.js?v=202612041133"></script>
+  <script src="pedagogico.js?v=202612041133"></script>
+  <script src="colaboradores.js?v=202612041133"></script>
+  <script src="vocacional.js?v=202612041133"></script>
+  <script src="cookies.js?v=202612041133"></script>
 </body>
 </html>
