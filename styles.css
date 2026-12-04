@@ -6500,3 +6500,11 @@ div.sc-item.ac-item { cursor: pointer; }
   .ac-item .ac-wa { order: 3; margin-left: 50px; }
   .ac-item .ac-meter { order: 2; }
 }
+
+/* Indicações: o aluno adiciona a própria indicação (em avaliação / não aceita) */
+.rf-st.s-enviada { background: #e8f1ff; color: #1d4ed8; }
+.rf-st.s-recusada { background: #f2f2f5; color: #6e6e73; }
+.rf-list-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 26px 0 6px; }
+.rf-list-head .rf-list-title { margin: 0; }
+.rf-add { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; font-size: 13.5px; background: var(--ink); flex-direction: row; overflow: visible; border-radius: 999px; box-shadow: none; }
+.rf-add i { width: 16px; height: 16px; }

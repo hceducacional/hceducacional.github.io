@@ -5,9 +5,9 @@
    pela função my_referrals, que nunca devolve o CPF.
    ========================================================= */
 const REF_GOAL = 10; // painel: quem chegou a 10 confirmadas (bolsas de 10 amigos)
-const REF_STATUS = { pendente: 'Pendente', confirmada: 'Confirmada', usada: 'Usada no desconto' };
-const REF_ICO = { pendente: 'clock', confirmada: 'check', usada: 'star' };
-const REF_COLOR = { pendente: ['#fbbf24', '#f97316'], confirmada: ['#34d399', '#059669'], usada: ['#a78bfa', '#7c3aed'] };
+const REF_STATUS = { enviada: 'Em avaliação', pendente: 'Pendente', confirmada: 'Confirmada', usada: 'Usada no desconto', recusada: 'Não aceita' };
+const REF_ICO = { enviada: 'search', pendente: 'clock', confirmada: 'check', usada: 'star', recusada: 'x' };
+const REF_COLOR = { enviada: ['#60a5fa', '#2563eb'], pendente: ['#fbbf24', '#f97316'], confirmada: ['#34d399', '#059669'], usada: ['#a78bfa', '#7c3aed'], recusada: ['#d1d5db', '#9ca3af'] };
 const refAdm = { list: [], people: [], filter: '', q: '' };
 
 const refStatusPill = (s) => `<span class="rf-st s-${s}"><i data-icon="${REF_ICO[s] || 'clock'}"></i>${REF_STATUS[s] || s}</span>`;
@@ -203,7 +203,7 @@ async function refLoadMine(id) {
   }
   const list = data || [];
   const conf = list.filter((r) => r.status === 'confirmada').length;
-  const pend = list.filter((r) => r.status === 'pendente').length;
+  const pend = list.filter((r) => r.status === 'pendente' || r.status === 'enviada').length;
   const used = list.filter((r) => r.status === 'usada').length;
   // círculo: conta até o número; órbita: iniciais de quem foi indicado
   const num = $('#rf-num');
@@ -236,7 +236,7 @@ async function refLoadMine(id) {
         <span class="c-used"><b>${used}</b>${used === 1 ? 'usada' : 'usadas'}</span>
       </div>
 
-      <h3 class="rf-list-title">Quem você indicou</h3>
+      <div class="rf-list-head"><h3 class="rf-list-title">Quem você indicou</h3><button type="button" class="btn-dark sm rf-add" data-rf-send><i data-icon="userPlus"></i>Adicionar indicação</button></div>
       <div class="rf-list">
         ${list.length ? list.map((r) => `
         <div class="rf-row">
@@ -247,7 +247,7 @@ async function refLoadMine(id) {
         <div class="rf-empty">
           <span class="rf-empty-ico"><i data-icon="userPlus"></i></span>
           <strong>Nenhuma indicação ainda</strong>
-          <p>Quando alguém que você indicou fizer a matrícula informando o seu nome, a secretaria do polo registra e ela aparece aqui.</p>
+          <p>Indicou alguém? Toque em <b>Adicionar indicação</b> e informe o nome completo e o curso da pessoa. A secretaria do polo avalia e ela aparece aqui.</p>
         </div>`}
       </div>
     </section>
@@ -255,6 +255,55 @@ async function refLoadMine(id) {
     <div class="rf-rest rf-in" style="--d:${conf ? 2 : 1}">${refWays()}${refMore(conf)}</div>`;
   refBindCalc(body, conf);
   paintIcons(body);
+  body.querySelector('[data-rf-send]')?.addEventListener('click', refSendDialog);
+}
+
+/* o aluno adiciona uma indicação (nome completo e curso); ela vai para o painel como "Em avaliação" (script 38) */
+function refSendDialog() {
+  if (document.querySelector('.lk')) return;
+  const wrap = document.createElement('div');
+  wrap.className = 'lk au';
+  wrap.innerHTML = `<div class="lk-backdrop"></div>
+    <form class="lk-card au-card rf-dlg" role="dialog" aria-modal="true" aria-labelledby="rfs-t" novalidate>
+      <span class="lk-icon au-ico"><i data-icon="userPlus"></i></span>
+      <h2 id="rfs-t">Adicionar indicação</h2>
+      <p class="lk-sub">Informe quem você indicou. A secretaria do polo avalia e você acompanha por aqui.</p>
+      <label class="au-label" for="rfs-n">Nome completo da pessoa</label><div class="lk-field"><input id="rfs-n" maxlength="120" autocomplete="off" autocapitalize="words" placeholder="Nome e sobrenome"></div>
+      <label class="au-label" for="rfs-c">Curso que ela escolheu</label><div class="lk-field"><input id="rfs-c" maxlength="80" autocomplete="off" placeholder="Ex.: Pedagogia"></div>
+      <p class="lk-msg" role="alert"></p>
+      <div class="lk-actions"><button type="button" class="btn-soft lk-cancel">Cancelar</button><button type="submit" class="btn-dark lk-go">Enviar indicação</button></div>
+    </form>`;
+  document.body.appendChild(wrap); paintIcons(wrap);
+  const msg = wrap.querySelector('.lk-msg');
+  const close = () => { wrap.classList.remove('in'); document.removeEventListener('keydown', onKey); setTimeout(() => wrap.remove(), 300); };
+  const onKey = (e) => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', onKey);
+  wrap.querySelector('.lk-backdrop').addEventListener('click', close);
+  wrap.querySelector('.lk-cancel').addEventListener('click', close);
+  wrap.addEventListener('input', () => { msg.textContent = ''; });
+  wrap.querySelector('form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const nIn = wrap.querySelector('#rfs-n'), cIn = wrap.querySelector('#rfs-c');
+    const name = nIn.value.trim().replace(/\s+/g, ' '), course = cIn.value.trim().replace(/\s+/g, ' ');
+    if (name.length < 3 || !name.includes(' ')) return (msg.textContent = 'Digite o nome completo (nome e sobrenome).'), nIn.focus();
+    if (course.length < 2) return (msg.textContent = 'Digite o curso que a pessoa escolheu.'), cIn.focus();
+    const go = wrap.querySelector('.lk-go'); go.disabled = true;
+    const { error } = await sb.rpc('send_referral', { p_name: name, p_course: course });
+    go.disabled = false;
+    if (error) {
+      const m = error.message || '';
+      msg.textContent = /repetida/.test(m) ? 'Você já indicou essa pessoa.'
+        : /não aprovada/.test(m) ? 'Sua conta ainda está aguardando aprovação.'
+        : /muitas/.test(m) ? 'Você tem muitas indicações em avaliação. Aguarde a secretaria avaliar.'
+        : /send_referral|schema cache|function/i.test(m) ? 'O envio de indicações ainda está sendo preparado. Tente mais tarde.'
+        : authError(error);
+      return;
+    }
+    close(); toast(`Indicação de ${name.split(' ')[0]} enviada para avaliação`);
+    refLoadMine(++refLoadId);
+  });
+  requestAnimationFrame(() => wrap.classList.add('in'));
+  setTimeout(() => wrap.querySelector('#rfs-n')?.focus(), 60);
 }
 
 /* ---------- Painel dos administradores ---------- */
@@ -274,7 +323,7 @@ function renderReferralAdmin(view) {
       </header>
       <div class="aa-kpis" id="rf-kpis"></div>
       <section class="aa-bar">
-        <div class="aa-seg" id="rf-filter">${[['', 'Todas'], ['pendente', 'Pendentes'], ['confirmada', 'Confirmadas'], ['usada', 'Usadas']].map(([k, t]) => `<button type="button" data-rff="${k}" class="${refAdm.filter === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+        <div class="aa-seg" id="rf-filter">${[['', 'Todas'], ['enviada', 'Em avaliação'], ['pendente', 'Pendentes'], ['confirmada', 'Confirmadas'], ['usada', 'Usadas']].map(([k, t]) => `<button type="button" data-rff="${k}" class="${refAdm.filter === k ? 'on' : ''}">${t}</button>`).join('')}</div>
         <label class="us-search aa-search"><i data-icon="search"></i><input type="search" id="rf-q" placeholder="Buscar aluno, indicado ou CPF"></label>
       </section>
       <section class="ag-panel ag-list-panel">
@@ -314,9 +363,10 @@ function refDraw() {
   const kpi = (ico, c, n, t, s) => `<div class="aa-kpi" style="--a:${c[0]};--b:${c[1]}"><span class="aa-kpi-ico"><i data-icon="${ico}"></i></span><b>${n}</b><span>${t}</span>${s ? `<small>${s}</small>` : ''}</div>`;
   const refs = new Set(all.map((r) => r.referrer_id)).size;
   const conf = all.filter((r) => r.status === 'confirmada').length, used = all.filter((r) => r.status === 'usada').length;
+  const env = all.filter((r) => r.status === 'enviada').length, rec = all.filter((r) => r.status === 'recusada').length;
   $('#rf-kpis').innerHTML =
     kpi('userPlus', ['#60a5fa', '#2563eb'], all.length, 'Indicações', `${refs} ${refs === 1 ? 'aluno indicou' : 'alunos indicaram'}`) +
-    kpi('clock', ['#fbbf24', '#f97316'], all.length - conf - used, 'Pendentes', 'a confirmar') +
+    kpi('clock', ['#fbbf24', '#f97316'], all.length - conf - used - rec, 'Pendentes', env ? `${env} ${env === 1 ? 'enviada' : 'enviadas'} pelos alunos para avaliar` : 'a confirmar') +
     kpi('check', ['#34d399', '#059669'], conf, 'Confirmadas', `${used} ${used === 1 ? 'usada' : 'usadas'} no desconto`) +
     kpi('star', ['#a78bfa', '#7c3aed'], Object.values(confBy).filter((n) => n >= REF_GOAL).length, 'Na meta', `${REF_GOAL}+ disponíveis`);
 
@@ -326,7 +376,7 @@ function refDraw() {
   all.forEach((r) => {
     if (refAdm.filter && r.status !== refAdm.filter) return;
     const p = refPerson(r.referrer_id);
-    if (q && !fold(`${p.name} ${p.email} ${r.name} ${r.course}`).includes(q) && !(qd.length >= 3 && r.cpf.includes(qd))) return;
+    if (q && !fold(`${p.name} ${p.email} ${r.name} ${r.course}`).includes(q) && !(qd.length >= 3 && (r.cpf || '').includes(qd))) return;
     if (!groups.has(r.referrer_id)) groups.set(r.referrer_id, []);
     groups.get(r.referrer_id).push(r);
   });
@@ -344,10 +394,15 @@ function refDraw() {
       ${items.map((r) => `
       <div class="aa-row rf-arow" data-id="${r.id}">
         <span class="aa-av" style="--a:${(REF_COLOR[r.status] || REF_COLOR.pendente)[0]};--b:${(REF_COLOR[r.status] || REF_COLOR.pendente)[1]}">${esc(initials(r.name))}</span>
-        <span class="aa-who"><strong>${esc(r.name)}</strong><small>${esc(r.course)} · CPF ${cpfMask(r.cpf)} · ${new Date(r.created_at).toLocaleDateString('pt-BR')}</small></span>
+        <span class="aa-who"><strong>${esc(r.name)}</strong><small>${esc(r.course)} · ${r.cpf ? `CPF ${cpfMask(r.cpf)}` : 'sem CPF'} · ${new Date(r.created_at).toLocaleDateString('pt-BR')}${r.created_by === r.referrer_id ? ' · enviada pelo aluno' : ''}</small></span>
         ${refStatusPill(r.status)}
         <span class="ag-acts">
-          ${r.status === 'pendente'
+          ${r.status === 'enviada'
+            ? `<button class="aa-btn ok" data-rf="aceitar" title="Aceitar: completar o CPF e passar para pendente"><i data-icon="check"></i><span>Aceitar</span></button>
+               <button class="btn-soft sm" data-rf="recusar" title="Não aceitar esta indicação"><i data-icon="x"></i>Recusar</button>`
+            : r.status === 'recusada'
+            ? `<button class="btn-soft sm" data-rf="reavaliar" title="Voltar para em avaliação"><i data-icon="left"></i>Em avaliação</button>`
+            : r.status === 'pendente'
             ? `<button class="aa-btn ok" data-rf="confirmar" title="Confirmar indicação"><i data-icon="check"></i><span>Confirmar</span></button>`
             : r.status === 'confirmada'
               ? `<button class="btn-soft sm" data-rf="usar" title="O aluno resgatou o desconto desta indicação: ela deixa de contar para a bolsa"><i data-icon="star"></i>Usada no desconto</button>
@@ -378,7 +433,7 @@ async function refAvisar(r, txt) {
 }
 function refError(err) {
   if (/referrals_cpf_unico|duplicate/i.test(err?.message || '')) return 'Essa pessoa (CPF) já foi indicada por outro aluno.';
-  if (/status_check|check constraint/i.test(err?.message || '')) return 'Falta preparar o banco: rode o script supabase/25-indicacao-usada.sql no Supabase.';
+  if (/status_check|check constraint|not-null/i.test(err?.message || '')) return 'Falta preparar o banco: rode o script supabase/38-indicacao-enviada-pelo-aluno.sql no Supabase.';
   return authError(err);
 }
 async function refAction(e) {
@@ -396,6 +451,13 @@ async function refAction(e) {
     case 'desusar': if (await refUpdate(r, { status: 'confirmada' }, 'Voltou para confirmada')) toast(`${first} voltou para confirmada`); break;
     case 'pendente': if (await refUpdate(r, { status: 'pendente' }, 'Voltou para pendente')) toast(`${first} voltou para pendente`); break;
     case 'editar': refDialog(r); break;
+    case 'aceitar': refDialog(r, true); break;
+    case 'recusar': {
+      if (!(await confirmDialog({ title: `Recusar a indicação de ${first}?`, sub: 'Ela fica como “Não aceita” para o aluno e não conta para desconto nem bolsa.', ok: 'Recusar' }))) return;
+      if (await refUpdate(r, { status: 'recusada' }, 'Recusada')) toast(`Indicação de ${first} recusada`);
+      break;
+    }
+    case 'reavaliar': if (await refUpdate(r, { status: 'enviada' }, 'Voltou para avaliação')) toast(`${first} voltou para avaliação`); break;
     case 'hist':
       openAuth('info', { title: 'Histórico', icon: 'clock', tone: 'ok', text: `<span class="ag-hist">${r.history.map((h) => `<span><b>${new Date(h.em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</b> · ${esc(h.acao || '')}${h.por ? ` · por ${esc(h.por)}` : ''}</span>`).join('')}</span>` });
       break;
@@ -409,7 +471,7 @@ async function refAction(e) {
 }
 
 /* nova indicação ou edição: escolhe o aluno que indicou e preenche nome, CPF e curso */
-function refDialog(r = {}) {
+function refDialog(r = {}, aceitar = false) {
   if (document.querySelector('.lk')) return;
   const editing = !!r.id;
   let chosen = r.referrer_id || '';
@@ -418,16 +480,16 @@ function refDialog(r = {}) {
   wrap.innerHTML = `<div class="lk-backdrop"></div>
     <form class="lk-card au-card rf-dlg" role="dialog" aria-modal="true" aria-labelledby="rf-t" novalidate>
       <span class="lk-icon au-ico"><i data-icon="userPlus"></i></span>
-      <h2 id="rf-t">${editing ? 'Editar indicação' : 'Nova indicação'}</h2>
-      <p class="lk-sub">${editing ? 'Ajuste os dados de quem foi indicado.' : 'Registre a pessoa indicada e quem fez a indicação.'}</p>
+      <h2 id="rf-t">${aceitar ? 'Aceitar indicação' : editing ? 'Editar indicação' : 'Nova indicação'}</h2>
+      <p class="lk-sub">${aceitar ? 'Confira o nome e o curso enviados pelo aluno e complete o CPF da pessoa indicada.' : editing ? 'Ajuste os dados de quem foi indicado.' : 'Registre a pessoa indicada e quem fez a indicação.'}</p>
       <label class="au-label" for="rf-who">Aluno que indicou</label>
       <div class="rf-pick" id="rf-pick"></div>
       <label class="au-label" for="rf-n">Nome de quem foi indicado</label><div class="lk-field"><input id="rf-n" maxlength="120" autocomplete="off" placeholder="Nome completo" value="${esc(r.name || '')}"></div>
       <label class="au-label" for="rf-c">CPF</label><div class="lk-field"><input id="rf-c" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" value="${cpfMask(r.cpf || '')}"></div>
       <label class="au-label" for="rf-k">Curso</label><div class="lk-field"><input id="rf-k" maxlength="80" autocomplete="off" placeholder="Ex.: Pedagogia" value="${esc(r.course || '')}"></div>
-      ${editing ? '' : `<label class="rf-check"><input type="checkbox" id="rf-ok"><span>Já confirmar (matrícula feita)</span></label>`}
+      ${editing && !aceitar ? '' : `<label class="rf-check"><input type="checkbox" id="rf-ok"><span>Já confirmar (matrícula feita)</span></label>`}
       <p class="lk-msg" role="alert"></p>
-      <div class="lk-actions"><button type="button" class="btn-soft lk-cancel">Cancelar</button><button type="submit" class="btn-dark lk-go">${editing ? 'Salvar' : 'Cadastrar'}</button></div>
+      <div class="lk-actions"><button type="button" class="btn-soft lk-cancel">Cancelar</button><button type="submit" class="btn-dark lk-go">${aceitar ? 'Aceitar' : editing ? 'Salvar' : 'Cadastrar'}</button></div>
     </form>`;
   document.body.appendChild(wrap); paintIcons(wrap);
   const msg = wrap.querySelector('.lk-msg'), pick = wrap.querySelector('#rf-pick');
@@ -467,13 +529,20 @@ function refDialog(r = {}) {
     const cpf = cpfDigits(cpfIn.value), course = wrap.querySelector('#rf-k').value.trim();
     if (!chosen) return (msg.textContent = 'Escolha o aluno que fez a indicação.');
     if (name.length < 3) return (msg.textContent = 'Digite o nome de quem foi indicado.'), wrap.querySelector('#rf-n').focus();
-    if (!cpfOk(cpf)) return (msg.textContent = 'CPF inválido. Confira os números.'), cpfIn.focus();
+    if (!(editing && !aceitar && !cpf && !r.cpf) && !cpfOk(cpf)) return (msg.textContent = 'CPF inválido. Confira os números.'), cpfIn.focus();
     if (course.length < 2) return (msg.textContent = 'Digite o curso.'), wrap.querySelector('#rf-k').focus();
-    const dup = refAdm.list.find((x) => x.cpf === cpf && x.id !== r.id);
+    const dup = cpf && refAdm.list.find((x) => x.cpf === cpf && x.id !== r.id);
     if (dup) return (msg.textContent = `Esse CPF já foi indicado por ${refPerson(dup.referrer_id).name || 'outro aluno'}.`);
     const go = wrap.querySelector('.lk-go'); go.disabled = true;
+    if (aceitar) {
+      const st = wrap.querySelector('#rf-ok').checked ? 'confirmada' : 'pendente';
+      const ok = await refUpdate(r, { referrer_id: chosen, name, cpf, course, status: st }, st === 'confirmada' ? 'Aceita já confirmada' : 'Aceita');
+      go.disabled = false;
+      if (ok) { close(); if (st === 'confirmada') refAvisar(r, `Indicação de ${name.split(' ')[0]} aceita e confirmada`); else toast(`Indicação de ${name.split(' ')[0]} aceita`); }
+      return;
+    }
     if (editing) {
-      const changes = { referrer_id: chosen, name, cpf, course };
+      const changes = { referrer_id: chosen, name, cpf: cpf || null, course };
       const ok = await refUpdate(r, changes, chosen !== r.referrer_id ? `Editada (passou de ${refPerson(r.referrer_id).name} para ${refPerson(chosen).name})` : 'Editada');
       go.disabled = false;
       if (ok) { close(); toast('Indicação atualizada'); }

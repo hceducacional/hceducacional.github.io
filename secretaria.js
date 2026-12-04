@@ -1845,10 +1845,11 @@ function secAcRows() {
     return { v, aluno, user, ac, dias, facs: secAcFacs(aluno.id) };
   }).filter(Boolean).concat(SEC_AC_DEMO ? [secAcDemo()] : []).sort((a, b) => b.dias - a.dias || a.aluno.nome.localeCompare(b.aluno.nome, 'pt'));
 }
-// WhatsApp para quem está há 10 dias ou mais sem acessar: mensagem amigável perguntando o motivo
+// WhatsApp para quem está há 15 dias ou mais sem acessar (SEC_AC_WA_DIAS): mensagem amigável perguntando o motivo
+const SEC_AC_WA_DIAS = 15;
 function secAcWa(r) {
   const tel = secPhoneDigits(r.aluno.celular);
-  if (r.dias < 10 || (tel.length < 10 && !r.demo)) return '';
+  if (r.dias < SEC_AC_WA_DIAS || (tel.length < 10 && !r.demo)) return '';
   const nome = r.aluno.nome.split(' ')[0];
   const fac = r.facs.map(secLNome).join(' / ') || r.ac?.botao || '';
   const msg = `Oi, ${nome}! Tudo bem? 😊 Aqui é do HC Instituto Educacional. Notamos que faz ${r.dias} dias que você não entra no portal${fac ? ` da ${fac}` : ' da sua faculdade'}. Aconteceu alguma coisa? Se estiver com alguma dificuldade para acessar ou precisar de ajuda com as atividades, é só contar pra gente que a gente te ajuda. 💚`;
@@ -1963,7 +1964,7 @@ function secAcDetalhe(r) {
       ${r.demo ? '' : `<a class="btn-soft ac-ficha" href="#secretaria/aluno/${r.aluno.id}"><i data-icon="user"></i>Abrir ficha do aluno</a>`}
     </div>
     ${r.demo ? '<p class="sc-hint sc-warn">Aluno de teste, só para demonstração. Ele não existe no banco; no WhatsApp você escolhe o contato.</p>' : ''}
-    ${r.dias >= 10 && !secAcWa(r) ? '<p class="sc-hint">Sem celular válido na ficha para enviar mensagem no WhatsApp.</p>' : ''}`, {
+    ${r.dias >= SEC_AC_WA_DIAS && !secAcWa(r) ? '<p class="sc-hint">Sem celular válido na ficha para enviar mensagem no WhatsApp.</p>' : ''}`, {
     danger: r.demo ? undefined : { label: 'Desvincular', run: async () => {
       if (!confirm(`Desvincular ${secAcUserNome(u)} de ${r.aluno.nome}? O histórico de toques da conta continua guardado.`)) return false;
       const { error } = await sb.from('sec_vinculos').delete().eq('user_id', r.v.user_id);
