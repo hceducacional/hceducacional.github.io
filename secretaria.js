@@ -196,7 +196,8 @@ const secErr = (error) => {
 
 /* ---------- moldura das páginas ---------- */
 const SEC_NAV = [['', 'Início', 'grid', '#5a5a5e', '#1d1d1f'], ['alunos', 'Alunos', 'users', '#34c759', '#1f9d55'], ['cursos', 'Cursos', 'cap', '#4aa3ff', '#0a5fd7'],
-  ['relatorios', 'Relatórios', 'report', '#b18cff', '#7c4dff'], ['cadastros', 'Cadastros', 'settings', '#ffb340', '#f08a00'], ['mapa', 'Mapeamento', 'map', '#2dd4bf', '#0d9488']];
+  ['relatorios', 'Relatórios', 'report', '#b18cff', '#7c4dff'], ['cadastros', 'Cadastros', 'settings', '#ffb340', '#f08a00'], ['mapa', 'Mapeamento', 'map', '#2dd4bf', '#0d9488'],
+  ['acessos', 'Histórico de acesso', 'clock', '#ff7a7a', '#e5484d']];
 let secSoft = false; // true quando a troca foi só do conteúdo (a moldura já estava na tela)
 function secShell(view, tab, title, sub, body, extra = '') {
   const head = `
@@ -397,10 +398,19 @@ function secHome(view) {
         </div>
       </section>
 
-      <section class="sw sw-alert${vence.length ? ' on' : ''}">
-        <header><span class="sw-ico"><i data-icon="alert"></i></span><h2>Atenção</h2></header>
-        <div class="sw-alert-n"><b>${vence.length}</b><span>${vence.length === 1 ? 'matrícula vence' : 'matrículas vencem'} em até ${SEC_AVISO_DIAS} dias</span></div>
-        <div class="sw-alert-foot"><span><b>${vencidas}</b>já ${vencidas === 1 ? 'venceu' : 'venceram'}</span><span><b>${remat.length}</b>na janela de rematrícula</span></div>
+      <section class="sw sw-alert${vence.length ? ' on' : ''}" id="sw-alert" data-tons="${vence.length ? 1 : 0},0">
+        <span class="sw-alert-bg" aria-hidden="true"></span>
+        <div class="sw-faces">
+          <div class="sw-face on" data-face="0">
+            <header><span class="sw-ico"><i data-icon="alert"></i></span><h2>Atenção</h2></header>
+            <div class="sw-alert-n"><b>${vence.length}</b><span>${vence.length === 1 ? 'matrícula vence' : 'matrículas vencem'} em até ${SEC_AVISO_DIAS} dias</span></div>
+            <div class="sw-alert-foot"><span><b>${vencidas}</b>já ${vencidas === 1 ? 'venceu' : 'venceram'}</span><span><b>${remat.length}</b>na janela de rematrícula</span></div>
+          </div>
+          <a class="sw-face" data-face="1" href="#secretaria/acessos" aria-hidden="true" tabindex="-1">${secAcFace()}</a>
+        </div>
+        <div class="sw-flip-dots" role="tablist" aria-label="Trocar painel">
+          <button type="button" data-go="0" class="on" aria-label="Atenção: matrículas"></button><button type="button" data-go="1" aria-label="Histórico de acesso"></button>
+        </div>
       </section>
 
       ${widget('sw-remat', 'refresh', 'Rematrículas', remat.length, remat.length ? remat.map(([m, j]) => person(m, j.fecha, `<span class="sw-chip ${SEC_JANELA[j.fase][1]}">${secJanelaTxt(j)}</span>`, j.fase === 'atrasada' ? 'bad' : j.fase === 'fechando' ? 'warn' : '')).join('') : empty('refresh', 'Nenhum aluno na janela de rematrícula (dia 25 ao dia 10).'))}
@@ -430,7 +440,7 @@ function secHome(view) {
       ${widget('sw-task', 'check', 'Tarefas do setor', tarefas, secTarefas(), '', true)}
     </div>`;
   secShell(view, '', 'Início', '', body);
-  secBindPend(view); secBindTarefas(view);
+  secBindPend(view); secBindTarefas(view); secAlertFlip(view);
   // ao entrar na Secretaria (vindo de outra página do site), o painel mostra a saudação por 5 s
   secHeroBind(resta > 300 ? first : null, resta);
   view.querySelectorAll('[data-fold] > header').forEach((h) => {
@@ -1776,6 +1786,7 @@ window.HC_ROUTES.secretaria = async (view, r = 'secretaria') => {
   else if (parts[1] === 'relatorios') secRelatorios(view);
   else if (parts[1] === 'academico') secAcademico(view);
   else if (parts[1] === 'mapa') secMapa(view);
+  else if (parts[1] === 'acessos') secAcessos(view);
   else secHome(view);
   // troca de aba: só sobe se a pessoa estava lá embaixo (a pílula fica à vista); depois de salvar, não pula
   if (moved) {
@@ -1786,3 +1797,276 @@ window.HC_ROUTES.secretaria = async (view, r = 'secretaria') => {
 };
 let secLastR = '';
 window.addEventListener('hashchange', () => { if (!location.hash.startsWith('#secretaria')) secLastR = ''; });
+
+/* =========================================================
+   HISTÓRICO DE ACESSO — alunos (contas do site vinculadas a um aluno da
+   Secretaria) e o último toque num botão de faculdade do Acesso rápido.
+   A janela de 14 dias recomeça a cada toque; cheia, fica vermelha.
+   Banco: supabase/36-historico-de-acesso.sql (acesso_portal, sec_vinculos)
+   ========================================================= */
+const SEC_AC_DIAS = 14;
+const SEC_AC = { ok: false, acessos: [], vinc: [], users: [] };
+const secAcState = { fac: '', q: '' };
+const SEC_SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+async function secAcLoad() {
+  const [a, v, u] = await Promise.all([
+    secFetchAll('acesso_portal', 'user_id,botao,em', 'user_id'),
+    secFetchAll('sec_vinculos', 'user_id,aluno_id,created_at', 'user_id'),
+    secFetchAll('profiles', 'id,name,username,email,avatar_url,avatar_focus,cpf,role', 'name'),
+  ]);
+  Object.assign(SEC_AC, { ok: true, acessos: a, vinc: v, users: u });
+}
+const secAcUser = (id) => SEC_AC.users.find((u) => u.id === id);
+const secAcDe = (id) => SEC_AC.acessos.find((x) => x.user_id === id);
+// dias corridos desde a data (pela data do calendário, não por 24 h)
+const secAcDias = (iso) => { const d = new Date(iso), t = new Date(); return Math.max(0, Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5)); };
+const secAcQuando = (iso) => { const d = new Date(iso), p = (n) => String(n).padStart(2, '0'); return `${SEC_SEMANA[d.getDay()]}, ${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} às ${p(d.getHours())}:${p(d.getMinutes())}`; };
+// faculdades do aluno: as das matrículas ativas (sem ativa, a da matrícula mais recente)
+function secAcFacs(alunoId) {
+  const ms = secMatsDe(alunoId), at = ms.filter((m) => m.status === 'ativo');
+  return [...new Set((at.length ? at : ms.slice(0, 1)).map((m) => secCurso(m.curso_id)?.faculdade_id).filter(Boolean))];
+}
+const secAcUserNome = (u) => (u ? `${u.name || u.email || 'Sem nome'}${u.username ? ` (@${u.username})` : ''}` : 'Conta excluída');
+const secAcAv = (u, nome) => `<span class="sc-av ac-av">${u?.avatar_url ? `<img src="${esc(u.avatar_url)}" alt=""${objPos(u.avatar_focus)} loading="lazy">` : esc(initials(nome || ''))}</span>`;
+// ALUNO TESTE (demonstração para a gestora): aparece na lista e no Início com 18 dias sem acessar.
+// Não existe no banco. Para remover, troque para false (ou apague este bloco e o uso em secAcRows).
+const SEC_AC_DEMO = true;
+function secAcDemo() {
+  const d = (n) => new Date(Date.now() - n * 864e5).toISOString();
+  const fac = secLista('faculdade', true).find((f) => /faveni/i.test(f.nome));
+  return { demo: true, v: { user_id: 'demo', created_at: d(40) }, aluno: { id: 'demo', nome: 'Aluno Teste', codigo: '—', cpf: '', celular: '' },
+    user: { id: 'demo', name: 'Aluno Teste', username: 'aluno.teste', email: '' }, ac: { botao: 'UNIFAVENI', em: d(18) }, dias: 18, facs: fac ? [fac.id] : [] };
+}
+function secAcRows() {
+  return SEC_AC.vinc.map((v) => {
+    const aluno = secAluno(v.aluno_id); if (!aluno) return null;
+    const user = secAcUser(v.user_id), ac = secAcDe(v.user_id);
+    const dias = secAcDias(ac?.em || v.created_at);
+    return { v, aluno, user, ac, dias, facs: secAcFacs(aluno.id) };
+  }).filter(Boolean).concat(SEC_AC_DEMO ? [secAcDemo()] : []).sort((a, b) => b.dias - a.dias || a.aluno.nome.localeCompare(b.aluno.nome, 'pt'));
+}
+// WhatsApp para quem está há 10 dias ou mais sem acessar: mensagem amigável perguntando o motivo
+function secAcWa(r) {
+  const tel = secPhoneDigits(r.aluno.celular);
+  if (r.dias < 10 || (tel.length < 10 && !r.demo)) return '';
+  const nome = r.aluno.nome.split(' ')[0];
+  const fac = r.facs.map(secLNome).join(' / ') || r.ac?.botao || '';
+  const msg = `Oi, ${nome}! Tudo bem? 😊 Aqui é do HC Instituto Educacional. Notamos que faz ${r.dias} dias que você não entra no portal${fac ? ` da ${fac}` : ' da sua faculdade'}. Aconteceu alguma coisa? Se estiver com alguma dificuldade para acessar ou precisar de ajuda com as atividades, é só contar pra gente que a gente te ajuda. 💚`;
+  if (r.demo) return `https://wa.me/?text=${encodeURIComponent(msg)}`; // teste: o WhatsApp pede para escolher o contato
+  return `https://wa.me/55${tel.replace(/^55(?=\d{10,11}$)/, '')}?text=${encodeURIComponent(msg)}`;
+}
+const secAcTom = (d) => (d >= SEC_AC_DIAS ? 'bad' : d >= 10 ? 'warn' : 'ok');
+function secAcBar(r) {
+  const d = Math.min(r.dias, SEC_AC_DIAS), pct = Math.max(4, (d / SEC_AC_DIAS) * 100);
+  const txt = r.dias >= SEC_AC_DIAS ? `${r.dias} dias sem acessar` : r.dias === 0 ? (r.ac ? 'Acessou hoje' : 'Vinculado hoje') : `${d} de ${SEC_AC_DIAS} dias`;
+  return `<span class="ac-meter ${secAcTom(r.dias)}" title="${esc(txt)}"><span class="ac-track"><span class="ac-fill" style="width:${pct}%"></span></span><small>${txt}</small></span>`;
+}
+
+async function secAcessos(view) {
+  if (!SEC_AC.ok || secAcFresh) {
+    secShell(view, 'acessos', 'Histórico de acesso', '', '<div class="sc-loading"><span></span>Carregando os acessos…</div>');
+    try { await secAcLoad(); secAcFresh = false; } catch (err) {
+      console.error(err);
+      const m = String(err?.message || err);
+      const txt = /acesso_portal|sec_vinculos|does not exist|could not find/i.test(m) ? 'O banco do histórico ainda não foi criado. Rode o script supabase/36-historico-de-acesso.sql no Supabase.' : 'Não foi possível carregar. Verifique a internet e tente de novo.';
+      secShell(view, 'acessos', 'Histórico de acesso', '', `<div class="sc-none"><p>${esc(txt)}</p><button type="button" class="btn-dark" onclick="route()">Tentar de novo</button></div>`);
+      return;
+    }
+    if (!(location.hash || '').startsWith('#secretaria/acessos')) return;
+  }
+  const rows = secAcRows();
+  const facs = secLista('faculdade', true).map((f) => [f.id, f.nome, rows.filter((r) => r.facs.includes(f.id)).length]).filter((f) => f[2]);
+  const semMat = rows.filter((r) => !r.facs.length).length;
+  if (secAcState.fac && !facs.some((f) => f[0] === secAcState.fac) && !(secAcState.fac === '-' && semMat)) secAcState.fac = '';
+  const n = (t) => rows.filter((r) => secAcTom(r.dias) === t).length;
+  const linked = new Set(SEC_AC.vinc.map((v) => v.user_id));
+  const soltos = SEC_AC.acessos.filter((x) => !linked.has(x.user_id)).sort((a, b) => b.em.localeCompare(a.em));
+  const body = `
+    <div class="ac-stats">
+      <div class="ac-stat"><b>${rows.length}</b><small>alunos vinculados</small></div>
+      <div class="ac-stat ok"><b>${n('ok')}</b><small>acessando em dia</small></div>
+      <div class="ac-stat warn"><b>${n('warn')}</b><small>de 10 a 13 dias</small></div>
+      <div class="ac-stat bad"><b>${n('bad')}</b><small>${SEC_AC_DIAS} dias ou mais</small></div>
+    </div>
+    <div class="sc-tools">
+      <label class="sc-search"><i data-icon="search"></i><input type="search" id="ac-q" placeholder="Buscar aluno ou usuário do site" value="${esc(secAcState.q)}" autocomplete="off"></label>
+    </div>
+    <div class="sc-chips" id="ac-fac">
+      <button type="button" data-f="" class="${!secAcState.fac ? 'on' : ''}">Todas <em>${rows.length}</em></button>
+      ${facs.map(([id, nome, c]) => `<button type="button" data-f="${id}" class="${secAcState.fac === id ? 'on' : ''}">${esc(nome)} <em>${c}</em></button>`).join('')}
+      ${semMat ? `<button type="button" data-f="-" class="${secAcState.fac === '-' ? 'on' : ''}">Sem matrícula <em>${semMat}</em></button>` : ''}
+    </div>
+    <p class="sc-result" id="ac-count"></p>
+    <div class="sc-list" id="ac-list"></div>
+    ${soltos.length ? `
+    <h3 class="ac-h3">Acessaram, mas ainda sem vínculo <em>${soltos.length}</em></h3>
+    <p class="sc-hint ac-hint">Contas do site que já tocaram num botão de faculdade. Vincule ao aluno da Secretaria para acompanhar.</p>
+    <div class="sc-list">${soltos.map((x) => { const u = secAcUser(x.user_id); return `
+      <button type="button" class="sc-item ac-item" data-link="${x.user_id}">
+        ${secAcAv(u, u?.name)}
+        <span class="sc-item-t"><b>${esc(secAcUserNome(u))}</b><small>${esc(x.botao)} · ${secAcQuando(x.em)}</small></span>
+        <span class="btn-soft ac-btn"><i data-icon="link"></i>Vincular</span></button>`; }).join('')}</div>` : ''}`;
+  secShell(view, 'acessos', 'Histórico de acesso', `Toque num botão de faculdade do Acesso rápido renova a janela de ${SEC_AC_DIAS} dias. Barra cheia: o aluno não acessa há ${SEC_AC_DIAS} dias ou mais.`, body,
+    '<button type="button" class="btn-soft" id="ac-new"><i data-icon="link"></i>Vincular usuário</button>');
+  const draw = () => {
+    const q = secFold(secAcState.q.trim());
+    const list = rows.filter((r) => (!secAcState.fac || (secAcState.fac === '-' ? !r.facs.length : r.facs.includes(secAcState.fac)))
+      && (!q || secFold(r.aluno.nome).includes(q) || secFold(secAcUserNome(r.user)).includes(q) || secFold(r.user?.email || '').includes(q)));
+    $('#ac-count').textContent = `${list.length} ${list.length === 1 ? 'aluno' : 'alunos'}`;
+    $('#ac-list').innerHTML = list.length ? list.map((r) => `
+      <div class="sc-item ac-item" role="button" tabindex="0" data-v="${r.v.user_id}">
+        ${secAcAv(r.user, r.aluno.nome)}
+        <span class="sc-item-t"><b>${esc(r.aluno.nome)}${r.demo ? ' <span class="sc-tag warn">Teste</span>' : ''}</b><small>No site: ${esc(secAcUserNome(r.user))}</small>
+          <small class="ac-last">${r.ac ? `<strong>${esc(r.ac.botao)}</strong> · ${secAcQuando(r.ac.em)}` : 'Nenhum acesso desde o vínculo'}</small></span>
+        ${secAcWa(r) ? `<a class="ac-wa" href="${esc(secAcWa(r))}" target="_blank" rel="noopener" title="Enviar mensagem no WhatsApp"><i data-icon="whatsapp"></i><span>Enviar mensagem</span></a>` : ''}
+        ${secAcBar(r)}
+      </div>`).join('')
+      : `<div class="sc-none"><p>${SEC_AC.vinc.length ? 'Nenhum aluno encontrado.' : 'Nenhum usuário do site vinculado ainda.'}</p>${SEC_AC.vinc.length ? '' : '<button type="button" class="btn-dark" data-new>Vincular usuário</button>'}</div>`;
+    paintIcons($('#ac-list'));
+  };
+  draw();
+  $('#ac-q').addEventListener('input', (e) => { secAcState.q = e.target.value; draw(); });
+  $('#ac-fac').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-f]'); if (!b) return;
+    secAcState.fac = b.dataset.f; $('#ac-fac').querySelectorAll('[data-f]').forEach((x) => x.classList.toggle('on', x === b)); draw();
+  });
+  const body2 = view.querySelector('.sc-body');
+  body2.onkeydown = (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.ac-item[data-v]')) { e.preventDefault(); e.target.click(); } };
+  body2.onclick = (e) => {
+    if (e.target.closest('.ac-wa')) return; // WhatsApp abre direto, sem abrir o detalhe
+    const it = e.target.closest('[data-v]'); if (it) return secAcDetalhe(rows.find((r) => r.v.user_id === it.dataset.v));
+    const lk = e.target.closest('[data-link]'); if (lk) return secAcVincular(lk.dataset.link);
+    if (e.target.closest('[data-new]')) secAcVincular();
+  };
+  $('#ac-new').onclick = () => secAcVincular();
+}
+let secAcFresh = true;
+window.addEventListener('hashchange', () => { if (!location.hash.startsWith('#secretaria/acessos')) secAcFresh = true; });
+
+function secAcDetalhe(r) {
+  if (!r) return;
+  const u = r.user, fac = r.facs.map(secLNome).join(', ');
+  secSheet('Histórico de acesso', `
+    <div class="ac-det">
+      ${secAcAv(u, r.aluno.nome)}
+      <div><b>${esc(r.aluno.nome)}</b><small>Cód. ${r.aluno.codigo}${fac ? ' · ' + esc(fac) : ''}</small></div>
+    </div>
+    ${secAcBar(r)}
+    <dl class="ac-dl">
+      <dt>Último acesso</dt><dd>${r.ac ? `${secAcQuando(r.ac.em)}` : 'Nenhum desde o vínculo'}</dd>
+      <dt>Botão tocado</dt><dd>${r.ac ? esc(r.ac.botao) : '—'}</dd>
+      <dt>Usuário do site</dt><dd>${esc(secAcUserNome(u))}${u?.email ? `<br><small>${esc(u.email)}</small>` : ''}</dd>
+      <dt>Vinculado em</dt><dd>${secAcQuando(r.v.created_at)}</dd>
+    </dl>
+    <div class="ac-acts">
+      ${secAcWa(r) ? `<a class="ac-wa" href="${esc(secAcWa(r))}" target="_blank" rel="noopener"><i data-icon="whatsapp"></i><span>Enviar mensagem</span></a>` : ''}
+      ${r.demo ? '' : `<a class="btn-soft ac-ficha" href="#secretaria/aluno/${r.aluno.id}"><i data-icon="user"></i>Abrir ficha do aluno</a>`}
+    </div>
+    ${r.demo ? '<p class="sc-hint sc-warn">Aluno de teste, só para demonstração. Ele não existe no banco; no WhatsApp você escolhe o contato.</p>' : ''}
+    ${r.dias >= 10 && !secAcWa(r) ? '<p class="sc-hint">Sem celular válido na ficha para enviar mensagem no WhatsApp.</p>' : ''}`, {
+    danger: r.demo ? undefined : { label: 'Desvincular', run: async () => {
+      if (!confirm(`Desvincular ${secAcUserNome(u)} de ${r.aluno.nome}? O histórico de toques da conta continua guardado.`)) return false;
+      const { error } = await sb.from('sec_vinculos').delete().eq('user_id', r.v.user_id);
+      if (error) { toast(secErr(error)); return false; }
+      SEC_AC.vinc = SEC_AC.vinc.filter((v) => v.user_id !== r.v.user_id); toast('Vínculo desfeito.'); route();
+    } },
+  }).wrap.querySelector('.ac-ficha')?.addEventListener('click', () => { document.body.classList.remove('modal-open'); document.querySelector('.sc-sheet')?.remove(); });
+}
+
+/* Vincular: escolhe a conta do site e o aluno da Secretaria (a mesma pessoa). Sugere quem tem o mesmo CPF. */
+function secAcVincular(userId = null) {
+  const linkedU = new Set(SEC_AC.vinc.map((v) => v.user_id)), linkedA = new Map(SEC_AC.vinc.map((v) => [v.aluno_id, v.user_id]));
+  const sel = { u: userId, a: null };
+  const s = secSheet('Vincular usuário ao aluno', `
+    <p class="sc-hint">A conta do site e o cadastro da Secretaria continuam separados; o vínculo só diz que são a mesma pessoa.</p>
+    <div class="ac-pick"><span class="ac-step">1</span><b>Usuário do site</b></div>
+    <div id="ac-u"></div>
+    <div class="ac-pick"><span class="ac-step">2</span><b>Aluno da Secretaria</b></div>
+    <div id="ac-a"></div>`, {
+    saveLabel: 'Vincular',
+    onSave: async (form, say) => {
+      if (!sel.u) return say('Escolha o usuário do site.'), false;
+      if (!sel.a) return say('Escolha o aluno da Secretaria.'), false;
+      const { data, error } = await sb.from('sec_vinculos').insert({ user_id: sel.u, aluno_id: sel.a }).select().single();
+      if (error) { say(/duplicate|unique/i.test(error.message) ? 'Essa conta ou esse aluno já tem vínculo.' : secErr(error)); return false; }
+      SEC_AC.vinc.push(data); toast('Vínculo feito.'); route();
+    },
+  });
+  const box = s.wrap;
+  const chosen = (av, t, sub, k) => `<div class="ac-chosen">${av}<span class="sc-item-t"><b>${esc(t)}</b><small>${esc(sub)}</small></span><button type="button" class="btn-soft" data-troca="${k}">Trocar</button></div>`;
+  const drawU = (q = '') => {
+    const el = box.querySelector('#ac-u');
+    if (sel.u) { const u = secAcUser(sel.u); el.innerHTML = chosen(secAcAv(u, u?.name), secAcUserNome(u), u?.email || '', 'u'); return; }
+    const f = secFold(q.trim());
+    const list = SEC_AC.users.filter((u) => !linkedU.has(u.id) && (!f || secFold(`${u.name} ${u.username || ''} ${u.email}`).includes(f)))
+      .sort((a, b) => (secAcDe(b.id)?.em || '').localeCompare(secAcDe(a.id)?.em || '')).slice(0, 8);
+    el.innerHTML = `<label class="sc-search ac-s"><i data-icon="search"></i><input type="search" data-q="u" placeholder="Nome, @usuário ou e-mail" value="${esc(q)}" autocomplete="off"></label>
+      <div class="ac-opts">${list.map((u) => `<button type="button" class="sc-row" data-u="${u.id}">${secAcAv(u, u.name)}<span class="sc-row-t"><b>${esc(secAcUserNome(u))}</b><small>${esc(u.email || '')}</small></span></button>`).join('') || '<p class="sc-hint">Nenhuma conta sem vínculo encontrada.</p>'}</div>`;
+    paintIcons(el);
+  };
+  const drawA = (q = '') => {
+    const el = box.querySelector('#ac-a');
+    if (sel.a) { const a = secAluno(sel.a); el.innerHTML = chosen(`<span class="sc-av">${esc(initials(a.nome))}</span>`, a.nome, `Cód. ${a.codigo} · CPF ${secCpfFmt(a.cpf)}`, 'a'); return; }
+    const u = sel.u && secAcUser(sel.u);
+    const f = secFold(q.trim()), fd = f.replace(/\D/g, '');
+    // sugestões: mesmo CPF do perfil, ou mesmo nome
+    const sug = !f && u ? SEC.alunos.filter((a) => (u.cpf && a.cpf === u.cpf) || (u.name && secFold(a.nome) === secFold(u.name))) : [];
+    const list = f ? SEC.alunos.filter((a) => secFold(a.nome).includes(f) || (fd && (a.cpf.includes(fd) || String(a.codigo) === fd))).slice(0, 8) : sug;
+    el.innerHTML = `<label class="sc-search ac-s"><i data-icon="search"></i><input type="search" data-q="a" placeholder="Nome, CPF ou código" value="${esc(q)}" autocomplete="off"></label>
+      ${sug.length && !f ? '<p class="sc-hint">Sugestão pelo CPF ou nome da conta:</p>' : ''}
+      <div class="ac-opts">${list.map((a) => { const ja = linkedA.get(a.id); return `<button type="button" class="sc-row" data-a="${a.id}" ${ja ? 'disabled' : ''}><span class="sc-av">${esc(initials(a.nome))}</span><span class="sc-row-t"><b>${esc(a.nome)}</b><small>${ja ? `Já vinculado a ${esc(secAcUserNome(secAcUser(ja)))}` : `Cód. ${a.codigo} · CPF ${secCpfFmt(a.cpf)}`}</small></span></button>`; }).join('') || (f ? '<p class="sc-hint">Nenhum aluno encontrado.</p>' : '')}</div>`;
+    paintIcons(el);
+  };
+  box.addEventListener('input', (e) => {
+    const q = e.target.dataset.q; if (!q) return;
+    const pos = e.target.selectionStart; (q === 'u' ? drawU : drawA)(e.target.value);
+    const inp = box.querySelector(`[data-q="${q}"]`); inp.focus(); inp.setSelectionRange(pos, pos);
+  });
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-u],[data-a],[data-troca]'); if (!b || b.disabled) return;
+    if (b.dataset.u) { sel.u = b.dataset.u; drawU(); drawA(); }
+    else if (b.dataset.a) { sel.a = b.dataset.a; drawA(); }
+    else { sel[b.dataset.troca] = null; b.dataset.troca === 'u' ? (drawU(), drawA()) : drawA(); }
+  });
+  drawU(); drawA();
+}
+
+/* Início: o painel "Atenção" se alterna com o resumo do Histórico de acesso a cada 35 s; as bolinhas trocam na hora */
+const SEC_FLIP_MS = 35000;
+let secFlipFace = 0, secFlipT = null;
+function secAcFace() {
+  if (!SEC_AC.ok) return `<header><span class="sw-ico"><i data-icon="clock"></i></span><h2>Histórico de acesso</h2></header>
+    <div class="sw-alert-n"><b>…</b><span>Carregando os acessos dos alunos</span></div><div class="sw-alert-foot"><span><b>—</b>de 10 a 13 dias</span><span><b>—</b>alunos vinculados</span></div>`;
+  const rows = secAcRows(), bad = rows.filter((r) => secAcTom(r.dias) === 'bad').length, warn = rows.filter((r) => secAcTom(r.dias) === 'warn').length;
+  return `<header><span class="sw-ico"><i data-icon="clock"></i></span><h2>Histórico de acesso</h2><i data-icon="right" class="sw-face-go"></i></header>
+    <div class="sw-alert-n"><b>${bad}</b><span>${bad === 1 ? 'aluno sem acessar' : 'alunos sem acessar'} a faculdade há ${SEC_AC_DIAS} dias ou mais</span></div>
+    <div class="sw-alert-foot"><span><b>${warn}</b>de 10 a 13 dias</span><span><b>${rows.length}</b>${rows.length === 1 ? 'aluno vinculado' : 'alunos vinculados'}</span></div>`;
+}
+function secAlertFlip(view) {
+  const sec = view.querySelector('#sw-alert'); if (!sec) return;
+  const faces = [...sec.querySelectorAll('.sw-face')], dots = [...sec.querySelectorAll('[data-go]')];
+  const tons = sec.dataset.tons.split(',');
+  const show = (i) => {
+    secFlipFace = i;
+    faces.forEach((f, k) => { const on = k === i; f.classList.toggle('on', on); f.setAttribute('aria-hidden', !on); f.tabIndex = on ? 0 : -1; });
+    dots.forEach((d, k) => d.classList.toggle('on', k === i));
+    sec.classList.toggle('on', tons[i] === '1');
+  };
+  const timer = () => {
+    clearInterval(secFlipT);
+    secFlipT = setInterval(() => { if (!sec.isConnected) return clearInterval(secFlipT); show((secFlipFace + 1) % faces.length); }, SEC_FLIP_MS);
+  };
+  const paintAc = () => {
+    if (!sec.isConnected) return;
+    faces[1].innerHTML = secAcFace(); paintIcons(faces[1]);
+    const rows = secAcRows(); tons[1] = rows.some((r) => secAcTom(r.dias) === 'bad') ? '1' : '0';
+    show(secFlipFace);
+  };
+  dots.forEach((d) => d.addEventListener('click', () => { show(+d.dataset.go); timer(); }));
+  show(secFlipFace); timer();
+  if (SEC_AC.ok && !secAcFresh) paintAc();
+  else secAcLoad().then(() => { secAcFresh = false; paintAc(); }).catch((err) => {
+    console.warn(err);
+    faces[1].querySelector('.sw-alert-n').innerHTML = '<b>—</b><span>Não foi possível carregar os acessos</span>';
+  });
+}

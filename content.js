@@ -484,16 +484,6 @@ window.HC_CONTENT = {
       "titulo": "Conhecendo J, F e Espaço"
     },
     {
-      "id": "m0",
-      "desc": "As primeiras teclas da linha de referência e da fileira de cima, uma lição de cada vez.",
-      "nome": "Primeiro comando",
-      "image": "https://xeqmgwzkwzhmkpvrguln.supabase.co/storage/v1/object/public/site/2026-11/28118cab-d844-4c56-a8ba-8cdfd22f67ad.webp",
-      "nivel": "Nível iniciante",
-      "secao": "Primeiro comando.",
-      "texto": "Nesta etapa, você encontrará atividades elaboradas especialmente para introduzir os conceitos iniciais do teclado. É essencial compreender o funcionamento de cada tecla; por isso, cada seção é projetada com atenção para facilitar a aprendizagem e a memorização dos diferentes grupos de teclas a seguir.",
-      "secaoComplemento": "As teclas básicas, uma lição de cada vez."
-    },
-    {
       "id": "l0-1",
       "tag": "Introdução",
       "desc": "Os indicadores sobem para U e R, e o dedo médio direito chega ao K.",
@@ -540,6 +530,56 @@ window.HC_CONTENT = {
       "id": "bpatente",
       "image": "https://xeqmgwzkwzhmkpvrguln.supabase.co/storage/v1/object/public/site/2026-11/37336c6d-31c9-4c0f-99d6-b83e89e33176.webp",
       "imageMobile": "https://xeqmgwzkwzhmkpvrguln.supabase.co/storage/v1/object/public/site/2026-11/4e423910-ef23-4409-af8d-0c0e9bd89dcd.webp"
+    },
+    {
+      "id": "m0",
+      "desc": "As primeiras teclas da linha de referência e da fileira de cima, uma lição de cada vez.",
+      "nome": "Primeiro comando",
+      "image": "https://xeqmgwzkwzhmkpvrguln.supabase.co/storage/v1/object/public/site/2026-12/fd30ff4e-22d7-45f3-87b7-0e4d3ff5d48d.webp",
+      "nivel": "Nível iniciante",
+      "secao": "Primeiro comando.",
+      "texto": "Nesta etapa, você encontrará atividades elaboradas especialmente para introduzir os conceitos iniciais do teclado. É essencial compreender o funcionamento de cada tecla; por isso, cada seção é projetada com atenção para facilitar a aprendizagem e a memorização dos diferentes grupos de teclas a seguir.",
+      "secaoComplemento": "As teclas básicas, uma lição de cada vez."
+    },
+    {
+      "id": "m1",
+      "desc": "Juntando as teclas aprendidas para escrever as primeiras palavras.",
+      "nome": "Formando palavras",
+      "image": "https://xeqmgwzkwzhmkpvrguln.supabase.co/storage/v1/object/public/site/2026-12/5fa3c049-6fd7-46e9-a566-8af3a609b28b.webp",
+      "nivel": "Nível iniciante",
+      "secao": "",
+      "texto": "",
+      "secaoComplemento": ""
+    },
+    {
+      "id": "m2",
+      "desc": "Exercícios de ritmo e velocidade para ganhar palavras por minuto.",
+      "nome": "Mais veloz que nunca",
+      "image": "https://xeqmgwzkwzhmkpvrguln.supabase.co/storage/v1/object/public/site/2026-12/22c1631f-3525-4e37-a0d2-6fee43da440c.webp",
+      "nivel": "Nível intermediário",
+      "secao": "",
+      "texto": "",
+      "secaoComplemento": ""
+    },
+    {
+      "id": "m3",
+      "desc": "Textos mais longos para digitar com fluidez, sem olhar para o teclado.",
+      "nome": "Digitando sem parar",
+      "image": "https://xeqmgwzkwzhmkpvrguln.supabase.co/storage/v1/object/public/site/2026-12/9aa66252-55a9-446c-adbc-ac114b763f66.webp",
+      "nivel": "Nível intermediário",
+      "secao": "",
+      "texto": "",
+      "secaoComplemento": ""
+    },
+    {
+      "id": "m4",
+      "desc": "Números, símbolos e as teclas de cada região do teclado ABNT2.",
+      "nome": "Regiões do teclado",
+      "image": "https://xeqmgwzkwzhmkpvrguln.supabase.co/storage/v1/object/public/site/2026-12/71f83859-a93e-44dd-b343-5db7a87b8fd1.webp",
+      "nivel": "Nível avançado",
+      "secao": "",
+      "texto": "",
+      "secaoComplemento": ""
     }
   ],
   "cursoConteudo": [

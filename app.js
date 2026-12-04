@@ -640,6 +640,12 @@ function renderDashboard(view) {
     }
   }));
   hub?.addEventListener('click', (e) => {
+    // Histórico de acesso (Secretaria): toque num botão de faculdade do Acesso rápido (link externo) fica registrado.
+    // Informática (página do site) e botões sem link ficam de fora. Script supabase/36.
+    const ql = e.target.closest('#qa .ql[target="_blank"]');
+    if (ql && typeof sb !== 'undefined' && sb && typeof auth !== 'undefined' && auth.user) {
+      sb.rpc('registrar_acesso', { p_botao: ql.querySelector('.ql-name')?.textContent.trim() || '' }).then(({ error }) => { if (error) console.warn(error); });
+    }
     const a = e.target.closest('[data-empty]'); if (!a) return;
     e.preventDefault();
     toast(a.closest('#qa') ? 'Link ainda não configurado — defina em Configurações.' : 'Link ainda não configurado.');
@@ -2201,9 +2207,9 @@ function openNewsSheet(n, card) {
 /* ---------- Compartilhar uma notícia ----------
    No celular abre a folha de compartilhar do próprio aparelho (WhatsApp,
    Instagram, Facebook…). No computador mostra as redes mais usadas. */
-// o link vai para a página da prévia (n/<id>.html, com a foto e o título para o WhatsApp), que abre a notícia;
-// se a notícia ainda não tiver prévia (criada depois da última publicação), o 404.html leva para ela do mesmo jeito
-const newsLink = (n) => `${location.origin}${location.pathname.replace(/[^/]*$/, '')}n/${n.id}.html`;
+// o link abre a notícia direto no site (as prévias em n/<id>.html foram desativadas; links antigos
+// para n/<id>.html ainda funcionam: o 404.html leva para a notícia)
+const newsLink = (n) => `${location.origin}${location.pathname.replace(/[^/]*$/, '')}#noticias/${n.id}`;
 function shareNews(n, btn) {
   const url = newsLink(n), text = `${n.title} — HC Instituto Educacional`;
   const touch = matchMedia('(pointer: coarse)').matches;

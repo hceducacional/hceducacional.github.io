@@ -7,7 +7,7 @@
 <meta property="og:title" content="HC Instituto Educacional">
 <meta property="og:image" content="https://hceducacional.app.br/assets/previas/site.jpg">
 <script>
-  // link de notícia sem prévia ainda (n/<id>.html) → abre a notícia; qualquer outro endereço → início do site
+  // link antigo de notícia (n/<id>.html, das prévias desativadas) → abre a notícia; qualquer outro endereço → início do site
   var m = location.pathname.match(/\/n\/([\w-]+)(\.html)?\/?$/);
   location.replace('/' + (m ? '#noticias/' + m[1] : ''));
 </script>
