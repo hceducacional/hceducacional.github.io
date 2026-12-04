@@ -143,7 +143,7 @@
         ? `${priceTag(it.preco)}<button class="lj-btn buy" type="button" data-act="buy">${svg('bag')}Comprar</button>`
         : st === 'own' ? `<span class="lj-have">${svg('check')}Você já tem</span><button class="lj-btn equip" type="button" data-act="equip">Equipar</button>`
           : `<span class="lj-have on">${svg('check')}Equipado</span><button class="lj-btn off" type="button" data-act="off">Tirar</button>`;
-      const situ = it.qtd ? `${H.quantos(it.id)} no inventário` : st === 'eq' ? 'Equipado' : st === 'own' ? 'No inventário' : 'Disponível';
+      const situ = it.qtd ? `Você tem ${H.quantos(it.id)}` : st === 'eq' ? 'Equipado' : st === 'own' ? 'No inventário' : 'Disponível';
       const nota = it.cat === 'avatares' ? 'Aparece no lugar da sua foto em toda a Plataforma de Informática.'
         : it.cat === 'parabens' ? 'Aparece na palavra “Parabéns!” quando você termina uma lição.'
           : it.cat === 'poderes' ? 'Use no Overclock Match, nos botões embaixo do tabuleiro. Cada uso gasta 1.' : '';
@@ -155,7 +155,7 @@
           <span class="lj-chips">${it.dur ? `<i>${svg('timer')}${it.dur} s de poder</i>` : `<i>${svg('bolt')}age na hora</i>`}<i>${svg('refresh')}recarrega em ${it.recarga} s</i></span></div></div>` : ''}
         <dl class="lj-specs">
           <div><dt>Raridade</dt><dd style="color:${r.c}">${r.nome}</dd></div>
-          <div><dt>Tipo</dt><dd>${pd?.tipo ? PTIPO[pd.tipo] : t.nome.replace(/s$/, '')}</dd></div>
+          <div><dt>Tipo</dt><dd>${pd?.tipo ? PTIPO[pd.tipo] : { avatares: 'Avatar', parabens: 'Parabéns', poderes: 'Poder' }[it.cat] || t.nome}</dd></div>
           <div><dt>Situação</dt><dd class="${st !== 'buy' || (it.qtd && H.quantos(it.id)) ? 'ok' : ''}">${situ}</dd></div>
         </dl>
         ${pr ? `<button class="lj-par${pr.lenda ? ' ouro' : ''}" type="button" data-par="${pr.id}"><span class="lj-par-av${avBg(pr)}">${H.avatarSVG(pr)}</span><span><small>${pr.lenda ? 'Versão lendária' : 'Versão normal'}</small><b>${esc(pr.nome)}</b></span>${priceTag(pr.preco)}</button>` : ''}
@@ -227,6 +227,7 @@
               <span class="ljh-bg ljh-bg-pb"></span>
               <b class="ljh-word hcpb hcpb-${pb.estilo}">${letters(WORD)}</b>
               ${badge('party', '#fda4af', '#e11d48')}
+              <span class="ljh-label pink m"><b>Parabéns</b></span>
             </button>
             <p class="ljh-cap">Estilos para o “Parabéns!” das lições</p>
           </div>` : ''}
@@ -235,6 +236,7 @@
               <span class="ljh-bg ljh-bg-cash"><i></i><i></i><i></i><i></i><i></i><i></i></span>
               <span class="ljh-money"><img src="${COIN}" alt="" draggable="false"><b class="ljh-cash-n">0,00</b></span>
               ${badge('bag', '#c4b5fd', '#7c3aed')}
+              <span class="ljh-label purple m"><b>Seu saldo</b></span>
             </button>
             <p class="ljh-cap">Seu Saldo HC para gastar na loja</p>
           </div>

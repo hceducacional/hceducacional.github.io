@@ -109,7 +109,7 @@
 .lj-power { margin-bottom: 10px; padding: 12px 14px; }
 .lj-power b { font-size: 15px; } .lj-power p { font-size: 12.5px; }
 .lj-note { margin: 0 0 10px; font-size: 12px; color: var(--mut); }
-.lj-note kbd { padding: 2px 6px; border-radius: 6px; font: 700 11px/1 inherit; background: #f1f5f9; box-shadow: 0 0 0 1px #cbd5e1 inset; color: var(--ink); }
+.lj-note kbd { padding: 2px 6px; border-radius: 6px; font: inherit; font-weight: 700; font-size: 11px; line-height: 1; background: #f1f5f9; box-shadow: 0 0 0 1px #cbd5e1 inset; color: var(--ink); }
 /* par normal/lendário */
 .lj-par { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 12px; padding: 7px 12px 7px 7px; border: 0; border-radius: 16px; cursor: pointer; text-align: left; font: inherit; color: var(--ink);
   background: #f8fafc; box-shadow: 0 0 0 1px #eef2f7 inset; transition: transform .25s var(--spring), box-shadow .25s; }
@@ -156,7 +156,7 @@
 .lj-filt { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px; min-width: 0; }
 .lj-filt::-webkit-scrollbar { display: none; }
 .lj-filt[hidden] { display: none; }
-.lj-filt button { flex: none; border: 0; border-radius: 99px; padding: 8px 14px; font: 700 13px/1 inherit; font-family: inherit; color: #334155; background: #fff; cursor: pointer;
+.lj-filt button { flex: none; border: 0; border-radius: 99px; padding: 8px 14px; font: inherit; font-weight: 700; font-size: 13px; line-height: 1; color: #334155; background: #fff; cursor: pointer;
   box-shadow: 0 0 0 1px var(--line) inset; transition: background .25s, color .25s, box-shadow .25s, transform .3s var(--spring); }
 .lj-filt button:hover { box-shadow: 0 0 0 1px #cbd5e1 inset; }
 .lj-filt button:active { transform: scale(.95); }
@@ -166,7 +166,7 @@
 .lj-count { flex: none; margin-left: auto; font-size: 12.5px; font-weight: 700; color: var(--mut); white-space: nowrap; }
 .lj-sort { flex: none; position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 0 6px 0 12px; height: 34px; border-radius: 99px; background: #fff; box-shadow: 0 0 0 1px var(--line) inset; color: var(--mut); }
 .lj-sort svg { width: 14px; height: 14px; }
-.lj-sort select { appearance: none; -webkit-appearance: none; border: 0; background: transparent; font: 700 13px/1 inherit; font-family: inherit; color: var(--ink); padding: 8px 18px 8px 0; cursor: pointer; outline: none;
+.lj-sort select { appearance: none; -webkit-appearance: none; border: 0; background: transparent; font: inherit; font-weight: 700; font-size: 13px; line-height: 1; color: var(--ink); padding: 8px 18px 8px 0; cursor: pointer; outline: none;
   background-image: linear-gradient(45deg, transparent 50%, #64748b 50%), linear-gradient(135deg, #64748b 50%, transparent 50%); background-position: right 6px top 15px, right 2px top 15px; background-size: 4px 4px; background-repeat: no-repeat; }
 
 /* grade */
@@ -216,7 +216,7 @@
 .k-personagens .lj-tile-art::after { display: none; }
 
 .lj-hint { position: absolute; right: clamp(20px, 3vw, 48px); bottom: 6px; margin: 0; display: flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 600; color: #94a3b8; opacity: 0; transition: opacity .6s ease 1s; }
-.lj-hint kbd { padding: 2px 6px; border-radius: 6px; font: 700 10.5px/1 inherit; color: var(--ink); background: #fff; box-shadow: 0 0 0 1px #cbd5e1 inset; }
+.lj-hint kbd { padding: 2px 6px; border-radius: 6px; font: inherit; font-weight: 700; font-size: 10.5px; line-height: 1; color: var(--ink); background: #fff; box-shadow: 0 0 0 1px #cbd5e1 inset; }
 .lj.in .lj-hint, .lj.still .lj-hint { opacity: 1; }
 
 /* telas mais baixas */
@@ -352,7 +352,7 @@
 .lj-chips svg { width: 14px; height: 14px; }
 
 .lj-btn { position: relative; display: inline-flex; align-items: center; gap: 8px; padding: 14px 26px; border: 0; border-radius: 99px; cursor: pointer; overflow: hidden;
-  font: 800 16px/1 inherit; color: #fff; background: linear-gradient(90deg, var(--b1), var(--b2)); box-shadow: 0 16px 30px -14px var(--b2); transition: transform .25s var(--spring), box-shadow .25s; }
+  font: inherit; font-weight: 800; font-size: 16px; line-height: 1; color: #fff; background: linear-gradient(90deg, var(--b1), var(--b2)); box-shadow: 0 16px 30px -14px var(--b2); transition: transform .25s var(--spring), box-shadow .25s; }
 .lj-btn svg { width: 19px; height: 19px; }
 .lj-btn::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, .45) 50%, transparent 65%); transform: translateX(-120%); transition: transform .7s var(--soft); }
 .lj-btn:hover { transform: translateY(-2px) scale(1.03); }
@@ -434,7 +434,7 @@
 .lj-m-calc .tot { padding-top: 8px; border-top: 1px dashed #cbd5e1; color: var(--ink); font-weight: 800; }
 .lj-m-calc dd.tot { color: #b45309; font-size: 16px; }
 .lj-m-acts { display: flex; gap: 10px; }
-.lj-mb { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 12px; border: 0; border-radius: 99px; cursor: pointer; font: 800 15px/1 inherit; transition: transform .2s var(--spring); }
+.lj-mb { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 12px; border: 0; border-radius: 99px; cursor: pointer; font: inherit; font-weight: 800; font-size: 15px; line-height: 1; transition: transform .2s var(--spring); }
 .lj-mb:hover { transform: translateY(-2px); } .lj-mb:active { transform: scale(.97); }
 .lj-mb.no { color: var(--ink); background: #f1f5f9; flex: .7; }
 .lj-mb.ok { color: #fff; background: linear-gradient(90deg, var(--b1), var(--b2)); box-shadow: 0 14px 26px -12px var(--b2); }
@@ -479,7 +479,7 @@
 
 
 .lj-tile.lenda .lj-ta-av { box-shadow: 0 0 0 3px #fbbf24, 0 0 18px -2px rgba(251, 191, 36, .7), 0 12px 22px -10px rgba(0, 0, 0, .6); }
-.lj-lenda-tag { position: absolute; left: 50%; bottom: -2px; transform: translateX(-50%); padding: 3px 8px; border-radius: 999px; font: 800 9.5px/1 inherit; font-family: inherit; letter-spacing: .06em; text-transform: uppercase; color: #451a03; background: linear-gradient(135deg, #fde68a, #f59e0b); box-shadow: 0 4px 10px -4px rgba(0, 0, 0, .6); white-space: nowrap; }
+.lj-lenda-tag { position: absolute; left: 50%; bottom: -2px; transform: translateX(-50%); padding: 3px 8px; border-radius: 999px; font: inherit; font-weight: 800; font-size: 9.5px; line-height: 1; letter-spacing: .06em; text-transform: uppercase; color: #451a03; background: linear-gradient(135deg, #fde68a, #f59e0b); box-shadow: 0 4px 10px -4px rgba(0, 0, 0, .6); white-space: nowrap; }
 .lj-st.k-a.lenda .lj-st-av { box-shadow: 0 0 0 6px #fbbf24, 0 0 0 9px rgba(253, 230, 138, .55), 0 26px 60px -16px rgba(217, 119, 6, .85); }
 
 /* avatar em imagem: a figurinha recortada sobre um círculo colorido (o círculo é só da loja) */
@@ -725,4 +725,165 @@
 @media (min-width: 861px) {
   .lj.home .lj-head { margin-top: clamp(14px, 3vh, 34px); }
   .lj.home .lj-home { padding-top: clamp(18px, 3.6vh, 44px); }
+}
+
+/* =========================================================
+   CELULAR (até 860px): acabamento para ficar tudo alinhado e com o mesmo respiro
+   - abas em 5 colunas iguais (ícone em cima, nome embaixo): todas cabem, sem rolar
+   - banner: o título fica livre, os personagens à direita e cortados na borda do cartão
+   - selos e etiquetas dos cartões ficam dentro da borda (nada encostando no vizinho)
+   - "Equipados agora" em 3 quadradinhos lado a lado; raridade dos cartões acima do nome
+   ========================================================= */
+@media (max-width: 860px) {
+  .lj { gap: 14px; padding-top: 78px; }
+  .lj-head { gap: 10px; }
+  .lj-title { font-size: 30px; }
+  .lj-sub { font-size: 12.5px; line-height: 1.35; }
+  .lj-col, .lj-wallet { min-height: 60px; border-radius: 20px; }
+  .lj-wallet { padding: 6px 14px 6px 8px; }
+  .lj-coin { width: 40px !important; height: 40px !important; }
+  .lj-cash { font-size: 22px; }
+
+  /* abas */
+  .lj .lj-tabs.ap-pills { width: 100%; overflow: visible; padding: 5px; border-radius: 22px; }
+  .lj .lj-tab.ap-pill { flex: 1 1 auto; min-width: 0; height: 54px; flex-direction: column; justify-content: center; gap: 3px; padding: 0 4px;
+    font-size: 11px; font-weight: 700; letter-spacing: -.01em; }
+  .lj .lj-tab.ap-pill i { display: grid; width: 19px; height: 19px; }
+  .lj .lj-tab.ap-pill span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lj .lj-tab.ap-pill small { display: none; }
+  .lj .lj-tab-pill { border-radius: 17px; }
+
+  /* aba Início: banner */
+  .lj-home { gap: 30px; padding-top: 26px; }
+  .ljh-hero { height: 250px; }
+  .ljh-hero-txt { width: 52%; padding: 22px 0 40px 18px; gap: 8px; }
+  .ljh-hero-top small { display: block; margin-top: 8px; font-size: 12.5px; line-height: 1.35; }
+  .ljh-globe { width: 38px; }
+  .ljh-hero-top { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .ljh-hero-t { font-size: 26px; line-height: 1; }
+  .ljh-hero-chars { right: 8px; width: 44%; height: 124%; clip-path: inset(-60% 0 0 0); } /* nada passa para cima do título */
+  .ljh-hc:nth-child(1), .ljh-hc:nth-child(5) { display: none; }
+  .ljh-hc { height: calc(100% - var(--d) * 8%); bottom: -22%; }
+  .ljh-hc:nth-child(2) { left: 26%; } .ljh-hc:nth-child(3) { left: 54%; } .ljh-hc:nth-child(4) { left: 80%; }
+  .ljh-go { left: 14px; bottom: -18px; padding: 5px 18px 5px 5px; gap: 10px; font-size: 12.5px; }
+  .ljh-go i { width: 30px; height: 30px; } .ljh-go svg { width: 17px; height: 17px; }
+  .ljh-ring b { width: 32px; }
+  .ljh-ring { right: 3%; width: 38%; } .ljh-ring.r2 { display: none; } /* o anel de fora passava por trás do título */
+
+  /* aba Início: cartões */
+  .ljh-grid { gap: 26px 14px; }
+  .ljh-big .ljh-card { height: 290px; }
+  .ljh-card { height: 148px; }
+  .ljh-new { left: 10px; top: -10px; padding: 3px 10px; font-size: 11px; }
+  .ljh-badge { right: 8px; top: -10px; width: 34px; border-radius: 11px; }
+  .ljh-label { left: 8px; bottom: 10px; max-width: calc(100% - 16px); padding: 6px 12px 7px 10px; border-radius: 10px; }
+  .ljh-label b { font-size: 14px; }
+  .ljh-big .ljh-label { left: 12px; bottom: 14px; padding: 8px 16px 9px 14px; } .ljh-big .ljh-label b { font-size: 18px; }
+  .ljh-big .ljh-label small { display: block; font-size: 12px; }
+  .ljh-cap { margin: 0 2px; font-size: 12px; line-height: 1.35; color: #64748b; }
+  .ljh-word { top: 42%; font-size: 21px; }
+  .ljh-money { top: 38%; padding: 5px 12px 5px 5px; } .ljh-money b { font-size: 18px; } .ljh-money img { width: 24px; }
+  .ljh-avs, .ljh-pws { inset: 12% 6% 34% 6%; }
+
+  /* aba das prateleiras: vitrine */
+  .lj-main { gap: 16px; }
+  .lj-card { border-radius: 26px; }
+  .lj-stage { height: 250px; }
+  .lj-info { padding: 16px 16px 18px; }
+  .lj-name { font-size: 26px; }
+  .lj-note { display: none; } /* atalho de teclado: não existe no celular */
+  .lj-card.k-personagens .lj-specs { display: none; } /* raridade e tipo já estão nas etiquetas de cima (igual ao computador) */
+  .lj-specs { gap: 6px; }
+  .lj-specs > div { padding: 8px; border-radius: 12px; }
+  .lj-act { padding-top: 6px; }
+  .lj-act .lj-btn { padding: 14px 22px; }
+  .lj-act .lj-have:has(+ .lj-price) { display: none; } /* poderes: o "Você tem" já aparece na tabelinha, assim preço e botão ficam na mesma linha */
+
+  /* equipados: 3 quadradinhos lado a lado */
+  .lj-eq { padding: 12px; border-radius: 22px; }
+  .lj-eq-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .lj-eq-slot { flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px 9px; text-align: center; border-radius: 16px; }
+  .lj-eq-txt { align-items: center; width: 100%; }
+  .lj-eq-txt small { display: block; font-size: 10px; }
+  .lj-eq-txt b { max-width: 100%; font-size: 12px; }
+
+  /* filtros e ordem */
+  .lj-tools { gap: 10px; }
+  .lj-count { font-size: 12.5px; }
+  .lj-sort { height: 36px; }
+  .lj-filt { margin: 0 -14px; padding: 2px 14px; scroll-padding: 0 14px; }
+  .lj-filt button { padding: 9px 14px; font-size: 13px; }
+
+  /* cartões da prateleira */
+  .lj-grid { gap: 12px; }
+  .lj-grid.g-avatares { gap: 10px; }
+  .lj-tile { gap: 2px; padding: 6px 6px 9px; }
+  .lj-tile-art { order: 1; }
+  .lj-tile-rar { order: 2; position: static; align-self: flex-start; margin: 8px 4px 0; padding: 0; background: none; box-shadow: none; font-size: 9.5px; }
+  .lj-tile.r-lenda .lj-tile-rar { background: none; color: #b45309; }
+  .lj-tile-name { order: 3; margin-top: 0; }
+  .lj-tile-foot { order: 4; min-height: 22px; }
+  .lj-tile.r-comum .lj-tile-rar { display: block; } /* "Comum" também aparece: os nomes ficam todos na mesma altura */
+  .g-avatares .lj-tile-rar { display: none; } /* 3 colunas: só nome e preço (a raridade aparece na vitrine) */
+  .g-avatares .lj-tile-name { margin-top: 6px; font-size: 12px; }
+  .g-avatares .lj-tile .lj-price { font-size: 12.5px; } .g-avatares .lj-tile .lj-price img { width: 16px; height: 16px; }
+  .g-avatares .lj-badge { padding: 3px 7px; font-size: 10px; }
+  .lj-grid.g-parabens { grid-template-columns: repeat(2, minmax(0, 1fr)); } /* 2 por linha, como os personagens */
+  .g-parabens .lj-tile-art { aspect-ratio: 1.5; }
+  .g-parabens .lj-ta-pb b { font-size: 19px; }
+}
+@media (min-width: 861px) { .ljh-label.m { display: none; } }
+.ljh-label.purple { background: linear-gradient(90deg, #8b5cf6, #7c3aed); }
+
+/* celular / tela de toque: sem o "saltinho" dos cartões e dos personagens ao passar o dedo */
+@media (hover: none), (max-width: 860px) {
+  .ljh-c:hover { transform: none; }
+  .ljh-hero:hover .ljh-hc { transform: translateX(-50%); }
+  .ljh-big .ljh-c:hover .ljh-spot { transform: translateX(-50%); }
+  .ljh-pw .ljh-c:hover .ljh-pws img, .ljh-av .ljh-c:hover .ljh-avi { transform: none; }
+  .lj-tile:hover { transform: none; }
+}
+
+/* =========================================================
+   BANNER "NOVOS PERSONAGENS" NO CELULAR — cartão estilo Apple (como os do Acesso rápido / App Store):
+   em cima a arte com o grupo de personagens centralizado (cortado na borda, sem sair do cartão),
+   embaixo um painel branco com a etiqueta, o título, a frase e a pílula "Ver personagens" à direita.
+   Toque: o cartão afunda com mola (sem saltinho).
+   ========================================================= */
+@media (max-width: 860px) {
+  .lj-home { padding-top: 8px; }
+  .ljh-hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 236px auto; height: auto; align-items: center;
+    border-radius: 26px; overflow: hidden; background: #fff; isolation: isolate;
+    box-shadow: 0 1px 1px rgba(0, 0, 0, .05), 0 18px 36px -22px rgba(15, 23, 42, .5), inset 0 0 0 .5px rgba(15, 23, 42, .08);
+    transition: transform .55s cubic-bezier(.32, .72, 0, 1); -webkit-tap-highlight-color: transparent; }
+  .ljh-hero:active { transform: scale(.97); transition-duration: .16s; }
+  /* arte */
+  .ljh-hero-bg { position: relative; inset: auto; grid-column: 1 / -1; grid-row: 1; align-self: stretch; border: 0; border-radius: 0; box-shadow: none; }
+  .ljh-hero-bg::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(255, 255, 255, .18), rgba(255, 255, 255, 0) 40%); }
+  .ljh-rays { right: auto; left: 50%; width: 110%; translate: -50% -50%; }
+  .ljh-ring { right: auto; left: 50%; width: 78%; translate: -50% -50%; }
+  .ljh-hero-chars { left: 0; right: 0; top: 0; bottom: auto; width: auto; height: 236px; clip-path: inset(0); } /* corta na borda de baixo da arte */
+  .ljh-hc, .ljh-hc:nth-child(1), .ljh-hc:nth-child(5) { display: block; }
+  .ljh-hc, .ljh-hc:nth-child(2), .ljh-hc:nth-child(3), .ljh-hc:nth-child(4) { left: calc(12% + var(--k) * 19%); }
+  .ljh-hc { bottom: -46%; height: calc(124% - var(--d) * 10%); }
+  /* painel de texto */
+  .ljh-hero-txt { position: static; grid-column: 1; grid-row: 2; width: auto; padding: 14px 8px 16px 18px; gap: 4px; color: var(--ink); }
+  .ljh-hero-top { gap: 0; }
+  .ljh-globe { display: none; }
+  .ljh-hero-t { font-size: 22px; letter-spacing: -.035em; line-height: 1.05; text-shadow: none; }
+  .ljh-hero-top small { margin-top: 3px; font-size: 12.5px; font-weight: 500; line-height: 1.35; color: var(--mut); opacity: 1; }
+  .ljh-hero-tag { position: static; translate: none; order: -1; display: flex; align-items: center; gap: 5px; color: #f97316; }
+  .ljh-hero-tag svg { width: 13px; height: 13px; }
+  .ljh-hero-tag small { font-size: 10.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; opacity: 1; }
+  .ljh-hero-tag b { display: none; }
+  /* pílula "Ver personagens" (como o botão OBTER da App Store) */
+  .ljh-go { position: static; grid-column: 2; grid-row: 2; align-self: center; margin-right: 16px; padding: 0 16px; height: 34px; gap: 0;
+    border-radius: 99px; font-size: 13.5px; font-weight: 800; letter-spacing: 0; text-transform: none; color: #ea580c; background: #fff1e8; box-shadow: none; }
+  .ljh-go i { display: none; }
+}
+
+/* celular: a confirmação de compra aparece no meio da TELA (antes ficava no meio da página inteira, lá embaixo) */
+@media (max-width: 860px) {
+  .lj-modal { position: fixed; inset: 0; z-index: 60; padding: 16px 16px calc(96px + env(safe-area-inset-bottom)); }
+  .lj-mbox { padding: 24px 18px 18px; border-radius: 28px; }
 }
