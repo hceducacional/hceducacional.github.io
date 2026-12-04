@@ -24,7 +24,7 @@
       deco: [['ico-raio.webp', 11, 24, 8, -8], ['ico-estrela.webp', 11, 62, 9, 12], ['ico-botoes.webp', 90, 20, 11, 6], ['ico-social.webp', 90, 60, 10, -6]] },
     { id: 'loja', go: '#informatica/loja', t: 'Loja', d: 'Troque seu Saldo HC por personagens e avatares', ico: 'bag',
       g1: '#38bdf8', g2: '#2563eb', rects: ['#f472b6', '#3b82f6', '#facc15'],
-      chars: [['aluna-cabelo.webp', 30, 92, 1], ['progresso-sel.webp', 50, 100, 3], ['perfil-sel.webp', 69, 94, 2]],
+      chars: [['aluna-cabelo.webp', 30, 92, 1], ['p-beto-bloco.webp', 50, 100, 3], ['perfil-sel.webp', 69, 94, 2]],
       deco: [['ico-moeda.webp', 14, 16, 10, -10], ['ico-coracoes.webp', 16, 56, 12, 4], ['ico-raio.webp', 86, 15, 8, 0], ['ico-botoes.webp', 85, 56, 13, -6]] },
   ];
   const START = 1; // botão escolhido na entrada (o do meio)

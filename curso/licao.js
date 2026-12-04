@@ -426,6 +426,7 @@
       }
     }
     let alive = true, busy = false, phase = 'welcome', tick = null, lvlStart = 0;
+    let hold = false; // true enquanto a cena de ativação do poder está na tela: a lição inteira fica parada (pwUse)
     let game = {}; // estado do nível atual (minijogos)
 
     const tint = meta.tint || TINT0;
@@ -741,7 +742,7 @@
       clearInterval(tick);
       tick = setInterval(() => {
         if (!view.isConnected || !alive) return stop();
-        if (phase === 'play' && !busy && document.visibilityState === 'visible' && !game.paused && !powerOn('relogio')) { st.time++; $q('#lc-time') && ($q('#lc-time').textContent = fmt(st.time)); }
+        if (phase === 'play' && !busy && !hold && document.visibilityState === 'visible' && !game.paused && !powerOn('relogio')) { st.time++; $q('#lc-time') && ($q('#lc-time').textContent = fmt(st.time)); }
       }, 1000);
     }
 
@@ -800,15 +801,17 @@
        Poderes novos: combo → acertos seguidos valem cada vez mais XP; perdao → o erro não conta, mas a tecla certa continua
        valendo; ima2 → 9,5 moedas por acerto; volta → tira 15 s do cronômetro na hora. Alguns poderes juntam efeitos (EFEITOS). */
     let PW = window.HC_loja?.power() || null; // troca na tela de escolha de personagem (pickChar), antes de começar
-    const pw = { until: 0, ready: 0, timer: 0, coins: 0, banked: 0, streak: 0 };
+    const pw = { until: 0, ready: 0, timer: 0, coins: 0, banked: 0, streak: 0, holdT: 0 };
+    const PW_CENA = 2300; // ms que a cena de ativação fica na tela (a animação em licao.css dura 2,4 s e já está sumindo aqui)
     const EFEITOS = { sobrecarga: ['escudo', 'xp2'], torcida: ['perdao'], vr: ['relogio', 'xp2'] }; // poder → efeitos que ele liga
     const powerOn = (pid) => !!PW && (EFEITOS[PW.poder.id] || [PW.poder.id]).includes(pid) && performance.now() < pw.until;
     function pwChip() {
       if (!PW) return '';
       const { item: it, poder: p } = PW;
       return `<button type="button" class="lc-pw ready" id="lc-pw" tabindex="-1" style="--c1:${it.cores[0]};--c2:${it.cores[1]}" title="${esc(p.desc)}" aria-label="Usar o poder ${esc(p.nome)} (Ctrl + Enter)">
+            <span class="lc-pw-bg"></span><span class="lc-pw-tag"></span>
             <span class="lc-pw-art"><img src="${esc(it.img)}" alt="" draggable="false"></span>
-            <span class="lc-pw-txt"><small>${esc(it.nome)}</small><b>${esc(p.nome)}</b><em id="lc-pw-st">Clique ou Ctrl + Enter</em><kbd class="lc-pw-key">Ctrl + Enter</kbd></span>
+            <span class="lc-pw-txt"><small>${esc(it.nome)}</small><b><i class="lc-pw-ico"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 2 4 14h7l-1.5 8L20 10h-7z"/></svg></i>${esc(p.nome)}</b><span class="lc-pw-row"><em id="lc-pw-st">Clique ou Ctrl + Enter</em><span class="lc-pw-key"><kbd>Ctrl</kbd>+<kbd>Enter</kbd></span></span></span>
             <span class="lc-pw-dial"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" pathLength="100"/><circle class="v" id="lc-pw-ring" cx="22" cy="22" r="18" pathLength="100"/></svg><b id="lc-pw-sec"></b></span>
           </button>`;
     }
@@ -832,13 +835,13 @@
       if (!on) pwBank();
       const st = $q('#lc-pw-st'), ring = $q('#lc-pw-ring'), sec = $q('#lc-pw-sec');
       if (on) {
-        const left = (pw.until - now) / 1000;
+        const left = Math.min(p.dur, (pw.until - now) / 1000); // durante a cena o relógio fica cheio
         st.textContent = p.id === 'ima' || p.id === 'ima2' ? `Ativo · +${(window.HC_cashFmt || String)(pw.coins - pw.banked)} moedas` : 'Poder ativo!';
         sec.textContent = Math.ceil(left); ring.style.setProperty('--p', ((left / p.dur) * 100).toFixed(1));
       } else if (cd) {
         const left = (pw.ready - now) / 1000;
         st.textContent = 'Recarregando…'; sec.textContent = Math.ceil(left); ring.style.setProperty('--p', ((1 - left / p.recarga) * 100).toFixed(1));
-      } else { st.textContent = matchMedia('(min-width: 1101px)').matches ? 'Pronto! Clique no cartão ou use' : 'Pronto! Clique ou Ctrl + Enter'; sec.textContent = ''; ring.style.setProperty('--p', 100); }
+      } else { st.textContent = matchMedia('(min-width: 1101px)').matches ? 'Clique no cartão ou use' : 'Pronto! Clique ou Ctrl + Enter'; sec.textContent = ''; ring.style.setProperty('--p', 100); }
       if (on || cd) pw.timer = setTimeout(pwPaint, 250);
     }
     function pwUse() {
@@ -856,20 +859,32 @@
         st.time = Math.max(0, st.time - 15); statSet('lc-time', 'txt', fmt(st.time)); lvlStart = Math.min(lvlStart, st.time);
       }
       pw.streak = 0;
-      pw.until = now + p.dur * 1000; pw.ready = pw.until + p.recarga * 1000;
+      // a cena de ativação pausa a lição (hold): o tempo do poder só começa a contar quando ela sai
+      const HOLD = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : PW_CENA;
+      if (HOLD) { hold = true; shell.classList.add('pw-hold'); clearTimeout(pw.holdT); pw.holdT = setTimeout(() => { hold = false; shell.classList.remove('pw-hold'); }, HOLD); }
+      pw.until = now + HOLD + p.dur * 1000; pw.ready = pw.until + p.recarga * 1000;
       replay(b, 'fire');
       // anel de energia saindo do cartão
       const burst = document.createElement('i'); burst.className = 'lc-pw-burst'; b.append(burst); setTimeout(() => burst.remove(), 900);
-      // ativação: a tela escurece na cor do poder, uma faixa branca cruza a tela, a faixa colorida abre atrás dela
-      // com linhas de velocidade, o personagem entra pela direita e o nome do poder pela esquerda; depois tudo sai pelo outro lado
+      // ativação (cena de ~2,4 s): a tela escurece na cor do personagem com faixas de cinema em cima e embaixo;
+      // à direita o personagem sobe sobre uma aura com raios girando e anéis de energia; à esquerda o nome do poder,
+      // a explicação e quanto tempo ele dura. Depois tudo some suave (CSS: .lc-pw-cut em licao.css)
       document.querySelector('.lc-pw-cut')?.remove();
       const cut = document.createElement('div');
       cut.className = 'lc-pw-cut'; cut.style.cssText = `--c1:${PW.item.cores[0]};--c2:${PW.item.cores[1]}`;
-      cut.innerHTML = `<i class="lc-pw-cut-dim"></i><i class="lc-pw-cut-white"></i>
-        <i class="lc-pw-cut-band"><i class="lc-pw-cut-lines"></i></i><i class="lc-pw-cut-white lc-pw-cut-white2"></i>
-        <img src="${esc(PW.item.img)}" alt="" draggable="false">
-        <span class="lc-pw-cut-txt"><small>Poder ativado</small><b>${esc(p.nome)}!</b></span>`;
-      shell.append(cut); setTimeout(() => cut.remove(), 2000);
+      const sparks = Array.from({ length: 9 }, (_, k) => `<i class="lcc-spk" style="--k:${k};--x:${(k * 37) % 100}%"></i>`).join('');
+      cut.innerHTML = `<i class="lcc-scrim"></i><i class="lcc-bar t"></i><i class="lcc-bar b"></i>
+        <div class="lcc-stage">
+          <div class="lcc-txt">
+            <span class="lcc-tag"><i><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 2 4 14h7l-1.5 8L20 10h-7z"/></svg></i>Poder ativado</span>
+            <b class="lcc-name">${esc(p.nome)}</b><i class="lcc-line"></i>
+            <p class="lcc-desc">${esc(p.desc)}</p>
+            <span class="lcc-meta"><em>${esc(PW.item.nome)}</em><em>${p.dur ? `${p.dur} s de poder` : 'Age na hora'}</em></span>
+          </div>
+          <div class="lcc-char"><i class="lcc-aura"></i><i class="lcc-rays"></i><i class="lcc-ring"></i><i class="lcc-ring r2"></i>
+            <img src="${esc(PW.item.img)}" alt="" draggable="false">${sparks}</div>
+        </div>`;
+      shell.append(cut); setTimeout(() => cut.remove(), 2500);
       pwPaint();
     }
     /* perder uma vida (todos os minijogos): com o Escudo ligado, a vida fica */
@@ -2481,7 +2496,7 @@
     function hackerRun() {
       clearInterval(game.timer);
       game.timer = setInterval(() => {
-        if (!alive || busy || game.paused || document.visibilityState !== 'visible') return;
+        if (!alive || busy || hold || game.paused || document.visibilityState !== 'visible') return;
         game.left -= .05 * RITMO * MJ_BASE * ajuste;
         if (game.left <= 0) {
           hackerBurst(game.target, false); miss(null); game.streak = 0;
@@ -2675,7 +2690,7 @@
         if (!alive || !field?.isConnected) return;
         game.raf = requestAnimationFrame(frame);
         const dt = tdt(t - last); last = t;
-        if (busy || game.paused || document.visibilityState !== 'visible') return;
+        if (busy || hold || game.paused || document.visibilityState !== 'visible') return;
         const v = 1 / filaFall();
         const top = game.items[game.items.length - 1];
         if (!top || top.y >= game.gap) filaSpawn();
@@ -2813,7 +2828,7 @@
         if (!alive || !world?.isConnected) return;
         game.raf = requestAnimationFrame(frame);
         const dt = tdt(t - last); last = t;
-        if (busy || game.paused || document.visibilityState !== 'visible') return;
+        if (busy || hold || game.paused || document.visibilityState !== 'visible') return;
         const v = 1 / runTravel(), W = boxOf(world).w;
         game.dist += v * dt;
         // cenário em camadas (só transform): longe devagar, perto rápido
@@ -3004,7 +3019,7 @@
         if (!alive || !world?.isConnected) return;
         game.raf = requestAnimationFrame(frame);
         const dt = tdt(t - last); last = t;
-        if (busy || game.paused || document.visibilityState !== 'visible') return;
+        if (busy || hold || game.paused || document.visibilityState !== 'visible') return;
         const p = estProg(), maxOn = 2 + Math.round(p * 2);
         game.nextIn -= dt;
         if (game.score + game.stars.length < game.meta && (!game.stars.length || (game.nextIn <= 0 && game.stars.length < maxOn))) estSpawn();
@@ -3242,7 +3257,7 @@
         if (!alive || !world?.isConnected) return;
         game.raf = requestAnimationFrame(frame);
         const dt = tdt(t - last); last = t;
-        if (busy || game.paused || document.visibilityState !== 'visible') return;
+        if (busy || hold || game.paused || document.visibilityState !== 'visible') return;
         const g = naveGeo(), p = naveProg(), maxOn = 2 + Math.round(p * 3);
         game.nextIn -= dt;
         if (game.score + game.rocks.length < game.meta && (!game.rocks.length || (game.nextIn <= 0 && game.rocks.length < maxOn))) naveSpawn(g);
@@ -3518,7 +3533,7 @@
         if (!alive || !$q('#lc-gp')) return;
         game.raf = requestAnimationFrame(frame);
         const dt = tdt(t - last); last = t;
-        if (busy || game.paused || document.visibilityState !== 'visible') return;
+        if (busy || hold || game.paused || document.visibilityState !== 'visible') return;
         const len = game.text.length;
         game.racers.forEach((r, i) => {
           if (r.me || r.fin) return;
@@ -3724,7 +3739,7 @@
         if (!alive || !$q('#lc-bl')) return;
         game.raf = requestAnimationFrame(frame);
         const dt = tdt(t - last); last = t;
-        if (busy || game.paused || document.visibilityState !== 'visible') return;
+        if (busy || hold || game.paused || document.visibilityState !== 'visible') return;
         const g = blGeo(), bot = game.bot;
         // o balão em que o robô está desce
         const rb = game.bal[game.ride];
@@ -3954,7 +3969,7 @@
         if (!alive || !$q('#lc-du')) return;
         game.raf = requestAnimationFrame(frame);
         const dt = tdt(t - last); last = t;
-        if (busy || game.paused || document.visibilityState !== 'visible') return;
+        if (busy || hold || game.paused || document.visibilityState !== 'visible') return;
         const g = duGeo(), m = game.mon;
         if (m) {
           if (m.st === 'drop') { // cai do céu e quica na plataforma
@@ -4174,7 +4189,7 @@
         if (!alive || !$q('#lc-rs')) return;
         game.raf = requestAnimationFrame(frame);
         const dt = tdt(now - last); last = now;
-        if (busy || game.paused || document.visibilityState !== 'visible') return;
+        if (busy || hold || game.paused || document.visibilityState !== 'visible') return;
         const g = rsGeo(), p = rsProg();
         game.nextAt -= dt;
         const onField = game.tk.filter((t) => t.st === 'walk' || t.st === 'lift').length;
@@ -4385,7 +4400,7 @@
         if (!alive || !$q('#lc-sr')) return;
         game.raf = requestAnimationFrame(frame);
         const dt = tdt(now - last); last = now;
-        if (busy || game.paused || document.visibilityState !== 'visible') return;
+        if (busy || hold || game.paused || document.visibilityState !== 'visible') return;
         const g = srGeo(), v = srSpeed(g);
         game.cam += v * dt;
         if (game.jump) { game.jump.t += dt / game.jump.d; if (game.jump.t >= 1) { game.jump = null; replay($q('#lc-sr-hero'), 'land'); } }
@@ -4576,7 +4591,7 @@
         if (!alive || !$q('#lc-ms')) return;
         game.raf = requestAnimationFrame(frame);
         const dt = tdt(now - last); last = now;
-        if (busy || game.paused || document.visibilityState !== 'visible') return;
+        if (busy || hold || game.paused || document.visibilityState !== 'visible') return;
         const p = msProg(), slow = performance.now() < game.slowUntil ? .55 : 1;
         game.nextAt -= dt;
         const left = game.meta - game.score - game.it.filter((t) => t.st === 'on').length;
@@ -4599,7 +4614,7 @@
       const term = $q('#lc-ms'), desk = $q('#lc-ms-desk'); if (!term || !desk) return;
       term.addEventListener('contextmenu', (e) => e.preventDefault()); // o botão direito é do jogo
       desk.addEventListener('pointerdown', (e) => {
-        if (game.paused || busy) return;
+        if (game.paused || busy || hold) return;
         const op = e.target.closest('.lc-ms-menu [data-op]');
         if (op) { e.preventDefault(); if (e.button === 0) msMenuPick(op.dataset.op); return; } // as opções do menu são com o botão esquerdo
         if (game.menu && !e.target.closest('.lc-ms-menu')) msMenuClose(); // clicar fora fecha o menu (como no computador)
@@ -4796,6 +4811,7 @@
     }
     function onKey(e) {
       if (!view.isConnected || !$q('.lc')) return stop();
+      if (hold) { if (!e.target.closest?.('input, textarea, select')) e.preventDefault(); return; } // cena do poder na tela: nenhuma tecla conta
       if (e.ctrlKey && e.key === 'Enter' && PW && phase === 'play' && !e.repeat) { e.preventDefault(); return pwUse(); } // poder do personagem
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
       if (e.target.closest?.('input, textarea, select')) return;

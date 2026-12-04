@@ -521,8 +521,9 @@
 /* telas largas (computador): grupo à esquerda e o nome do lugar grande à direita, no meio da altura.
    O palco dos personagens mantém a proporção (1,8 : 1) para eles não se amontoarem. */
 @media (min-width: 900px) {
-  .jm-ld-chars { left: clamp(16px, 3vw, 70px); transform: none; top: clamp(96px, 12vh, 140px); bottom: auto;
-    height: min(calc(100% - clamp(96px, 12vh, 140px) - clamp(20px, 4vh, 50px)), 35vw); width: auto; aspect-ratio: 1.75; max-width: 64%; }
+  /* centro na mesma altura do nome do lugar (50% + 30px); a altura deixa espaço para a barra de cima */
+  .jm-ld-chars { left: clamp(16px, 3vw, 70px); top: calc(50% + 30px); transform: translateY(-50%); bottom: auto;
+    height: min(calc(100% - 2 * clamp(96px, 12vh, 140px) + 60px), 35vw); width: auto; aspect-ratio: 1.75; max-width: 64%; }
   .jm-ld-info { left: auto; right: clamp(24px, 4vw, 90px); bottom: auto; top: calc(50% + 30px); transform: translateY(-50%);
     width: clamp(320px, 36%, 700px); max-width: none; }
   .jm-ld-ico { width: clamp(54px, 4.6vw, 76px); }
