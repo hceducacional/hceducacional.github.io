@@ -4084,3 +4084,97 @@ body.lc-leve .on-mdot, body.lc-leve .lc-dock-on .on-solo i, body.lc-leve .lc-doc
 /* telas mais estreitas: o texto do online some e fica só a foto/contagem */
 @media (max-width: 1100px) { .lc-dock-on .on-mtxt small { display: none; } }
 @media (max-width: 900px) { .lc-shell .lc-ctl .lc-lite em { display: none; } .lc-shell .lc-ctl .lc-kbtn span { display: none; } }
+
+/* ---------- escolha do personagem antes da lição (licao.js: pickChar) — fundo claro igual ao da Loja de itens ---------- */
+.lc-pick { --ink: #0f172a; --mut: #64748b; --soft: cubic-bezier(.22, 1, .36, 1); --spring: cubic-bezier(.34, 1.56, .64, 1);
+  position: fixed; inset: 0 0 0 var(--sb-collapsed, 0); z-index: 30; overflow: hidden; isolation: isolate; color: var(--ink);
+  background: linear-gradient(180deg, #f7f9fd, #eef2f9); user-select: none; -webkit-user-select: none;
+  display: flex; flex-direction: column; align-items: center;
+  padding: clamp(92px, 12vh, 118px) 24px clamp(110px, 15vh, 150px); animation: lcPickIn .35s var(--soft) both; }
+.lc-pick.out { animation: lcPickOut .25s ease both; pointer-events: none; }
+@keyframes lcPickIn { from { opacity: 0; } }
+@keyframes lcPickOut { to { opacity: 0; } }
+.lc-pick::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .5;
+  background-image: radial-gradient(rgba(15, 23, 42, .07) 1px, transparent 1.4px); background-size: 22px 22px;
+  -webkit-mask: linear-gradient(180deg, #000, transparent 60%); mask: linear-gradient(180deg, #000, transparent 60%); }
+.lc-pick-deco { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.lc-pick-deco i { position: absolute; border-radius: 50%; opacity: .55; }
+.lc-pick-deco i:nth-child(1) { width: 46vw; height: 46vw; left: -14vw; top: -18vw; background: radial-gradient(closest-side, rgba(56, 189, 248, .22), transparent); }
+.lc-pick-deco i:nth-child(2) { width: 40vw; height: 40vw; right: -12vw; top: 10vh; background: radial-gradient(closest-side, rgba(168, 85, 247, .16), transparent); }
+.lc-pick-deco i:nth-child(3) { width: 36vw; height: 36vw; left: 30vw; bottom: -20vw; background: radial-gradient(closest-side, rgba(251, 191, 36, .16), transparent); }
+
+.lc-pick-head { text-align: center; animation: lcPickUp .5s var(--soft) both; }
+.lc-pick-head h2 { margin: 0; font-size: clamp(28px, min(2.6vw, 4.6vh), 44px); font-weight: 800; letter-spacing: -.02em;
+  background: linear-gradient(90deg, #18b4d4, #2563eb 55%, #7c3aed); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lc-pick-head p { margin: 4px 0 0; font-size: clamp(14px, min(1.15vw, 2.2vh), 19px); font-weight: 600; color: var(--mut); max-width: 640px; }
+
+.lc-pick-row { flex: 1; min-height: 0; width: 100%; display: flex; justify-content: center; align-items: center; gap: clamp(36px, 5.5vw, 96px);
+  padding: clamp(84px, 12.5vh, 136px) 0 clamp(110px, 16vh, 160px); }
+.lc-pick-c { --pkh: min(42vh, 26vw, 420px); position: relative; flex: none; width: calc(var(--pkh) * .54); height: var(--pkh); padding: 0; border: 0; background: none;
+  cursor: pointer; font: inherit; color: inherit; outline: none; animation: lcPickUp .6s var(--spring) both; animation-delay: calc(.08s + var(--i) * .08s); }
+@keyframes lcPickUp { from { opacity: 0; transform: translateY(26px) scale(.96); } }
+.lc-pick-card { position: absolute; inset: 0; display: block; transition: transform .4s var(--spring); }
+/* só o personagem é recortado na borda de baixo (o contorno do cartão fica inteiro) */
+.lc-pick-art { position: absolute; inset: 0; clip-path: inset(-40% -45% 0 -45% round 0 0 16px 16px); }
+.lc-pick-bg { position: absolute; inset: 0; border-radius: 16px; overflow: hidden;
+  background: radial-gradient(120% 70% at 20% 10%, rgba(255, 255, 255, .55), transparent 55%), linear-gradient(160deg, var(--c1), var(--c2));
+  box-shadow: 0 22px 40px -22px var(--c2), 0 0 0 1px rgba(255, 255, 255, .5) inset; transition: box-shadow .3s, filter .3s; }
+.lc-pick-bg::before { content: ''; position: absolute; inset: -30%; opacity: .35;
+  background: repeating-conic-gradient(from 0deg at 50% 60%, rgba(255, 255, 255, .5) 0 8deg, transparent 8deg 22deg); }
+.lc-pick-art > img { position: absolute; left: 50%; top: -15%; height: 150%; width: auto; max-width: none; translate: -50% 0;
+  filter: drop-shadow(0 12px 14px rgba(0, 0, 0, .28)); transition: transform .45s var(--spring), filter .3s; transform-origin: 50% 25%; }
+.lc-pick-name { position: absolute; left: 7%; right: 7%; bottom: 5%; z-index: 2; padding: 6px 10px; border-radius: 999px; background: #fff; color: var(--ink);
+  font-size: clamp(15px, min(1.4vw, 2.6vh), 24px); font-weight: 800; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  box-shadow: 0 8px 18px -10px rgba(15, 23, 42, .5); transition: opacity .25s, transform .3s var(--soft); }
+.lc-pick-info { position: absolute; left: 50%; top: calc(100% + 18px); width: max(160%, 300px); translate: -50% 0; text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 8px; opacity: 0; transform: translateY(-8px); transition: opacity .25s, transform .35s var(--soft); pointer-events: none; }
+/* o poder em destaque: selo na cor do personagem + a explicação num cartão branco */
+.lc-pick-info strong { display: inline-flex; align-items: center; gap: 8px; padding: 6px 16px 6px 6px; border-radius: 999px; color: #fff;
+  font-size: clamp(15px, min(1.15vw, 2.1vh), 19px); font-weight: 800; letter-spacing: .01em; text-shadow: 0 1px 2px rgba(0, 0, 0, .25);
+  background: linear-gradient(90deg, var(--c2), color-mix(in srgb, var(--c2) 55%, var(--c1))); box-shadow: 0 10px 22px -10px var(--c2), 0 0 0 1px rgba(255, 255, 255, .35) inset; }
+.lc-pick-info strong i { display: grid; place-items: center; width: 28px; aspect-ratio: 1; border-radius: 50%; background: #fff; color: var(--c2); }
+.lc-pick-info strong i svg { width: 16px; height: 16px; }
+.lc-pick-info small { display: block; max-width: 400px; padding: 10px 16px; border-radius: 14px; background: #fff; color: var(--ink);
+  font-size: clamp(14px, min(1.05vw, 1.9vh), 16px); font-weight: 700; line-height: 1.35;
+  box-shadow: 0 0 0 1px #e6ebf3 inset, 0 14px 28px -18px rgba(15, 23, 42, .45); }
+.lc-pick-info small em { display: block; margin-top: 4px; font-style: normal; font-size: 12.5px; font-weight: 700; color: var(--mut); }
+
+.lc-pick-c.on .lc-pick-card { transform: translateY(-8px) scale(1.06); }
+.lc-pick-c.on .lc-pick-art > img { transform: scale(1.04); }
+.lc-pick-c.on .lc-pick-bg { box-shadow: 0 28px 50px -20px var(--c2), 0 0 0 4px #fff, 0 0 0 7px var(--c2); }
+.lc-pick-c.on .lc-pick-info { opacity: 1; transform: none; }
+.lc-pick-c:not(.on) .lc-pick-card { transform: scale(.96); }
+
+/* bloqueado (o aluno não tem): cinza, cadeado e preço */
+.lc-pick-c.locked .lc-pick-bg { filter: grayscale(.9) brightness(1.05); }
+.lc-pick-c.locked .lc-pick-art > img { filter: grayscale(.85) brightness(.72) drop-shadow(0 12px 14px rgba(0, 0, 0, .25)); }
+.lc-pick-c.locked.on .lc-pick-bg { filter: grayscale(.4); }
+.lc-pick-c.locked.on .lc-pick-art > img { filter: grayscale(.3) brightness(.9) drop-shadow(0 12px 14px rgba(0, 0, 0, .25)); }
+.lc-pick-lock { position: absolute; left: 50%; top: 44%; z-index: 3; translate: -50% -50%; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.lc-pick-lock i { display: grid; place-items: center; width: clamp(54px, 4.6vw, 72px); aspect-ratio: 1; border-radius: 50%; background: #fff; color: var(--ink);
+  box-shadow: 0 12px 26px -10px rgba(15, 23, 42, .55); }
+.lc-pick-lock i svg { width: 46%; height: 46%; }
+.lc-pick-lock b { display: flex; align-items: center; gap: 5px; padding: 4px 12px 4px 6px; border-radius: 999px; background: rgba(15, 23, 42, .82); color: #fff; font-size: 14px; font-weight: 800; }
+.lc-pick-lock b img { width: 20px; height: 20px; }
+
+/* voltar (esquerda), lição (embaixo à esquerda) e iniciar sem personagem (embaixo à direita) */
+.lc-pick-back { position: absolute; left: clamp(20px, 4vw, 70px); top: 50%; translate: 0 -50%; display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: none;
+  font: inherit; font-size: clamp(16px, 1.3vw, 22px); font-weight: 800; color: var(--ink); text-transform: uppercase; cursor: pointer; animation: lcPickUp .5s var(--soft) .2s both; }
+.lc-pick-back span { display: grid; place-items: center; width: clamp(42px, 3.2vw, 52px); aspect-ratio: 1; border-radius: 50%; background: #fff;
+  box-shadow: 0 0 0 1px #e6ebf3 inset, 0 10px 22px -12px rgba(15, 23, 42, .45); transition: transform .3s var(--spring); }
+.lc-pick-back span svg { width: 52%; height: 52%; stroke-width: 2.8; }
+.lc-pick-back:hover span, .lc-pick-back:focus-visible span { transform: translateX(-4px) scale(1.06); }
+.lc-pick-lesson { position: absolute; left: clamp(20px, 4vw, 70px); bottom: clamp(20px, 4vh, 40px); display: flex; align-items: center; gap: 12px; animation: lcPickUp .5s var(--soft) .25s both; }
+.lc-pick-lesson b { display: grid; place-items: center; width: 58px; aspect-ratio: 1; border-radius: 16px; background: #fff; font-size: 26px; font-weight: 800;
+  box-shadow: 0 0 0 1px #e6ebf3 inset, 0 10px 22px -14px rgba(15, 23, 42, .45); }
+.lc-pick-lesson span { display: flex; flex-direction: column; font-size: 15px; font-weight: 800; line-height: 1.25; max-width: 300px; }
+.lc-pick-lesson small { font-size: 13px; font-weight: 700; color: var(--mut); }
+.lc-pick-none { position: absolute; right: clamp(20px, 4vw, 70px); bottom: clamp(20px, 4vh, 40px); display: flex; align-items: center; gap: 10px;
+  padding: 6px 6px 6px 22px; border: 0; border-radius: 999px; background: #fff; color: var(--ink); font: inherit; font-size: 16px; font-weight: 800; cursor: pointer;
+  box-shadow: 0 0 0 1px #e6ebf3 inset, 0 12px 26px -14px rgba(15, 23, 42, .45); transition: transform .3s var(--spring); animation: lcPickUp .5s var(--soft) .3s both; }
+.lc-pick-none span { display: grid; place-items: center; width: 40px; aspect-ratio: 1; border-radius: 50%; background: var(--ink); color: #fff; }
+.lc-pick-none span svg { width: 16px; height: 16px; margin-left: 2px; }
+.lc-pick-none:hover, .lc-pick-none:focus-visible { transform: scale(1.04); }
+@media (prefers-reduced-motion: reduce) {
+  .lc-pick, .lc-pick *, .lc-pick-c { animation: none !important; transition: none !important; }
+}

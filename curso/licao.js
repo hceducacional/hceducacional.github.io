@@ -619,10 +619,88 @@
         }
       }
       body.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => {
-        if (b.dataset.go === 'restart') st = fresh();
         if (b.dataset.go === 'last') { st = { ...fresh(), ...saved }; return results(true); }
-        play();
+        // antes de começar: a tela de escolha do personagem (o poder da lição)
+        pickChar(() => { if (b.dataset.go === 'restart') st = fresh(); play(); });
       }));
+    }
+
+    /* ---------- escolha do personagem (antes de começar a lição) ----------
+       Três personagens da loja, sorteados a cada vez. Se o aluno tem algum, pelo menos um dos três é dele
+       (o equipado, se houver); os que ele não tem aparecem com cadeado e levam para a Loja de itens.
+       Escolher um dele: equipa e liga o poder dele nesta lição. "Iniciar sem personagem": a lição sem poder. */
+    function pickChar(go) {
+      const H = window.HC_loja;
+      if (!H || !H.CATALOGO?.personagens?.length) return go();
+      const all = H.CATALOGO.personagens.filter((it) => !it.oculto && H.PODERES[it.poder]);
+      const mix = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+      const mine = all.filter((it) => H.owns(it.id));
+      const eq = H.equipped('personagem');
+      const first = mine.length ? (eq && mine.includes(eq) ? eq : mix(mine)[0]) : null;
+      const three = mix([...(first ? [first] : []), ...mix(all.filter((it) => it !== first)).slice(0, first ? 2 : 3)]);
+      const lock = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+      const bolt = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 2 4 14h7l-1.5 8L20 10h-7z"/></svg>';
+      const coin = (n) => Number(n).toLocaleString('pt-BR');
+      const el = document.createElement('div');
+      el.className = 'lc-pick'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Escolha o personagem');
+      el.innerHTML = `<div class="lc-pick-deco" aria-hidden="true"><i></i><i></i><i></i></div>
+        <header class="lc-pick-head"><h2>Escolha o personagem</h2><p>${mine.length ? 'Cada um tem uma habilidade especial para te ajudar na lição' : 'Você ainda não tem personagens: compre um na Loja de itens e ganhe uma habilidade especial nas lições'}</p></header>
+        <div class="lc-pick-row">${three.map((it, k) => {
+          const tem = H.owns(it.id), pd = H.PODERES[it.poder];
+          return `<button type="button" class="lc-pick-c${tem ? '' : ' locked'}" data-id="${esc(it.id)}" style="--i:${k};--c1:${it.cores[0]};--c2:${it.cores[1]}" aria-label="${esc(it.nome)}: ${esc(pd.nome)}${tem ? '' : ' (bloqueado, compre na loja)'}">
+            <span class="lc-pick-card"><span class="lc-pick-bg"></span><span class="lc-pick-art"><img src="${esc(it.img)}" alt="" draggable="false" decoding="async"></span>
+              ${tem ? '' : `<span class="lc-pick-lock"><i>${lock}</i><b><img src="assets/menu-info/ico-moeda.webp" alt="">${coin(it.preco)}</b></span>`}
+              <span class="lc-pick-name">${esc(it.nome)}</span></span>
+            <span class="lc-pick-info"><strong><i>${bolt}</i>${esc(pd.nome)}</strong><small>${esc(pd.desc)}${tem ? '' : '<em>Compre na Loja de itens para usar este poder</em>'}</small></span>
+          </button>`;
+        }).join('')}</div>
+        <button type="button" class="lc-pick-back" data-a="back"><span>${svg('back')}</span>Voltar</button>
+        <div class="lc-pick-lesson"><b>${esc(L.numero)}</b><span><small>Lição ${esc(L.numero)}</small>${esc(L.titulo)}</span></div>
+        <button type="button" class="lc-pick-none" data-a="none">Iniciar sem personagem<span>${svg('play', true)}</span></button>`;
+      const cards = [...el.querySelectorAll('.lc-pick-c')];
+      let at = Math.max(0, cards.findIndex((c) => !c.classList.contains('locked')));
+      const focus = (k) => { at = (k + cards.length) % cards.length; cards.forEach((c, i) => c.classList.toggle('on', i === at)); };
+      const close = (then) => {
+        removeEventListener('keydown', onPickKey, true);
+        el.classList.add('out'); setTimeout(() => el.remove(), 260);
+        then?.();
+      };
+      const choose = (c) => {
+        const id = c.dataset.id;
+        if (c.classList.contains('locked')) return close(() => { location.hash = '#informatica/loja'; });
+        H.equip('personagem', id); PW = H.power(id);
+        launch(go);
+      };
+      /* depois da escolha: a abertura com o logo da plataforma (curso/plataforma.js: HC_intro) cobre a tela,
+         a escolha sai por trás dela e a lição começa quando as faixas saem */
+      const launch = (fn) => {
+        const I = window.HC_intro;
+        if (TEST || !I || matchMedia('(prefers-reduced-motion: reduce)').matches) return close(fn);
+        removeEventListener('keydown', onPickKey, true); el.style.pointerEvents = 'none';
+        I.play(parseInt(String(L.id).split('-')[1], 10) || 1, L);
+        setTimeout(() => { el.remove(); I.end(); }, I.PEAK);
+        setTimeout(() => { if (view.isConnected) fn(); }, I.MIN || I.PEAK);
+      };
+      cards.forEach((c, i) => {
+        c.addEventListener('pointerenter', () => focus(i));
+        c.addEventListener('focus', () => focus(i));
+        c.addEventListener('click', () => choose(c));
+      });
+      el.querySelector('[data-a="back"]').addEventListener('click', () => close());
+      el.querySelector('[data-a="none"]').addEventListener('click', () => { PW = null; launch(go); });
+      function onPickKey(e) {
+        if (!el.isConnected) return removeEventListener('keydown', onPickKey, true);
+        const k = e.key;
+        if (!['ArrowLeft', 'ArrowRight', 'Enter', 'Escape', ' '].includes(k)) return;
+        e.preventDefault(); e.stopPropagation();
+        if (k === 'ArrowLeft') focus(at - 1);
+        else if (k === 'ArrowRight') focus(at + 1);
+        else if (k === 'Escape') close();
+        else choose(cards[at]);
+      }
+      addEventListener('keydown', onPickKey, true);
+      focus(at);
+      view.append(el);
     }
 
     /* ---------- área de jogo (coluna principal + lateral) ---------- */
@@ -721,7 +799,7 @@
        ima → cada acerto junta 0,25 moeda (creditada quando o poder acaba); cura → vidas cheias na hora.
        Poderes novos: combo → acertos seguidos valem cada vez mais XP; perdao → o erro não conta, mas a tecla certa continua
        valendo; ima2 → 0,5 moeda por acerto; volta → tira 15 s do cronômetro na hora. Alguns poderes juntam efeitos (EFEITOS). */
-    const PW = window.HC_loja?.power() || null;
+    let PW = window.HC_loja?.power() || null; // troca na tela de escolha de personagem (pickChar), antes de começar
     const pw = { until: 0, ready: 0, timer: 0, coins: 0, banked: 0, streak: 0 };
     const EFEITOS = { sobrecarga: ['escudo', 'xp2'], torcida: ['perdao'], vr: ['relogio', 'xp2'] }; // poder → efeitos que ele liga
     const powerOn = (pid) => !!PW && (EFEITOS[PW.poder.id] || [PW.poder.id]).includes(pid) && performance.now() < pw.until;

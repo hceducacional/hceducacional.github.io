@@ -451,9 +451,9 @@
   }
   /* classes do "Parabéns!" da tela final ('' = estilo padrão) */
   const parabensClass = () => { const it = equipped('parabens'); return it ? `hcpb hcpb-${it.estilo}` : ''; };
-  /* personagem equipado com o poder (para o motor das lições) */
-  const power = () => {
-    const it = equipped('personagem'); if (!it) return null;
+  /* personagem com o poder (para o motor das lições): o equipado ou, com id, o escolhido na tela de escolha da lição */
+  const power = (id) => {
+    const it = id ? (owns(id) ? find(id) : null) : equipped('personagem'); if (!it || it.slot !== 'personagem') return null;
     const pd = PODERES[it.poder]; if (!pd) return null;
     return { item: it, poder: { id: it.poder, ...pd, dur: it.dur || 0, recarga: it.recarga || 60 } };
   };

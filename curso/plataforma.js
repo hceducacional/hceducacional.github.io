@@ -1172,7 +1172,7 @@ window.HC_cashFmt = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR', {
     setTimeout(() => { it.el.classList.add('out'); setTimeout(() => it.el.remove(), 2300); }, wait);
   }
   // a mesma abertura, usada também na saída da tela de resultado ("Retornando à plataforma")
-  window.HC_intro = { play: (n, l, opt) => introStart(n, l, opt), end: () => introEnd(), PEAK: INTRO_PEAK };
+  window.HC_intro = { play: (n, l, opt) => introStart(n, l, opt), end: () => introEnd(), PEAK: INTRO_PEAK, MIN: INTRO_MIN };
   // progresso salvo de cada lição (para mostrar no card); antes de abrir a 1ª lição ainda não há nada
   // estrelas do card (mesmas metas da tela de resultado): quantas o aluno pegou e se são amarelas, Superstar ou Megastar
   const PTS_MAX = 13000, STAR_AT = [2000, 4000, 6000, 8000, 10000], SUPER_AT = 11000, MEGA_AT = 12000;
@@ -1849,12 +1849,8 @@ window.HC_cashFmt = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR', {
   const openN = (n) => {
     const l = lessonAt(n);
     if (!l?.arquivo) return toast('Esta lição será montada em breve.');
-    const go = () => { location.hash = `#informatica/licao-${n}`; };
-    if (intro || !window.HC_isComputer() || matchMedia('(prefers-reduced-motion: reduce)').matches) return go();
-    introStart(n, l);
-    // já vai baixando a lição enquanto a animação roda
-    Promise.all([load('curso/licao.css'), load('curso/teclado.js'), load('curso/licao.js'), load(l.arquivo)]).catch(() => {});
-    setTimeout(go, INTRO_PEAK);
+    // abre direto a tela da lição; a abertura com o logo (HC_intro) só passa depois da escolha do personagem (licao.js: pickChar)
+    location.hash = `#informatica/licao-${n}`;
   };
   /* capa das lições prontas (a mesma do acervo do professor): as teclas da lição e uma barrinha por nível.
      As barrinhas dos níveis que o aluno já fez ficam acesas; a do nível atual pulsa.
