@@ -764,7 +764,7 @@ function renderProfile(view) {
         const blob = cut === 'raw' ? await compressAvatar(file) : cut;
         const ext = blob.type === 'image/webp' ? 'webp' : blob.type === 'image/png' ? 'png' : 'jpg';
         const path = `${auth.user.id}/foto-${Date.now().toString(36)}.${ext}`;
-        const up = await sb.storage.from('avatars').upload(path, blob, { contentType: blob.type, upsert: false });
+        const up = await sb.storage.from('avatars').upload(path, blob, { contentType: blob.type, upsert: false, cacheControl: '31536000' }); // nome novo a cada troca: o navegador pode guardar por 1 ano
         if (up.error) throw up.error;
         const url = sb.storage.from('avatars').getPublicUrl(path).data.publicUrl;
         const old = auth.profile?.avatar_url;
