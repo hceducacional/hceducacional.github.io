@@ -17,7 +17,9 @@
   let ch = null, peers = [], status = 'off';
   const boxes = new Set();
   const logged = () => typeof auth !== 'undefined' && auth?.user && typeof sb !== 'undefined' && sb;
-  const me = () => ({ id: auth.user.id, nome: auth.profile?.name || 'Aluno', foto: auth.profile?.avatar_url || '', focus: auth.profile?.avatar_focus || '' });
+  // av: o avatar da loja equipado (o globo da tela inicial mostra a figurinha no lugar da foto)
+  const me = () => ({ id: auth.user.id, nome: auth.profile?.name || 'Aluno', foto: auth.profile?.avatar_url || '', focus: auth.profile?.avatar_focus || '', av: window.HC_loja?.equipped('avatar')?.id || '' });
+  let desde = 0, avNow = '';
   const naPlataforma = () => location.hash.startsWith('#informatica');
 
   function join() {
@@ -31,7 +33,7 @@
       paint();
     });
     ch.subscribe((s) => {
-      if (s === 'SUBSCRIBED') { status = 'on'; ch.track({ ...me(), desde: Date.now() }).catch(() => {}); }
+      if (s === 'SUBSCRIBED') { status = 'on'; desde = Date.now(); const m = me(); avNow = m.av; ch.track({ ...m, desde }).catch(() => {}); }
       else if (s === 'CHANNEL_ERROR' || s === 'TIMED_OUT') status = 'erro';
       paint();
     });
@@ -42,6 +44,9 @@
     c.untrack().catch(() => {}).finally(() => sb.removeChannel(c));
   }
   addEventListener('hashchange', () => { if (naPlataforma()) join(); else leave(); });
+  // trocou de avatar na loja: os outros passam a ver o novo
+  const onLoja = () => window.HC_loja?.onChange(() => { const m = ch && status === 'on' && me(); if (m && m.av !== avNow) { avNow = m.av; ch.track({ ...m, desde }).catch(() => {}); } });
+  if (window.HC_loja) onLoja(); else addEventListener('load', onLoja, { once: true });
   addEventListener('pagehide', leave);
 
   function html() {

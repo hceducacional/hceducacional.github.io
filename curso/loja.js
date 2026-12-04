@@ -1,10 +1,10 @@
 /* =========================================================
    PLATAFORMA DE INFORMÁTICA — LOJA DE ITENS (#informatica/loja)
-   Aberta pelo botão "loja de itens" da tela de seleção (curso/menu.js). Mesmo visual do menu:
-   fundo escuro com luzes de aurora e malha de pontinhos e a faixa branca na diagonal.
-   - Faixa branca (vitrine): o item escolhido em destaque, o que ele faz, o preço e o botão
-     Comprar / Equipar.
-   - Lado escuro (prateleira): abas Personagens, Avatares e Parabéns, os itens e o que está equipado.
+   Aberta pelo botão "loja de itens" da tela de seleção (curso/menu.js). Página clara de loja de jogo:
+   - Topo: título, progresso da coleção e a carteira (Saldo HC).
+   - Vitrine (cartão grande à esquerda): o item escolhido no palco, raridade, detalhes, o par
+     normal/lendário dos avatares e o botão Comprar / Equipar; embaixo, o que está equipado.
+   - Prateleira: abas, filtros, ordenação e os cartões dos itens (com a cor da raridade).
    O catálogo e o inventário ficam em curso/loja-itens.js (window.HC_loja); as moedas em HC_cash.
    Teclado: ← → escolhem o item, 1 2 3 trocam a aba, Enter compra ou equipa, Esc volta.
    ========================================================= */
@@ -24,6 +24,11 @@
     clock: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>',
     heart: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21.2l8.8-8.8a5.5 5.5 0 0 0 0-7.8Z"/>',
     magnet: '<path d="M6 3v8a6 6 0 0 0 12 0V3"/><path d="M6 7h4M14 7h4M10 3v8a2 2 0 0 0 4 0V3"/>',
+    combo: '<path d="M4 17l4-4 4 4M4 11l4-4 4 4"/><path d="M15 6h5M15 12h5M15 18h5"/>',
+    cpu: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M10 10h4v4h-4zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
+    rewind: '<path d="M11 19 2 12l9-7v14zM22 19l-9-7 9-7v14z"/>',
+    megafone: '<path d="M3 11v3a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1Z"/><path d="M17 8a5 5 0 0 1 0 8M20 5a9 9 0 0 1 0 14"/>',
+    vr: '<path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-4l-2-3h-2l-2 3H5a2 2 0 0 1-2-2Z"/><circle cx="8" cy="11.5" r="1.5"/><circle cx="16" cy="11.5" r="1.5"/>',
     check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
     timer: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4"/>',
     refresh: '<path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5"/>',
@@ -40,6 +45,18 @@
     { cat: 'parabens', nome: 'Parabéns', tipo: 'Estilo do “Parabéns!”', slot: 'parabens', ico: 'party', a: '#ff6fb5', b: '#e0287a' },
     { cat: 'poderes', nome: 'Poderes', tipo: 'Poder do Overclock Match', slot: null, ico: 'bolt', a: '#ffb340', b: '#f08a00' },
   ];
+  /* círculo colorido atrás da figurinha, só na loja (o avatar em si é só a imagem recortada) */
+  const AV_BG = [['#bfdbfe', '#3b82f6'], ['#fbcfe8', '#db2777'], ['#a7f3d0', '#059669'], ['#fde68a', '#f97316'], ['#ddd6fe', '#7c3aed'], ['#a5f3fc', '#0891b2'], ['#fecdd3', '#e11d48'], ['#d9f99d', '#16a34a'], ['#e9d5ff', '#9333ea'], ['#bae6fd', '#0369a1']];
+  const avBg = (it) => { if (!it.img) return ''; let h = 0; for (const c of it.id.replace(/-ouro$/, '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; const [a, b] = AV_BG[h % AV_BG.length]; return ` fig" style="--a1:${a};--a2:${b}`; };
+  /* raridade: a cor do cartão e o selo. Avatares lendários (lenda) são sempre Lendário; o resto vai pelo preço */
+  const RAR = { comum: { nome: 'Comum', c: '#64748b', s: '#e2e8f0' }, raro: { nome: 'Raro', c: '#2563eb', s: '#dbeafe' }, epico: { nome: 'Épico', c: '#9333ea', s: '#f3e8ff' }, lenda: { nome: 'Lendário', c: '#d97706', s: '#fef3c7' }, uso: { nome: 'Consumível', c: '#ea580c', s: '#ffedd5' } };
+  const rar = (it) => it.qtd ? 'uso' : it.lenda ? 'lenda'
+    : it.cat === 'avatares' ? (it.preco >= 300 ? 'epico' : it.preco >= 200 ? 'raro' : 'comum')
+      : it.cat === 'personagens' ? (it.preco >= 1200 ? 'lenda' : it.preco >= 900 ? 'epico' : 'raro')
+        : it.preco >= 450 ? 'epico' : it.preco >= 300 ? 'raro' : 'comum';
+  const GRUPO = { pessoas: 'Pessoas', bichos: 'Bichos e criaturas', estilo: 'Estilosos' };
+  const ORDENS = [{ k: 'destaque', nome: 'Destaques' }, { k: 'barato', nome: 'Menor preço' }, { k: 'caro', nome: 'Maior preço' }, { k: 'nome', nome: 'Nome (A–Z)' }];
+  const FILTROS = [{ k: 'todos', nome: 'Todos' }, { k: 'pessoas', nome: 'Pessoas' }, { k: 'bichos', nome: 'Bichos e criaturas' }, { k: 'estilo', nome: 'Estilosos' }, { k: 'lenda', nome: 'Lendários' }];
   const WORD = 'Parabéns!';
   const letters = (w) => [...w].map((c, n) => `<span class="lr-ch" style="--n:${n}">${c}</span>`).join('');
   const mem = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch {} return null; };
@@ -48,10 +65,18 @@
   function render(view, d) {
     const id = ++run;
     const H = window.HC_loja, C = window.HC_cash;
-    const items = (cat) => H.ALL.filter((x) => x.cat === cat); // itens de uma aba (com cat e slot)
+    // itens de uma aba (com cat e slot); os que saíram da loja (oculto) só aparecem para quem já tem
+    const doCat = (cat) => H.ALL.filter((x) => x.cat === cat && (!x.oculto || H.owns(x.id)));
+    let filtro = FILTROS.some((f) => f.k === mem('hc:lj:filtro')) ? mem('hc:lj:filtro') : 'todos'; // filtro dos avatares
+    let ordem = ORDENS.some((o) => o.k === mem('hc:lj:ordem')) ? mem('hc:lj:ordem') : 'destaque';
+    const ordena = (l) => ordem === 'barato' ? [...l].sort((a, b) => a.preco - b.preco) : ordem === 'caro' ? [...l].sort((a, b) => b.preco - a.preco)
+      : ordem === 'nome' ? [...l].sort((a, b) => a.nome.localeCompare(b.nome, 'pt')) : l;
+    const items = (cat) => ordena(cat !== 'avatares' || filtro === 'todos' ? doCat(cat)
+      : doCat(cat).filter((x) => (filtro === 'lenda' ? x.lenda : x.grupo === filtro)));
+    // coleção: itens únicos (não os poderes em quantidade) que o aluno já tem
+    const colecao = () => { const l = H.ALL.filter((x) => !x.qtd && !x.oculto); return { tem: l.filter((x) => H.owns(x.id)).length, total: l.length }; };
+    const par = (it) => it.cat !== 'avatares' || !it.img ? null : H.find(it.lenda ? it.id.replace(/-ouro$/, '') : it.id + '-ouro');
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const S = window.HC_menu?.SCENES || [{ b: '16 20 38', a1: '56 189 248', a2: '167 139 250', a3: '244 114 182' }];
-    const sc = S[Math.floor(Math.random() * S.length)];
     let tab = Math.max(0, TABS.findIndex((t) => t.cat === mem('hc:lj:tab')));
     const sel = {}; // item escolhido em cada aba
     TABS.forEach((t) => { sel[t.cat] = mem('hc:lj:sel:' + t.cat) || items(t.cat)[0]?.id; });
@@ -63,13 +88,14 @@
     const tileFoot = (it) => it.qtd ? `${priceTag(it.preco)}<span class="lj-qtd">×${H.quantos(it.id)}</span>` : ({ eq: `<span class="lj-badge eq">${svg('check')}Equipado</span>`, own: '<span class="lj-badge own">No inventário</span>', buy: priceTag(it.preco) }[status(it)]);
     const tileArt = (it) => it.cat === 'personagens'
       ? `<span class="lj-ta-shape"></span><img class="lj-ta-char" src="${it.img}" alt="" draggable="false" decoding="async"><span class="lj-ta-pw">${svg(H.PODERES[it.poder]?.ico)}</span>`
-      : it.cat === 'avatares' ? `<span class="lj-ta-av">${H.avatarSVG(it)}</span>`
+      : it.cat === 'avatares' ? `<span class="lj-ta-av${avBg(it)}">${H.avatarSVG(it)}</span>`
         : it.cat === 'poderes' ? `<span class="lj-ta-pw2" style="--c1:${it.cores[0]};--c2:${it.cores[1]}">${it.img ? `<img class="lj-pw-img" src="${it.img}" alt="" draggable="false" decoding="async">` : `<i>${svg(it.ico)}</i>`}</span>`
         : `<span class="lj-ta-pb" style="--f1:${it.fundo[0]};--f2:${it.fundo[1]}"><b class="hcpb hcpb-${it.estilo}">${letters(WORD)}</b></span>`;
     const tile = (it, i) => `
-      <button class="lj-tile k-${it.cat}" type="button" role="option" data-id="${it.id}" aria-selected="false" style="--i:${i};--c1:${it.cores?.[0] || '#93c5fd'};--c2:${it.cores?.[1] || '#2563eb'}">
+      <button class="lj-tile k-${it.cat} r-${rar(it)}${it.lenda ? ' lenda' : ''}" type="button" role="option" data-id="${it.id}" aria-selected="false" style="--i:${Math.min(i, 24)};--c1:${it.cores?.[0] || '#93c5fd'};--c2:${it.cores?.[1] || '#2563eb'};--rc:${RAR[rar(it)].c};--rs:${RAR[rar(it)].s}">
+        <span class="lj-tile-rar">${RAR[rar(it)].nome}</span>
         <span class="lj-tile-art">${tileArt(it)}</span>
-        <span class="lj-tile-name">${esc(it.nome)}</span>
+        <span class="lj-tile-name">${esc(it.lenda ? it.nome.replace(/ de Ouro$/, '') : it.nome)}</span>
         <span class="lj-tile-foot">${tileFoot(it)}</span>
       </button>`;
     const stageHTML = (it) => {
@@ -83,27 +109,34 @@
         </div>`;
       }
       if (it.cat === 'poderes') return `<div class="lj-st k-pw" style="--c1:${it.cores[0]};--c2:${it.cores[1]}"><span class="lj-st-rays">${[0, 1, 2, 3, 4, 5].map((k) => `<i style="--k:${k}"></i>`).join('')}</span>${it.img ? `<img class="lj-pw-img big" src="${it.img}" alt="" draggable="false" decoding="async">` : `<span class="lj-pw-big"><i>${svg(it.ico)}</i></span>`}<b class="lj-pw-n">×${H.quantos(it.id)}</b>${[0, 1, 2, 3, 4].map((k) => `<i class="lj-st-spk" style="--k:${k}"></i>`).join('')}</div>`;
-      if (it.cat === 'avatares') return `<div class="lj-st k-a"><span class="lj-st-orbit"></span><span class="lj-st-av">${H.avatarSVG(it)}</span>${[0, 1, 2, 3, 4].map((k) => `<i class="lj-st-spk" style="--k:${k}"></i>`).join('')}</div>`;
+      if (it.cat === 'avatares') return `<div class="lj-st k-a${it.lenda ? ' lenda' : ''}"><span class="lj-st-orbit"></span><span class="lj-st-av${avBg(it)}">${H.avatarSVG(it)}</span>${[0, 1, 2, 3, 4].map((k) => `<i class="lj-st-spk" style="--k:${k}"></i>`).join('')}</div>`;
       return `<div class="lj-st k-b" style="--f1:${it.fundo[0]};--f2:${it.fundo[1]}"><span class="lj-st-rays">${[0, 1, 2, 3, 4, 5].map((k) => `<i style="--k:${k}"></i>`).join('')}</span><b class="lj-st-word hcpb hcpb-${it.estilo}">${letters(WORD)}</b><small>como fica na tela final das lições</small></div>`;
     };
     const infoHTML = (it) => {
-      const t = TABS.find((x) => x.cat === it.cat), st = status(it), pd = it.cat === 'personagens' ? H.PODERES[it.poder] : null;
+      const t = TABS.find((x) => x.cat === it.cat), st = status(it), pd = it.cat === 'personagens' ? H.PODERES[it.poder] : null, r = RAR[rar(it)], pr = par(it);
       const action = it.qtd
         ? `<span class="lj-have${H.quantos(it.id) ? ' on' : ''}">Você tem <b>${H.quantos(it.id)}</b></span>${priceTag(it.preco)}<button class="lj-btn buy" type="button" data-act="buy">${svg('bag')}Comprar +1</button>`
         : st === 'buy'
         ? `${priceTag(it.preco)}<button class="lj-btn buy" type="button" data-act="buy">${svg('bag')}Comprar</button>`
         : st === 'own' ? `<span class="lj-have">${svg('check')}Você já tem</span><button class="lj-btn equip" type="button" data-act="equip">Equipar</button>`
           : `<span class="lj-have on">${svg('check')}Equipado</span><button class="lj-btn off" type="button" data-act="off">Tirar</button>`;
+      const situ = it.qtd ? `${H.quantos(it.id)} no inventário` : st === 'eq' ? 'Equipado' : st === 'own' ? 'No inventário' : 'Disponível';
+      const nota = it.cat === 'avatares' ? 'Aparece no lugar da sua foto em toda a Plataforma de Informática.'
+        : it.cat === 'parabens' ? 'Aparece na palavra “Parabéns!” quando você termina uma lição.'
+          : it.cat === 'poderes' ? 'Use no Overclock Match, nos botões embaixo do tabuleiro. Cada uso gasta 1.' : '';
       return `
-        <span class="lj-kind">${t.tipo}</span>
+        <div class="lj-tags"><span class="lj-rar" style="--rc:${r.c};--rs:${r.s}"><i></i>${r.nome}</span><span class="lj-kind">${it.lenda ? 'Avatar lendário' : t.tipo}</span>${it.grupo ? `<span class="lj-grp">${GRUPO[it.grupo] || ''}</span>` : ''}</div>
         <h2 class="lj-name">${esc(it.nome)}</h2>
-        ${it.frase ? `<p class="lj-frase">${esc(it.frase)}</p>` : ''}
+        ${it.frase ? `<p class="lj-frase">${esc(it.frase)}</p>` : nota ? `<p class="lj-frase">${nota}</p>` : ''}
         ${pd ? `<div class="lj-power" style="--c1:${it.cores[0]};--c2:${it.cores[1]}"><span class="lj-pw-ico">${svg(pd.ico)}</span><div><b>${esc(pd.nome)}</b><p>${esc(pd.desc)}</p>
-          <span class="lj-chips">${it.dur ? `<i>${svg('timer')}${it.dur} s de poder</i>` : `<i>${svg('bolt')}age na hora</i>`}<i>${svg('refresh')}recarrega em ${it.recarga} s</i></span></div></div>
-          <p class="lj-note">Equipe e use o poder nas lições de teclado: clique no cartão do personagem ou aperte <kbd>Ctrl</kbd> + <kbd>Enter</kbd>.</p>` : ''}
-        ${it.cat === 'avatares' ? '<p class="lj-note">O avatar equipado aparece no lugar da sua foto em toda a Plataforma de Informática.</p>' : ''}
-        ${it.cat === 'parabens' ? '<p class="lj-note">O estilo equipado aparece na palavra “Parabéns!” quando você termina uma lição.</p>' : ''}
-        ${it.cat === 'poderes' ? '<p class="lj-note">Use no jogo Overclock Match (Jogos para celular), nos botões embaixo do tabuleiro. Cada uso gasta 1; compre quantos quiser.</p>' : ''}
+          <span class="lj-chips">${it.dur ? `<i>${svg('timer')}${it.dur} s de poder</i>` : `<i>${svg('bolt')}age na hora</i>`}<i>${svg('refresh')}recarrega em ${it.recarga} s</i></span></div></div>` : ''}
+        <dl class="lj-specs">
+          <div><dt>Raridade</dt><dd style="color:${r.c}">${r.nome}</dd></div>
+          <div><dt>Tipo</dt><dd>${t.nome.replace(/s$/, '')}</dd></div>
+          <div><dt>Situação</dt><dd class="${st !== 'buy' || (it.qtd && H.quantos(it.id)) ? 'ok' : ''}">${situ}</dd></div>
+        </dl>
+        ${pr ? `<button class="lj-par${pr.lenda ? ' ouro' : ''}" type="button" data-par="${pr.id}"><span class="lj-par-av${avBg(pr)}">${H.avatarSVG(pr)}</span><span><small>${pr.lenda ? 'Versão lendária' : 'Versão normal'}</small><b>${esc(pr.nome)}</b></span>${priceTag(pr.preco)}</button>` : ''}
+        ${pd ? '<p class="lj-note">Equipe e use o poder nas lições de teclado: clique no cartão do personagem ou aperte <kbd>Ctrl</kbd> + <kbd>Enter</kbd>.</p>' : ''}
         <div class="lj-act">${action}</div>`;
     };
     const eqSlot = (t, k) => {
@@ -117,27 +150,37 @@
 
     view.innerHTML = `
     <section class="lj${reduce ? ' still' : ''}" aria-label="Loja de itens da Plataforma de Informática">
-      <div class="lj-bg" aria-hidden="true"><div class="ifm-sky on" style="--b:${sc.b};--a1:${sc.a1};--a2:${sc.a2};--a3:${sc.a3}"></div><div class="ifm-dots"></div></div>
-      <div class="lj-white" aria-hidden="true"></div>
-
-      <div class="lj-show">
+      <div class="lj-deco" aria-hidden="true"><i></i><i></i><i></i></div>
+      <header class="lj-head">
         <a class="lj-back" href="#informatica">${svg('back')}Voltar</a>
-        <h1 class="lj-title">loja de itens</h1>
-        <div class="lj-stage" aria-hidden="true"><div class="lj-stage-in"></div><div class="lj-fx"></div></div>
-        <div class="lj-info" aria-live="polite"></div>
-      </div>
-
-      <div class="lj-shelf">
+        <div class="lj-head-t"><h1 class="lj-title">Loja de itens</h1><p class="lj-sub">Personagens com poderes, avatares e estilos para a Plataforma de Informática</p></div>
+        <div class="lj-col" aria-label="Sua coleção"><span class="lj-col-ico">${svg('bag')}</span><span class="lj-col-t"><small>Sua coleção</small><b></b><span class="lj-col-bar"><i></i></span></span></div>
         <div class="lj-wallet" role="status" aria-label="Saldo HC">
           <span class="lj-coin" aria-hidden="true"><i class="lj-coin-glow"></i><img src="${COIN}" alt="" draggable="false"></span>
           <span class="lj-wal-txt"><small>Saldo HC</small><b class="lj-cash">0,00</b></span>
           <span class="lj-wal-tip" aria-live="assertive"></span>
         </div>
-        <nav class="lj-tabs ap-pills" role="tablist" aria-label="Tipos de item"><span class="ap-pill-ind lj-tab-pill" aria-hidden="true"></span>
-          ${TABS.map((t, k) => `<button class="lj-tab ap-pill" type="button" role="tab" data-tab="${k}" aria-selected="false" style="--a:${t.a};--b:${t.b}"><i>${svg(t.ico)}</i><span>${t.nome}</span><small>${items(t.cat).length}</small></button>`).join('')}
-        </nav>
-        <div class="lj-grid" role="listbox" aria-label="Itens"></div>
-        <div class="lj-eq" aria-label="Equipados"><p class="lj-eq-t">Equipados</p><div class="lj-eq-row"></div></div>
+      </header>
+      <nav class="lj-tabs ap-pills" role="tablist" aria-label="Tipos de item"><span class="ap-pill-ind lj-tab-pill" aria-hidden="true"></span>
+        ${TABS.map((t, k) => `<button class="lj-tab ap-pill" type="button" role="tab" data-tab="${k}" aria-selected="false" style="--a:${t.a};--b:${t.b}"><i>${svg(t.ico)}</i><span>${t.nome}</span><small>${doCat(t.cat).length}</small></button>`).join('')}
+      </nav>
+
+      <div class="lj-main">
+        <aside class="lj-show">
+          <div class="lj-card">
+            <div class="lj-stage" aria-hidden="true"><span class="lj-stage-bg"></span><div class="lj-stage-in"></div><div class="lj-fx"></div></div>
+            <div class="lj-info" aria-live="polite"></div>
+          </div>
+          <div class="lj-eq" aria-label="Equipados"><p class="lj-eq-t">Equipados agora</p><div class="lj-eq-row"></div></div>
+        </aside>
+        <div class="lj-shelf">
+          <div class="lj-tools">
+            <div class="lj-filt" role="group" aria-label="Filtrar avatares" hidden>${FILTROS.map((f) => `<button type="button" data-f="${f.k}"${f.k === 'lenda' ? ' class="lenda"' : ''}>${f.nome}</button>`).join('')}</div>
+            <span class="lj-count"></span>
+            <label class="lj-sort">${svg('refresh')}<select aria-label="Ordenar itens">${ORDENS.map((o) => `<option value="${o.k}"${o.k === ordem ? ' selected' : ''}>${o.nome}</option>`).join('')}</select></label>
+          </div>
+          <div class="lj-grid" role="listbox" aria-label="Itens"></div>
+        </div>
       </div>
 
       <p class="lj-hint"><kbd>←</kbd><kbd>→</kbd> escolher · <kbd>Enter</kbd> comprar ou equipar · <kbd>Esc</kbd> voltar</p>
@@ -179,6 +222,9 @@
     function paintGrid(anim) {
       const t = TABS[tab];
       grid.className = `lj-grid g-${t.cat}${anim ? ' enter' : ''}`;
+      const fl = $('.lj-filt'); fl.hidden = t.cat !== 'avatares';
+      fl.querySelectorAll('[data-f]').forEach((b) => { b.classList.toggle('on', b.dataset.f === filtro); b.setAttribute('aria-pressed', b.dataset.f === filtro); });
+      const n = items(t.cat).length; $('.lj-count').textContent = `${n} ${n === 1 ? 'item' : 'itens'}`;
       grid.innerHTML = items(t.cat).map(tile).join('');
       grid.querySelectorAll('.lj-tile').forEach((b) => {
         b.addEventListener('click', () => pick(b.dataset.id, true));
@@ -193,8 +239,16 @@
       const it = cur(); if (!it) return;
       stIn.innerHTML = stageHTML(it);
       info.innerHTML = infoHTML(it);
+      const r = RAR[rar(it)], card = $('.lj-card');
+      card.className = `lj-card r-${rar(it)} k-${it.cat}`; card.style.setProperty('--rc', r.c); card.style.setProperty('--rs', r.s);
+      info.querySelector('[data-par]')?.addEventListener('click', (e) => pick(e.currentTarget.dataset.par));
+      paintCol();
       if (anim) { replay(stIn, 'swap'); replay(info, 'swap'); }
       info.querySelector('[data-act]')?.addEventListener('click', primary);
+    }
+    function paintCol() {
+      const c = colecao(); $('.lj-col-t b').textContent = `${c.tem} de ${c.total}`;
+      $('.lj-col-bar i').style.width = `${Math.round((c.tem / Math.max(1, c.total)) * 100)}%`;
     }
     function paintEq(popSlot) {
       $('.lj-eq-row').innerHTML = TABS.map((t, k) => (t.slot ? eqSlot(t, k) : '')).join('');
@@ -322,6 +376,11 @@
 
     /* ---------- eventos ---------- */
     stage.querySelectorAll('.lj-tab').forEach((b) => b.addEventListener('click', () => setTab(+b.dataset.tab)));
+    $('.lj-sort select').addEventListener('change', (e) => { ordem = e.target.value; mem('hc:lj:ordem', ordem); grid.scrollTop = 0; paintGrid(true); });
+    stage.querySelectorAll('.lj-filt [data-f]').forEach((b) => b.addEventListener('click', () => {
+      if (b.dataset.f === filtro) return;
+      filtro = b.dataset.f; mem('hc:lj:filtro', filtro); grid.scrollTop = 0; paintGrid(true);
+    }));
     const onKey = (e) => {
       if (!alive()) return document.removeEventListener('keydown', onKey);
       if (e.target.closest?.('input, textarea, select, [contenteditable]') || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -329,7 +388,8 @@
         if (e.key === 'Escape') { e.preventDefault(); closeModal(null); }
         return; // dentro da confirmação, Enter aperta o botão focado
       }
-      const list = items(TABS[tab].cat), at = list.findIndex((x) => x.id === sel[TABS[tab].cat]);
+      const list = items(TABS[tab].cat); if (!list.length) return;
+      const at = list.findIndex((x) => x.id === sel[TABS[tab].cat]);
       if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); pick(list[(at + (e.key === 'ArrowRight' ? 1 : -1) + list.length) % list.length].id); }
       else if (/^[123]$/.test(e.key)) { e.preventDefault(); setTab(+e.key - 1); }
       else if (e.key === 'Enter' && !e.target.closest?.('a, button:not(.lj-tile)')) { e.preventDefault(); primary(); }

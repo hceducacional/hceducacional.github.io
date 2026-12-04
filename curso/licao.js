@@ -697,13 +697,17 @@
     function hit(k) {
       presses.push(performance.now()); speedWake();
       ajAcerto();
-      const x = powerOn('xp3') ? 15 : powerOn('xp2') ? 10 : 5; // poderes de XP do personagem
+      // poderes de XP do personagem; Combo Digital: cada acerto seguido soma +5 XP (até 20 por acerto)
+      const x = powerOn('combo') ? Math.min(20, 5 + 5 * pw.streak++) : powerOn('xp3') ? 15 : powerOn('xp2') ? 10 : 5;
       st.hits++; st.xp += x; gain(x); paintStats(); spark(); kb?.flash(k, true);
       if (powerOn('ima')) pw.coins += .25;
+      if (powerOn('ima2')) pw.coins += .5;
       score(true);
     }
     function miss(k) {
       if (powerOn('magico')) { if (k) kb?.flash(k, true); return; } // Teclado Mágico: o erro não conta
+      pw.streak = 0; // o Combo Digital recomeça
+      if (powerOn('perdao')) { if (k) kb?.flash(k, false); return; } // Grito da Torcida: o erro não conta (mas a tecla certa continua valendo)
       ajErro();
       st.errors++; { const was = st.xp; st.xp = Math.max(0, st.xp - (1 + Math.floor(Math.random() * 6))); gain(st.xp - was); } paintStats(); if (k) kb?.flash(k, false);
       score(false);
@@ -714,10 +718,13 @@
        que dura "dur" segundos e depois recarrega por "recarga" segundos. powerOn(id) diz se o poder está ligado:
        escudo → lifeLoss() não tira vida; magico → na digitação qualquer tecla vira a certa e nos minijogos o erro
        não conta (miss); xp2/xp3 → hit() dá o dobro/triplo de XP; relogio → o tempo da lição não anda;
-       ima → cada acerto junta 0,25 moeda (creditada quando o poder acaba); cura → vidas cheias na hora. */
+       ima → cada acerto junta 0,25 moeda (creditada quando o poder acaba); cura → vidas cheias na hora.
+       Poderes novos: combo → acertos seguidos valem cada vez mais XP; perdao → o erro não conta, mas a tecla certa continua
+       valendo; ima2 → 0,5 moeda por acerto; volta → tira 15 s do cronômetro na hora. Alguns poderes juntam efeitos (EFEITOS). */
     const PW = window.HC_loja?.power() || null;
-    const pw = { until: 0, ready: 0, timer: 0, coins: 0, banked: 0 };
-    const powerOn = (pid) => !!PW && PW.poder.id === pid && performance.now() < pw.until;
+    const pw = { until: 0, ready: 0, timer: 0, coins: 0, banked: 0, streak: 0 };
+    const EFEITOS = { sobrecarga: ['escudo', 'xp2'], torcida: ['perdao'], vr: ['relogio', 'xp2'] }; // poder → efeitos que ele liga
+    const powerOn = (pid) => !!PW && (EFEITOS[PW.poder.id] || [PW.poder.id]).includes(pid) && performance.now() < pw.until;
     function pwChip() {
       if (!PW) return '';
       const { item: it, poder: p } = PW;
@@ -748,7 +755,7 @@
       const st = $q('#lc-pw-st'), ring = $q('#lc-pw-ring'), sec = $q('#lc-pw-sec');
       if (on) {
         const left = (pw.until - now) / 1000;
-        st.textContent = p.id === 'ima' ? `Ativo · +${(window.HC_cashFmt || String)(pw.coins - pw.banked)} moedas` : 'Poder ativo!';
+        st.textContent = p.id === 'ima' || p.id === 'ima2' ? `Ativo · +${(window.HC_cashFmt || String)(pw.coins - pw.banked)} moedas` : 'Poder ativo!';
         sec.textContent = Math.ceil(left); ring.style.setProperty('--p', ((left / p.dur) * 100).toFixed(1));
       } else if (cd) {
         const left = (pw.ready - now) / 1000;
@@ -766,6 +773,11 @@
         if (game.lives >= game.maxLives) { replay(b, 'nope'); return toast('Suas vidas já estão cheias.'); }
         game.lives = game.maxLives; mjLives(-1); replay($q('#lc-hk-lives'), 'healed');
       }
+      if (p.id === 'volta') { // Volta no Tempo: o cronômetro volta 15 s
+        if (st.time < 2) { replay(b, 'nope'); return toast('O cronômetro ainda está no começo.'); }
+        st.time = Math.max(0, st.time - 15); statSet('lc-time', 'txt', fmt(st.time)); lvlStart = Math.min(lvlStart, st.time);
+      }
+      pw.streak = 0;
       pw.until = now + p.dur * 1000; pw.ready = pw.until + p.recarga * 1000;
       replay(b, 'fire');
       // anel de energia saindo do cartão

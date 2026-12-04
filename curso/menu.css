@@ -366,3 +366,187 @@
   .ifm.hi .ifm-hi-bar, .ifm.hi .ifm-hi-img, .ifm.hi .ifm-hi-t i, .ifm.hi .ifm-hi-sub i { opacity: 1; transform: none; }
   .ifm-hi-ph::after, .ifm-hi-l { display: none; } /* sem animação: a faixa já aparece pronta */
 }
+
+/* =========================================================
+   NOVA TELA DE SELEÇÃO (curso/menu.js, .ifm.jm): fundo branco com quadradinhos coloridos,
+   personagens em cima de três blocos coloridos e três botões largos embaixo.
+   As regras .ifm-* acima continuam valendo para as lições (fundo, carregando) e para o
+   aviso de novidades e o "online agora", que esta tela reaproveita.
+   ========================================================= */
+.ifm.jm { --g1: #ff3d6e; --g2: #ff9a3d; background: #fff; display: grid; grid-template-rows: minmax(0, 1fr) auto auto;
+  padding-top: clamp(104px, 18vh, 150px); color: #1f2340; }
+
+/* quadradinhos coloridos (alguns desfocados, como confete parado no ar) */
+.jm-conf { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.jm-conf i { position: absolute; left: var(--x); top: var(--y); width: var(--s); height: var(--s); border-radius: 24%; background: var(--c);
+  opacity: var(--o); filter: blur(var(--b)); transform: rotate(var(--r)); }
+
+/* palco: blocos + personagens + ícones */
+.jm-stage { position: relative; z-index: 1; justify-self: center; width: min(1180px, 88%); height: min(100%, 540px); align-self: end; margin-bottom: 12px; pointer-events: none; }
+.jm-rects { position: absolute; inset: 0; }
+.jm-r { position: absolute; border-radius: 18px; background: var(--c, #e5e7eb); transform-origin: 50% 100%;
+  box-shadow: 0 30px 60px -34px var(--c, #000); transition: background-color .5s ease, box-shadow .5s ease, transform .75s var(--spring); }
+.jm-r1 { left: 17%; width: 29%; top: 42%; bottom: 8%; }
+.jm-r2 { left: 35%; width: 30%; top: 8%; bottom: 0; z-index: 1; }
+.jm-r3 { left: 56%; width: 28%; top: 22%; bottom: 30%; }
+.jm:not(.in) .jm-r { transform: scale(.4, 0); }
+.jm.in .jm-r1 { transition-delay: 0s, 0s, .08s; } .jm.in .jm-r2 { transition-delay: 0s, 0s, 0s; } .jm.in .jm-r3 { transition-delay: 0s, 0s, .16s; }
+.jm-r.bump { animation: jmBump .55s var(--spring); }
+.jm-r2.bump { animation-delay: .04s; } .jm-r3.bump { animation-delay: .08s; }
+@keyframes jmBump { 35% { scale: .95 1.03; } }
+
+.jm-grp { position: absolute; inset: 0; }
+.jm-ch { position: absolute; bottom: 0; left: calc(var(--x) * 1%); height: calc(var(--jh) * 1%); z-index: calc(var(--z) + 2);
+  transform: translateX(-50%) translateY(16%) scale(.82); opacity: 0; transition: transform .26s ease, opacity .2s ease; }
+.jm.in .jm-grp.on .jm-ch { transform: translateX(-50%); opacity: 1;
+  transition: transform .65s var(--spring) calc(var(--n) * 80ms + 70ms), opacity .3s ease calc(var(--n) * 80ms + 70ms); }
+.jm-ch img { display: block; height: 100%; width: auto; transform-origin: 50% 100%;
+  filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff) drop-shadow(0 20px 22px rgba(40, 24, 80, .22)); }
+.jm-dc { position: absolute; left: var(--x); top: var(--y); width: var(--w); z-index: 1; opacity: 0; transform: translate(-50%, -50%) rotate(var(--r)) scale(.2);
+  transition: transform .25s ease, opacity .2s ease; }
+.jm.in .jm-grp.on .jm-dc { opacity: 1; transform: translate(-50%, -50%) rotate(var(--r));
+  transition: transform .75s var(--spring) calc(.3s + var(--n) * 90ms), opacity .3s ease calc(.3s + var(--n) * 90ms); }
+.jm-dc img { display: block; width: 100%; filter: drop-shadow(0 14px 14px rgba(40, 24, 80, .18)); }
+
+/* botões largos: o escolhido ganha a cor dele, cresce e mostra a frase */
+.jm-btns { position: relative; z-index: 6; display: flex; justify-content: center; gap: clamp(14px, 2vw, 34px); padding: 0 clamp(24px, 5vw, 90px); }
+.jm-btn { position: relative; flex: 0 1 410px; min-width: 0; height: clamp(76px, 10.5vh, 106px); display: flex; align-items: center; justify-content: center;
+  gap: clamp(10px, 1.2vw, 18px); padding: 0 clamp(14px, 1.6vw, 26px); border: 0; border-radius: 14px; font: inherit; cursor: pointer; text-align: left;
+  background: #e8e9fb; color: #8d91d0; box-shadow: 0 2px 0 rgba(141, 145, 208, .16);
+  transition: transform .45s var(--spring), background-color .3s ease, color .3s ease, box-shadow .3s ease; }
+.jm:not(.in) .jm-btn { opacity: 0; }
+.jm.in .jm-btn { animation: jmUp .7s var(--spring) both; }
+.jm.in .jm-btn:nth-child(2) { animation-delay: .07s; } .jm.in .jm-btn:nth-child(3) { animation-delay: .14s; }
+@keyframes jmUp { from { opacity: 0; translate: 0 50px; } to { opacity: 1; translate: 0 0; } }
+.jm-btn:not(.sel):hover { background: #dfe1fa; color: #7479c4; }
+.jm-btn.sel { z-index: 1; transform: scale(1.08); color: #fff; background: linear-gradient(115deg, var(--g1), var(--g2));
+  box-shadow: 0 24px 40px -18px var(--g2), inset 0 1px 0 rgba(255, 255, 255, .35); }
+.jm-btn:focus-visible { outline: 3px solid var(--g2); outline-offset: 5px; }
+.jm-bt-ico { position: relative; flex: none; width: clamp(34px, 3.1vw, 50px); aspect-ratio: 1; }
+.jm-bt-ico svg { width: 100%; height: 100%; }
+.jm-bt-ico i { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .7; }
+.jm-bt-ico i:nth-of-type(1) { left: -9px; top: 2px; } .jm-bt-ico i:nth-of-type(2) { right: -8px; top: -5px; width: 4px; height: 4px; } .jm-bt-ico i:nth-of-type(3) { right: -10px; bottom: 4px; width: 3px; height: 3px; }
+.jm-btn.sel .jm-bt-ico svg { animation: jmIco .6s var(--spring); }
+@keyframes jmIco { 40% { transform: scale(1.25) rotate(-8deg); } }
+.jm-bt-txt { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.jm-bt-txt b { font-size: clamp(25px, 2.5vw, 42px); font-weight: 900; letter-spacing: -.035em; line-height: 1; white-space: nowrap; }
+.jm-bt-txt small { max-height: 0; overflow: hidden; opacity: 0; font-size: clamp(11.5px, .95vw, 14.5px); font-weight: 600; line-height: 1.25;
+  transition: max-height .35s ease, opacity .3s ease, margin-top .3s ease; }
+.jm-btn.sel .jm-bt-txt small { max-height: 2.6em; margin-top: 6px; opacity: .95; }
+/* botão do meio: a logo da plataforma no lugar do texto, em fundo roxo (combina com o bloco roxo atrás e com o laranja da logo) */
+.jm-bt-logo { display: block; width: auto; height: 62%; max-width: 100%; object-fit: contain; opacity: .55; filter: saturate(.5);
+  transition: opacity .3s ease, filter .3s ease, transform .5s var(--spring); }
+.jm-btn.sel .jm-bt-logo { opacity: 1; filter: drop-shadow(0 6px 12px rgba(30, 0, 60, .45)); transform: scale(1.04); }
+.jm-btn:not(.sel):hover .jm-bt-logo { opacity: .75; }
+.jm-ld-logo { display: block; height: clamp(54px, min(6vw, 10vh), 96px); width: auto; margin-top: 6px; filter: drop-shadow(0 10px 18px rgba(60, 20, 120, .25)); }
+
+/* pé: saudação à esquerda, teclas no meio */
+.jm-bar { position: relative; z-index: 6; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 20px;
+  margin: clamp(16px, 2.8vh, 30px) clamp(24px, 5vw, 90px) 0; padding: clamp(10px, 1.6vh, 16px) 0 clamp(14px, 2.4vh, 24px); border-top: 2px solid #eeedf8; }
+.jm:not(.in) .jm-bar { opacity: 0; }
+.jm.in .jm-bar { animation: jmFade .6s ease .3s both; }
+@keyframes jmFade { from { opacity: 0; } }
+.jm-hi { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.jm-hi .jm-hi-av { flex: none; width: 42px; height: 42px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; font-size: 15px; font-weight: 800; color: #fff;
+  background: linear-gradient(145deg, var(--g1), var(--g2)); box-shadow: 0 0 0 3px #fff, 0 6px 16px -6px var(--g2); }
+.jm-hi .jm-hi-av img { width: 100%; height: 100%; object-fit: cover; }
+.jm-hi .jm-hi-av.fig { background: none; box-shadow: none; overflow: visible; } .jm-hi .jm-hi-av.fig img { object-fit: contain; }
+.jm-hi > span { display: flex; flex-direction: column; min-width: 0; }
+.jm-hi b { font-size: 15px; font-weight: 800; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jm-hi em { font-style: normal; font-size: 12.5px; color: #6b7280; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jm-keys { display: flex; gap: clamp(22px, 2.6vw, 40px); font-size: clamp(16px, 1.2vw, 19px); font-weight: 800; color: #3d4170; letter-spacing: -.01em; }
+.jm-keys > span { display: flex; align-items: center; gap: 8px; }
+.jm-keys > span kbd:last-of-type { margin-right: 4px; }
+.jm-keys kbd { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: clamp(38px, 2.9vw, 46px); height: clamp(38px, 2.9vw, 46px); padding: 0 12px;
+  border-radius: 12px; color: #fff; font: inherit; font-size: clamp(14px, 1vw, 16px); font-weight: 800;
+  box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .18), inset 0 1px 0 rgba(255, 255, 255, .35), 0 8px 16px -8px var(--kc); }
+.jm-keys kbd svg { width: 20px; height: 20px; flex: none; }
+.jm-keys .k1 { --kc: #0ea5e9; padding: 0; background: linear-gradient(180deg, #4cc9fb, #0ea5e9); }
+.jm-keys .k2 { --kc: #f43f5e; background: linear-gradient(180deg, #ff6b85, #f43f5e); }
+.jm-keys .k2 svg { width: 18px; height: 18px; }
+
+/* novidades e "online agora" no fundo claro */
+.jm .ifm-news { top: clamp(96px, 12.5vh, 140px); z-index: 7; }
+.jm .ifm-on { top: clamp(96px, 12.5vh, 140px); z-index: 7; color: #1f2340; background: rgba(255, 255, 255, .8);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .9), 0 18px 40px -18px rgba(17, 24, 39, .35), 0 2px 6px rgba(17, 24, 39, .06); }
+.jm .ifm-on-glow { background: radial-gradient(closest-side, rgba(74, 222, 128, .28), rgba(34, 211, 238, .1) 60%, transparent); }
+.jm .ifm-on-num { width: clamp(78px, 6vw, 96px); background: radial-gradient(circle at 35% 30%, #fff, #ecfdf5 70%); box-shadow: inset 0 0 0 1px rgba(16, 185, 129, .18), 0 14px 30px -16px rgba(16, 185, 129, .7); }
+.jm .ifm-on-num b { font-size: clamp(38px, 3.1vw, 50px); background: linear-gradient(170deg, #22c55e 10%, #0891b2 100%); -webkit-background-clip: text; background-clip: text; filter: none; }
+.jm .ifm-on-live { color: #15803d; background: rgba(34, 197, 94, .12); box-shadow: inset 0 0 0 1px rgba(34, 197, 94, .3); }
+.jm .ifm-on-t { font-size: clamp(15px, 1.15vw, 18px); }
+.jm .ifm-on-sub { color: #4b5563; } .jm .ifm-on-sub b { color: #111827; }
+.jm .ifm-on-p::after { box-shadow: 0 0 0 2px #fff; }
+.jm .ifm-on .ifm-on-av, .jm .ifm-on-more { box-shadow: 0 0 0 2px #fff; }
+.jm .ifm-on-more { background: #eef0fb; color: #4b4f7a; }
+
+/* ---------- tela de carregando: fundo branco liso, os personagens do botão no meio e, embaixo, para onde vai + barra de 5 s ---------- */
+.jm-load { position: absolute; inset: 0; z-index: 50; overflow: hidden; color: #1f2340; background: #fff;
+  clip-path: circle(0 at var(--cx) var(--cy)); animation: jmWipe .7s cubic-bezier(.7, 0, .3, 1) forwards; }
+@keyframes jmWipe { to { clip-path: circle(150% at var(--cx) var(--cy)); } }
+.jm-ld-chars { position: absolute; left: 50%; top: clamp(110px, 15vh, 160px); bottom: clamp(170px, 26vh, 250px); width: min(1150px, 88%); transform: translateX(-50%); }
+.jm-lc { position: absolute; bottom: 0; left: calc(var(--x) * 1%); height: calc(var(--jh) * 1%); z-index: var(--z); opacity: 0;
+  transform: translateX(-50%) translateY(18%) scale(.85); animation: jmLcIn .8s var(--spring) calc(.35s + var(--n) * 110ms) forwards; }
+@keyframes jmLcIn { to { opacity: 1; transform: translateX(-50%); } }
+.jm-lc img { display: block; height: 100%; width: auto;
+  filter: drop-shadow(0 22px 26px rgba(40, 24, 80, .18)); }
+.jm-ld-info { position: absolute; left: 50%; bottom: clamp(36px, 7vh, 80px); z-index: 20; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; text-align: center; width: max-content; max-width: 92%; }
+.jm-ld-info > * { animation: jmUp .7s var(--spring) both; }
+.jm-ld-ico { display: grid; place-items: center; width: clamp(44px, 5.6vh, 56px); aspect-ratio: 1; border-radius: 50%; color: #fff;
+  background: linear-gradient(135deg, var(--g1), var(--g2)); box-shadow: 0 12px 26px -10px var(--g2); animation-delay: .5s; }
+.jm-ld-ico svg { width: 54%; height: 54%; }
+.jm-ld-txt { display: flex; flex-direction: column; align-items: center; margin-top: 10px; animation-delay: .58s; }
+.jm-ld-txt small { font-size: clamp(12px, 1vw, 14px); font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: #8d91d0; }
+.jm-ld-txt strong { font-size: clamp(30px, min(3.6vw, 6vh), 60px); font-weight: 900; letter-spacing: -.04em; line-height: 1.05;
+  background: linear-gradient(100deg, var(--g1), var(--g2)); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: .06em; }
+.jm-ld-load { display: flex; align-items: center; gap: 14px; margin-top: clamp(8px, 1.6vh, 16px); animation-delay: .66s; }
+.jm-ld-load em { font-style: normal; font-size: 14px; font-weight: 700; color: #4b4f7a; min-width: 7.2em; text-align: right; }
+.jm-ld-load em i { font-style: normal; animation: jmDot 1s ease-in-out infinite; } .jm-ld-load em i + i { animation-delay: .15s; } .jm-ld-load em i + i + i { animation-delay: .3s; }
+@keyframes jmDot { 50% { opacity: .2; } }
+.jm-ld-bar { width: clamp(200px, 20vw, 320px); height: 9px; border-radius: 99px; background: #eef0fb; overflow: hidden; }
+.jm-ld-bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--g1), var(--g2)); animation: jmBar var(--ms) cubic-bezier(.4, 0, .2, 1) forwards; }
+@keyframes jmBar { to { width: 100%; } }
+
+@media (max-width: 1100px) { .jm-hi em { display: none; } .jm-keys { font-size: 13px; } }
+@media (max-height: 700px) { .jm-bt-txt small { display: none; } }
+@media (max-height: 820px) {
+  .jm .ifm-news-card { padding-top: 9px; padding-bottom: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jm-load { clip-path: none; } .jm-lc { transform: translateX(-50%); opacity: 1; }
+  .jm .jm-r { transform: none; } .jm-ld-bar i { width: 100%; }
+}
+
+/* ---------- ONLINE AGORA com o globo (curso/menu.js: onlineHTML/onlineStart) ----------
+   O mapa (assets/menu-info/globo.webp, 2:1) corre por trás de um círculo; o brilho e a sombra
+   por cima dão o volume de esfera. As pessoas ficam "pousadas" no globo (não giram com ele). */
+.jm .jm-on { --gd: clamp(92px, 7.4vw, 118px); gap: 18px; padding: 12px 24px 12px 14px; overflow: visible; max-width: min(460px, 38vw); }
+.jm-globe { position: relative; flex: none; width: var(--gd); height: var(--gd); }
+.jm-gl-ball { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; isolation: isolate; background: #3b82f6;
+  box-shadow: 0 0 0 5px rgba(125, 211, 252, .22), 0 18px 34px -14px rgba(37, 99, 235, .65); }
+.jm-gl-map { position: absolute; left: 0; top: 0; height: 100%; width: calc(var(--gd) * 4);
+  background: url('../assets/menu-info/globo.webp') 0 0 / calc(var(--gd) * 2) 100% repeat-x; animation: jmGlobe 36s linear infinite; will-change: transform; }
+@keyframes jmGlobe { to { transform: translateX(calc(var(--gd) * -2)); } }
+.jm-gl-shade { position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle at 32% 26%, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0) 38%),
+    radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0) 52%, rgba(12, 32, 90, .2) 72%, rgba(8, 20, 70, .55) 100%); }
+.jm-gl-pins { position: absolute; inset: 0; }
+.jm-pin { position: absolute; left: var(--x); top: var(--y); z-index: calc(10 - var(--i)); display: grid; place-items: center; transform: translate(-50%, -50%); }
+.jm-pin.new { animation: jmPin .6s var(--spring) calc(.5s + var(--i) * 110ms) both; }
+@keyframes jmPin { from { opacity: 0; transform: translate(-50%, -20%) scale(.3); } }
+.jm-pin .jm-pin-av { display: grid; place-items: center; width: calc(var(--gd) * .32); height: calc(var(--gd) * .32); border-radius: 50%; overflow: hidden;
+  background: linear-gradient(145deg, #4ade80, #0d9488); color: #fff; font-size: calc(var(--gd) * .12); font-weight: 800; letter-spacing: -.02em;
+  box-shadow: 0 0 0 2.5px #fff, 0 6px 12px -4px rgba(8, 20, 70, .55); }
+.jm-pin .jm-pin-av img, .jm-pin .jm-pin-av svg { width: 100%; height: 100%; object-fit: cover; display: block; }
+.jm-pin .jm-pin-fig { display: block; width: calc(var(--gd) * .42); height: calc(var(--gd) * .42); object-fit: contain; filter: drop-shadow(0 5px 6px rgba(8, 20, 70, .45)); }
+.jm-pin.solo .jm-pin-av { width: calc(var(--gd) * .4); height: calc(var(--gd) * .4); font-size: calc(var(--gd) * .15); }
+.jm-pin.solo .jm-pin-fig { width: calc(var(--gd) * .55); height: calc(var(--gd) * .55); }
+.jm-pin.solo > i { position: absolute; width: calc(var(--gd) * .4); height: calc(var(--gd) * .4); border-radius: 50%; border: 2px solid rgba(255, 255, 255, .85); animation: ifmOnRadar 2.6s ease-out infinite; }
+.jm-pin.solo > i + i { animation-delay: 1.3s; }
+.jm-pin-more { position: absolute; right: -4px; bottom: 2px; z-index: 11; display: grid; place-items: center; min-width: 30px; height: 26px; padding: 0 7px; border-radius: 99px;
+  background: #fff; color: #1d4ed8; font-size: 12px; font-weight: 800; box-shadow: 0 4px 10px -3px rgba(8, 20, 70, .4); }
+.jm .jm-on .ifm-on-t { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+.jm-on-n { font-size: clamp(26px, 2.2vw, 34px); font-weight: 900; letter-spacing: -.05em; line-height: 1; font-variant-numeric: tabular-nums;
+  background: linear-gradient(170deg, #22c55e 10%, #0891b2 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.jm .jm-on .ifm-on-sub { margin-top: 2px; }
+@media (max-height: 820px) { .jm .jm-on { --gd: 84px; padding: 8px 18px 8px 10px; } .jm .jm-on .ifm-on-sub { font-size: 12px; } }
+@media (prefers-reduced-motion: reduce) { .jm-gl-map { animation: none; } }
