@@ -3827,7 +3827,7 @@ body.lc-bg-on .lc-shell { border-color: rgba(255, 255, 255, .12); box-shadow: 0 
 /* ativação do poder: tela inteira (1,9 s) */
 /* enquanto a cena está na tela a lição fica parada: as animações de CSS dos jogos também param (pwUse em licao.js) */
 .lc-shell.pw-hold .lc-main *, .lc-shell.pw-hold .lc-main *::before, .lc-shell.pw-hold .lc-main *::after { animation-play-state: paused !important; }
-.lc-pw-cut { --T: 2.4s; --ease: cubic-bezier(.22, 1, .36, 1); position: fixed; inset: 0; z-index: 80; pointer-events: none; overflow: hidden; color: #fff; }
+.lc-pw-cut { --T: 2.4s; --ease: cubic-bezier(.22, 1, .36, 1); position: fixed; inset: 0; z-index: 2147483000; font-family: "Inter", system-ui, sans-serif; pointer-events: none; overflow: hidden; color: #fff; }
 /* fundo: escurece na cor do personagem, com luz vindo do lado do personagem */
 .lcc-scrim { position: absolute; inset: 0;
   background: radial-gradient(60% 80% at 68% 50%, color-mix(in srgb, var(--c1) 55%, transparent) 0%, transparent 60%),

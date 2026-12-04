@@ -884,7 +884,7 @@
           <div class="lcc-char"><i class="lcc-aura"></i><i class="lcc-rays"></i><i class="lcc-ring"></i><i class="lcc-ring r2"></i>
             <img src="${esc(PW.item.img)}" alt="" draggable="false">${sparks}</div>
         </div>`;
-      shell.append(cut); setTimeout(() => cut.remove(), 2500);
+      document.body.append(cut); setTimeout(() => cut.remove(), 2500); // no body (não no shell): fica por cima de tudo, até da barra e do menu do site
       pwPaint();
     }
     /* perder uma vida (todos os minijogos): com o Escudo ligado, a vida fica */
@@ -4841,7 +4841,7 @@
       if (lv?.tipo === 'typing' && k.length === 1 && /\S/.test(k) && !busy) { miss(k); game.chs?.[game.pos]?.classList.add('had'); shake(`.lc-ch[data-i="${game.pos}"]`); }
     }
     document.addEventListener('keydown', onKey);
-    function stop() { clearInterval(wsTimer); if (alive) pwBank(); clearTimeout(pw.timer); content?.classList.remove('lc-page'); bgWatch.disconnect(); dropBg(); alive = false; clearTimeout(kbTimer); clearInterval(speedTick); clearInterval(tick); clearInterval(game.timer); clearInterval(gs.glint); kbPopDrop(); document.removeEventListener('keydown', onKey); }
+    function stop() { clearInterval(wsTimer); if (alive) pwBank(); clearTimeout(pw.timer); clearTimeout(pw.holdT); document.querySelector('.lc-pw-cut')?.remove(); content?.classList.remove('lc-page'); bgWatch.disconnect(); dropBg(); alive = false; clearTimeout(kbTimer); clearInterval(speedTick); clearInterval(tick); clearInterval(game.timer); clearInterval(gs.glint); kbPopDrop(); document.removeEventListener('keydown', onKey); }
     window.addEventListener('hashchange', stop, { once: true });
     // a página pode ser montada de novo no mesmo endereço (sem hashchange): desliga a lição anterior,
     // senão as duas ouviriam o teclado e cada tecla contaria em dobro
