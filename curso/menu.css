@@ -374,15 +374,26 @@
    aviso de novidades e o "online agora", que esta tela reaproveita.
    ========================================================= */
 .ifm.jm { --g1: #ff3d6e; --g2: #ff9a3d; background: #fff; display: grid; grid-template-rows: minmax(0, 1fr) auto auto;
-  padding-top: clamp(104px, 18vh, 150px); color: #1f2340; }
+  padding-top: clamp(110px, 15vh, 160px); color: #1f2340; } /* mesmo topo da tela de carregando */
 
 /* quadradinhos coloridos (alguns desfocados, como confete parado no ar) */
-.jm-conf { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
-.jm-conf i { position: absolute; left: var(--x); top: var(--y); width: var(--s); height: var(--s); border-radius: 24%; background: var(--c);
-  opacity: var(--o); filter: blur(var(--b)); transform: rotate(var(--r)); }
+.jm-conf { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 1.6s ease; }
+.jm.conf .jm-conf, .jm.still .jm-conf { opacity: 1; } /* aparece suave só depois dos personagens parados */
+.jm-conf i { position: absolute; left: 50%; top: 46%; width: var(--s); height: var(--s); margin: calc(var(--s) * -.5); border-radius: 24%; background: var(--c);
+  opacity: 0; filter: blur(var(--b));
+  /* túnel: sai do centro bem pequeno e acelera para fora da tela crescendo, como se viesse do fundo.
+     Só transform/opacity (roda na placa de vídeo, não pesa) */
+  will-change: transform, opacity; }
+.jm.conf .jm-conf i { animation: jmConf var(--t) cubic-bezier(.3, .1, .6, .9) var(--dl) infinite backwards; }
+@keyframes jmConf {
+  0% { opacity: 0; transform: translate3d(calc(var(--ax) * 20vw), calc(var(--ay) * 18vh), 0) rotate(var(--r)) scale(.3); }
+  10% { opacity: var(--o); }
+  100% { opacity: var(--o); transform: translate3d(calc(var(--ax) * 62vw), calc(var(--ay) * 62vh), 0) rotate(calc(var(--r) + 90deg)) scale(1.6); }
+}
+.jm.still .jm-conf i { animation: none; opacity: var(--o); transform: translate3d(calc(var(--ax) * 38vw), calc(var(--ay) * 34vh), 0) rotate(var(--r)); }
 
 /* palco: blocos + personagens + ícones */
-.jm-stage { position: relative; z-index: 1; justify-self: center; width: min(1180px, 88%); height: min(100%, 540px); align-self: end; margin-bottom: 12px; pointer-events: none; }
+.jm-stage { position: relative; z-index: 1; justify-self: center; width: min(1150px, 88%); height: 100%; /* personagens do mesmo tamanho da tela de carregando */ align-self: end; margin-bottom: 12px; pointer-events: none; }
 .jm-rects { position: absolute; inset: 0; }
 .jm-r { position: absolute; border-radius: 18px; background: var(--c, #e5e7eb); transform-origin: 50% 100%;
   box-shadow: 0 30px 60px -34px var(--c, #000); transition: background-color .5s ease, box-shadow .5s ease, transform .75s var(--spring); }
@@ -401,7 +412,7 @@
 .jm.in .jm-grp.on .jm-ch { transform: translateX(-50%); opacity: 1;
   transition: transform .65s var(--spring) calc(var(--n) * 80ms + 70ms), opacity .3s ease calc(var(--n) * 80ms + 70ms); }
 .jm-ch img { display: block; height: 100%; width: auto; transform-origin: 50% 100%;
-  filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff) drop-shadow(0 20px 22px rgba(40, 24, 80, .22)); }
+  filter: drop-shadow(0 20px 22px rgba(40, 24, 80, .22)); }
 .jm-dc { position: absolute; left: var(--x); top: var(--y); width: var(--w); z-index: 1; opacity: 0; transform: translate(-50%, -50%) rotate(var(--r)) scale(.2);
   transition: transform .25s ease, opacity .2s ease; }
 .jm.in .jm-grp.on .jm-dc { opacity: 1; transform: translate(-50%, -50%) rotate(var(--r));
@@ -466,14 +477,17 @@
 .jm-keys .k2 svg { width: 18px; height: 18px; }
 
 /* novidades e "online agora" no fundo claro */
-.jm .ifm-news { top: clamp(96px, 12.5vh, 140px); z-index: 7; }
-.jm .ifm-on { top: clamp(96px, 12.5vh, 140px); z-index: 7; color: #1f2340; background: rgba(255, 255, 255, .8);
+.jm .ifm-news { top: clamp(96px, 12.5vh, 140px); left: clamp(16px, 2.6vw, 48px); z-index: 7; gap: 10px; }
+.jm .ifm-news-card { width: clamp(260px, 19vw, 320px); padding: 10px 12px 10px 14px; }
+.jm .ifm-bell { width: 44px; height: 44px; } .jm .ifm-bell svg { width: 20px; height: 20px; }
+.jm .ifm-news-txt strong { font-size: 14.5px; } .jm .ifm-news-txt small { font-size: 12px; } .jm .ifm-news-txt { min-height: 36px; }
+.jm .ifm-on { top: clamp(96px, 12.5vh, 140px); right: clamp(16px, 2.6vw, 48px); z-index: 7; color: #1f2340; background: rgba(255, 255, 255, .8);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .9), 0 18px 40px -18px rgba(17, 24, 39, .35), 0 2px 6px rgba(17, 24, 39, .06); }
 .jm .ifm-on-glow { background: radial-gradient(closest-side, rgba(74, 222, 128, .28), rgba(34, 211, 238, .1) 60%, transparent); }
 .jm .ifm-on-num { width: clamp(78px, 6vw, 96px); background: radial-gradient(circle at 35% 30%, #fff, #ecfdf5 70%); box-shadow: inset 0 0 0 1px rgba(16, 185, 129, .18), 0 14px 30px -16px rgba(16, 185, 129, .7); }
 .jm .ifm-on-num b { font-size: clamp(38px, 3.1vw, 50px); background: linear-gradient(170deg, #22c55e 10%, #0891b2 100%); -webkit-background-clip: text; background-clip: text; filter: none; }
 .jm .ifm-on-live { color: #15803d; background: rgba(34, 197, 94, .12); box-shadow: inset 0 0 0 1px rgba(34, 197, 94, .3); }
-.jm .ifm-on-t { font-size: clamp(15px, 1.15vw, 18px); }
+.jm .ifm-on-t { font-size: clamp(14px, 1vw, 16px); }
 .jm .ifm-on-sub { color: #4b5563; } .jm .ifm-on-sub b { color: #111827; }
 .jm .ifm-on-p::after { box-shadow: 0 0 0 2px #fff; }
 .jm .ifm-on .ifm-on-av, .jm .ifm-on-more { box-shadow: 0 0 0 2px #fff; }
@@ -514,12 +528,13 @@
 @media (prefers-reduced-motion: reduce) {
   .jm-load { clip-path: none; } .jm-lc { transform: translateX(-50%); opacity: 1; }
   .jm .jm-r { transform: none; } .jm-ld-bar i { width: 100%; }
+  .jm-conf i { animation: none; opacity: var(--o); transform: translate3d(calc(var(--ax) * 38vw), calc(var(--ay) * 34vh), 0) rotate(var(--r)); }
 }
 
 /* ---------- ONLINE AGORA com o globo (curso/menu.js: onlineHTML/onlineStart) ----------
    O mapa (assets/menu-info/globo.webp, 2:1) corre por trás de um círculo; o brilho e a sombra
    por cima dão o volume de esfera. As pessoas ficam "pousadas" no globo (não giram com ele). */
-.jm .jm-on { --gd: clamp(92px, 7.4vw, 118px); gap: 18px; padding: 12px 24px 12px 14px; overflow: visible; max-width: min(460px, 38vw); }
+.jm .jm-on { --gd: clamp(72px, 5.2vw, 88px); gap: 14px; padding: 10px 18px 10px 10px; overflow: visible; max-width: min(340px, 30vw); }
 .jm-globe { position: relative; flex: none; width: var(--gd); height: var(--gd); }
 .jm-gl-ball { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; isolation: isolate; background: #3b82f6;
   box-shadow: 0 0 0 5px rgba(125, 211, 252, .22), 0 18px 34px -14px rgba(37, 99, 235, .65); }
@@ -545,8 +560,8 @@
 .jm-pin-more { position: absolute; right: -4px; bottom: 2px; z-index: 11; display: grid; place-items: center; min-width: 30px; height: 26px; padding: 0 7px; border-radius: 99px;
   background: #fff; color: #1d4ed8; font-size: 12px; font-weight: 800; box-shadow: 0 4px 10px -3px rgba(8, 20, 70, .4); }
 .jm .jm-on .ifm-on-t { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
-.jm-on-n { font-size: clamp(26px, 2.2vw, 34px); font-weight: 900; letter-spacing: -.05em; line-height: 1; font-variant-numeric: tabular-nums;
+.jm-on-n { font-size: clamp(24px, 1.8vw, 30px); font-weight: 900; letter-spacing: -.05em; line-height: 1; font-variant-numeric: tabular-nums;
   background: linear-gradient(170deg, #22c55e 10%, #0891b2 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .jm .jm-on .ifm-on-sub { margin-top: 2px; }
-@media (max-height: 820px) { .jm .jm-on { --gd: 84px; padding: 8px 18px 8px 10px; } .jm .jm-on .ifm-on-sub { font-size: 12px; } }
+@media (max-height: 820px) { .jm .jm-on { --gd: 66px; padding: 8px 18px 8px 10px; } .jm .jm-on .ifm-on-sub { font-size: 12px; } }
 @media (prefers-reduced-motion: reduce) { .jm-gl-map { animation: none; } }

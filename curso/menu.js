@@ -65,14 +65,17 @@
 
   let run = 0; // cada abertura da tela ganha um número; timers antigos se calam
 
-  /* quadradinhos coloridos espalhados pelo fundo (sempre nos mesmos lugares) */
+  /* quadradinhos coloridos em túnel: todos nascem no centro, pequenos, e voam para as bordas
+     crescendo (--ax/--ay = direção de saída; --t = duração; --dl = atraso negativo: o túnel já está em andamento quando aparece).
+     Só começam quando os personagens já pararam (classe .conf, posta em start()) */
   const CONF_CORES = ['#a78bfa', '#38bdf8', '#fbbf24', '#f472b6', '#34d399', '#fb923c', '#22d3ee', '#c4b5fd'];
   function confetti(n, seed) {
     let s = seed;
     const r = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
     return Array.from({ length: n }, (_, k) => {
       const big = r() < .3, sz = big ? 22 + r() * 22 : 7 + r() * 12;
-      return `<i style="--x:${(r() * 100).toFixed(1)}%;--y:${(r() * 100).toFixed(1)}%;--s:${sz.toFixed(0)}px;--c:${CONF_CORES[k % CONF_CORES.length]};--o:${(big ? .22 + r() * .25 : .45 + r() * .45).toFixed(2)};--b:${big ? (2 + r() * 4).toFixed(1) : 0}px;--r:${(r() * 90).toFixed(0)}deg;--t:${(7 + r() * 8).toFixed(1)}s;--dl:${(-r() * 10).toFixed(1)}s"></i>`;
+      const a = (k / n + r() * .08) * Math.PI * 2, t = 22 + r() * 8;
+      return `<i style="--ax:${Math.cos(a).toFixed(3)};--ay:${Math.sin(a).toFixed(3)};--s:${sz.toFixed(0)}px;--c:${CONF_CORES[k % CONF_CORES.length]};--o:${(big ? .25 + r() * .25 : .5 + r() * .45).toFixed(2)};--b:${big ? (2 + r() * 3).toFixed(1) : 0}px;--r:${(r() * 90).toFixed(0)}deg;--t:${t.toFixed(1)}s;--dl:${(-r() * t).toFixed(1)}s"></i>`;
     }).join('');
   }
   const v = () => `?v=${window.HC_V || ''}`;
@@ -182,7 +185,7 @@
 
     view.innerHTML = `
     <section class="ifm jm${reduce ? ' still' : ''}" aria-label="Plataforma de Informática">
-      <div class="jm-conf" aria-hidden="true">${confetti(34, 7)}</div>
+      <div class="jm-conf" aria-hidden="true">${confetti(46, 7)}</div>
       <div class="jm-stage" aria-hidden="true">
         <div class="jm-rects"><i class="jm-r jm-r1"></i><i class="jm-r jm-r2"></i><i class="jm-r jm-r3"></i></div>
         ${OPTS.map((o) => `<div class="jm-grp jm-g-${o.id}">
@@ -312,6 +315,7 @@
       if (!alive()) return;
       stage.classList.add('in', 'has-sel');
       setTimeout(() => { if (alive()) ready = true; }, reduce ? 0 : 700);
+      setTimeout(() => { if (alive()) stage.classList.add('conf'); }, reduce ? 0 : 1100); // partículas só depois dos personagens parados
       setTimeout(() => { if (alive() && !leaving) onlineStart(stage, alive, reduce); }, reduce ? 0 : 900);
     };
     if (reduce) return start();
