@@ -15,7 +15,7 @@
   const OPTS = [
     { id: 'progresso', go: '#informatica/progresso', t: 'Progresso', d: 'Medalhas, XP e tudo o que você já concluiu', ico: 'chart',
       g1: '#ffb444', g2: '#ff6a3d', rects: ['#ffd166', '#ff8a3d', '#ff5d73'],
-      chars: [['aluno-celular.webp', 31, 92, 1], ['progresso.webp', 50, 100, 3], ['perfil.webp', 69, 93, 2]],
+      chars: [['aluno-celular.webp', 31, 92, 1], ['progresso.webp', 50, 100, 3], ['p-bia-wifi.webp', 69, 93, 2]],
       deco: [['ico-pasta.webp', 14, 18, 11, -12], ['ico-estrela.webp', 17, 58, 9, 10], ['ico-social.webp', 86, 16, 11, 8], ['ico-pizza.webp', 84, 56, 9, -8]] },
     { id: 'curso', go: '#informatica/cursos', t: 'Informática', d: 'Módulos, lições e minijogos: bora virar mestre!', ico: 'play', logo: true,
       g1: '#5b21b6', g2: '#a855f7', rects: ['#22d3ee', '#a855f7', '#ff5d8f'],

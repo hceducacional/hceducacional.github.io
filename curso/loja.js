@@ -56,7 +56,7 @@
      destaque: o cartão grande da esquerda; poderes/avatares/parabens: os cartões menores. */
   const VITRINE = {
     hero: { tag: 'Chegaram agora', t: 'Novos personagens', d: 'Seis amigos novos, cada um com um poder para as lições',
-      ids: ['p-duda', 'p-glitch', 'p-lia', 'p-theo', 'p-mel'], novo: 'p-mel' },
+      ids: ['p-bia', 'p-glitch', 'p-lia', 'p-theo', 'p-mel'], novo: 'p-mel' },
     destaque: 'p-glitch',
     poderes: ['pw-martelo', 'pw-pulso', 'pw-embaralhar'],
     avatares: 6, // quantos avatares lendários mostrar
@@ -65,15 +65,18 @@
   /* círculo colorido atrás da figurinha, só na loja (o avatar em si é só a imagem recortada) */
   const AV_BG = [['#bfdbfe', '#3b82f6'], ['#fbcfe8', '#db2777'], ['#a7f3d0', '#059669'], ['#fde68a', '#f97316'], ['#ddd6fe', '#7c3aed'], ['#a5f3fc', '#0891b2'], ['#fecdd3', '#e11d48'], ['#d9f99d', '#16a34a'], ['#e9d5ff', '#9333ea'], ['#bae6fd', '#0369a1']];
   const avBg = (it) => { if (!it.img) return ''; let h = 0; for (const c of it.id.replace(/-ouro$/, '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; const [a, b] = AV_BG[h % AV_BG.length]; return ` fig" style="--a1:${a};--a2:${b}`; };
-  /* raridade: a cor do cartão e o selo. Avatares lendários (lenda) são sempre Lendário; o resto vai pelo preço */
+  /* raridade: a cor do cartão e o selo. Avatares lendários (lenda) são sempre Lendário; personagens usam a raridade do catálogo; o resto vai pelo preço */
   const RAR = { comum: { nome: 'Comum', c: '#64748b', s: '#e2e8f0' }, raro: { nome: 'Raro', c: '#2563eb', s: '#dbeafe' }, epico: { nome: 'Épico', c: '#9333ea', s: '#f3e8ff' }, lenda: { nome: 'Lendário', c: '#d97706', s: '#fef3c7' }, uso: { nome: 'Consumível', c: '#ea580c', s: '#ffedd5' } };
   const rar = (it) => it.qtd ? 'uso' : it.lenda ? 'lenda'
     : it.cat === 'avatares' ? (it.preco >= 300 ? 'epico' : it.preco >= 200 ? 'raro' : 'comum')
-      : it.cat === 'personagens' ? (it.preco >= 1200 ? 'lenda' : it.preco >= 900 ? 'epico' : 'raro')
+      : it.cat === 'personagens' ? (it.raridade || (it.preco >= 4200 ? 'lenda' : it.preco >= 2500 ? 'epico' : 'raro'))
         : it.preco >= 450 ? 'epico' : it.preco >= 300 ? 'raro' : 'comum';
   const GRUPO = { pessoas: 'Pessoas', bichos: 'Bichos e criaturas', estilo: 'Estilosos' };
   const ORDENS = [{ k: 'destaque', nome: 'Destaques' }, { k: 'barato', nome: 'Menor preço' }, { k: 'caro', nome: 'Maior preço' }, { k: 'nome', nome: 'Nome (A–Z)' }];
   const FILTROS = [{ k: 'todos', nome: 'Todos' }, { k: 'pessoas', nome: 'Pessoas' }, { k: 'bichos', nome: 'Bichos e criaturas' }, { k: 'estilo', nome: 'Estilosos' }, { k: 'lenda', nome: 'Lendários' }];
+  /* tipos de poder dos personagens (tipo em PODERES, curso/loja-itens.js): filtros da aba Personagens */
+  const PTIPO = { tempo: 'Tempo', protecao: 'Proteção', xp: 'XP', moedas: 'Moedas' };
+  const FILTROS_P = [{ k: 'todos', nome: 'Todos' }, ...Object.entries(PTIPO).map(([k, nome]) => ({ k, nome })), { k: 'lenda', nome: 'Lendários' }];
   const WORD = 'Parabéns!';
   const letters = (w) => [...w].map((c, n) => `<span class="lr-ch" style="--n:${n}">${c}</span>`).join('');
   const mem = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch {} return null; };
@@ -85,11 +88,14 @@
     // itens de uma aba (com cat e slot); os que saíram da loja (oculto) só aparecem para quem já tem
     const doCat = (cat) => H.ALL.filter((x) => x.cat === cat && (!x.oculto || H.owns(x.id)));
     let filtro = FILTROS.some((f) => f.k === mem('hc:lj:filtro')) ? mem('hc:lj:filtro') : 'todos'; // filtro dos avatares
+    let filtroP = FILTROS_P.some((f) => f.k === mem('hc:lj:filtroP')) ? mem('hc:lj:filtroP') : 'todos'; // filtro dos personagens
+    const ptipo = (it) => H.PODERES[it.poder]?.tipo;
     let ordem = ORDENS.some((o) => o.k === mem('hc:lj:ordem')) ? mem('hc:lj:ordem') : 'destaque';
     const ordena = (l) => ordem === 'barato' ? [...l].sort((a, b) => a.preco - b.preco) : ordem === 'caro' ? [...l].sort((a, b) => b.preco - a.preco)
       : ordem === 'nome' ? [...l].sort((a, b) => a.nome.localeCompare(b.nome, 'pt')) : l;
-    const items = (cat) => ordena(cat !== 'avatares' || filtro === 'todos' ? doCat(cat)
-      : doCat(cat).filter((x) => (filtro === 'lenda' ? x.lenda : x.grupo === filtro)));
+    const items = (cat) => ordena(cat === 'avatares' && filtro !== 'todos' ? doCat(cat).filter((x) => (filtro === 'lenda' ? x.lenda : x.grupo === filtro))
+      : cat === 'personagens' && filtroP !== 'todos' ? doCat(cat).filter((x) => (filtroP === 'lenda' ? x.raridade === 'lenda' : ptipo(x) === filtroP))
+        : doCat(cat));
     // coleção: itens únicos (não os poderes em quantidade) que o aluno já tem
     const colecao = () => { const l = H.ALL.filter((x) => !x.qtd && !x.oculto); return { tem: l.filter((x) => H.owns(x.id)).length, total: l.length }; };
     const par = (it) => it.cat !== 'avatares' || !it.img ? null : H.find(it.lenda ? it.id.replace(/-ouro$/, '') : it.id + '-ouro');
@@ -142,14 +148,14 @@
         : it.cat === 'parabens' ? 'Aparece na palavra “Parabéns!” quando você termina uma lição.'
           : it.cat === 'poderes' ? 'Use no Overclock Match, nos botões embaixo do tabuleiro. Cada uso gasta 1.' : '';
       return `
-        <div class="lj-tags"><span class="lj-rar" style="--rc:${r.c};--rs:${r.s}"><i></i>${r.nome}</span><span class="lj-kind">${it.lenda ? 'Avatar lendário' : t.tipo}</span>${it.grupo ? `<span class="lj-grp">${GRUPO[it.grupo] || ''}</span>` : ''}</div>
+        <div class="lj-tags"><span class="lj-rar" style="--rc:${r.c};--rs:${r.s}"><i></i>${r.nome}</span><span class="lj-kind">${it.lenda ? 'Avatar lendário' : t.tipo}</span>${it.grupo ? `<span class="lj-grp">${GRUPO[it.grupo] || ''}</span>` : ''}${pd?.tipo ? `<span class="lj-grp">Poder de ${PTIPO[pd.tipo]}</span>` : ''}</div>
         <h2 class="lj-name">${esc(it.nome)}</h2>
         ${it.frase ? `<p class="lj-frase">${esc(it.frase)}</p>` : nota ? `<p class="lj-frase">${nota}</p>` : ''}
         ${pd ? `<div class="lj-power" style="--c1:${it.cores[0]};--c2:${it.cores[1]}"><span class="lj-pw-ico">${svg(pd.ico)}</span><div><b>${esc(pd.nome)}</b><p>${esc(pd.desc)}</p>
           <span class="lj-chips">${it.dur ? `<i>${svg('timer')}${it.dur} s de poder</i>` : `<i>${svg('bolt')}age na hora</i>`}<i>${svg('refresh')}recarrega em ${it.recarga} s</i></span></div></div>` : ''}
         <dl class="lj-specs">
           <div><dt>Raridade</dt><dd style="color:${r.c}">${r.nome}</dd></div>
-          <div><dt>Tipo</dt><dd>${t.nome.replace(/s$/, '')}</dd></div>
+          <div><dt>Tipo</dt><dd>${pd?.tipo ? PTIPO[pd.tipo] : t.nome.replace(/s$/, '')}</dd></div>
           <div><dt>Situação</dt><dd class="${st !== 'buy' || (it.qtd && H.quantos(it.id)) ? 'ok' : ''}">${situ}</dd></div>
         </dl>
         ${pr ? `<button class="lj-par${pr.lenda ? ' ouro' : ''}" type="button" data-par="${pr.id}"><span class="lj-par-av${avBg(pr)}">${H.avatarSVG(pr)}</span><span><small>${pr.lenda ? 'Versão lendária' : 'Versão normal'}</small><b>${esc(pr.nome)}</b></span>${priceTag(pr.preco)}</button>` : ''}
@@ -266,6 +272,7 @@
         <div class="lj-shelf">
           <div class="lj-tools">
             <div class="lj-filt" role="group" aria-label="Filtrar avatares" hidden>${FILTROS.map((f) => `<button type="button" data-f="${f.k}"${f.k === 'lenda' ? ' class="lenda"' : ''}>${f.nome}</button>`).join('')}</div>
+            <div class="lj-filt" data-cat="personagens" role="group" aria-label="Filtrar personagens pelo tipo de poder" hidden>${FILTROS_P.map((f) => `<button type="button" data-fp="${f.k}"${f.k === 'lenda' ? ' class="lenda"' : ''}>${f.nome}</button>`).join('')}</div>
             <span class="lj-count"></span>
             <label class="lj-sort">${svg('refresh')}<select aria-label="Ordenar itens">${ORDENS.map((o) => `<option value="${o.k}"${o.k === ordem ? ' selected' : ''}>${o.nome}</option>`).join('')}</select></label>
           </div>
@@ -314,7 +321,9 @@
     function paintGrid(anim) {
       const t = TABS[tab]; if (!t) return;
       grid.className = `lj-grid g-${t.cat}${anim ? ' enter' : ''}`;
-      const fl = $('.lj-filt'); fl.hidden = t.cat !== 'avatares';
+      const fl = $('.lj-filt:not([data-cat])'); fl.hidden = t.cat !== 'avatares';
+      const fp = $('.lj-filt[data-cat="personagens"]'); fp.hidden = t.cat !== 'personagens';
+      fp.querySelectorAll('[data-fp]').forEach((b) => { b.classList.toggle('on', b.dataset.fp === filtroP); b.setAttribute('aria-pressed', b.dataset.fp === filtroP); });
       fl.querySelectorAll('[data-f]').forEach((b) => { b.classList.toggle('on', b.dataset.f === filtro); b.setAttribute('aria-pressed', b.dataset.f === filtro); });
       const n = items(t.cat).length; $('.lj-count').textContent = `${n} ${n === 1 ? 'item' : 'itens'}`;
       grid.innerHTML = items(t.cat).map(tile).join('');
@@ -368,6 +377,7 @@
     function openCard(b) {
       const k = +b.dataset.go; if (!(k >= 0)) return;
       if (b.dataset.f && TABS[k].cat === 'avatares') { filtro = b.dataset.f; mem('hc:lj:filtro', filtro); }
+      if (b.dataset.id && TABS[k].cat === 'personagens') { filtroP = 'todos'; mem('hc:lj:filtroP', filtroP); }
       if (b.dataset.id && H.find(b.dataset.id)) { sel[TABS[k].cat] = b.dataset.id; mem('hc:lj:sel:' + TABS[k].cat, b.dataset.id); }
       grid.innerHTML = ''; setTab(k);
       grid.querySelector('.lj-tile.sel')?.scrollIntoView({ block: 'nearest', behavior: 'auto' });
@@ -485,6 +495,10 @@
     stage.querySelectorAll('.lj-filt [data-f]').forEach((b) => b.addEventListener('click', () => {
       if (b.dataset.f === filtro) return;
       filtro = b.dataset.f; mem('hc:lj:filtro', filtro); grid.scrollTop = 0; paintGrid(true);
+    }));
+    stage.querySelectorAll('.lj-filt [data-fp]').forEach((b) => b.addEventListener('click', () => {
+      if (b.dataset.fp === filtroP) return;
+      filtroP = b.dataset.fp; mem('hc:lj:filtroP', filtroP); grid.scrollTop = 0; paintGrid(true);
     }));
     const onKey = (e) => {
       if (!alive()) return document.removeEventListener('keydown', onKey);

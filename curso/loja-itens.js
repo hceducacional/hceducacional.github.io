@@ -18,52 +18,59 @@
   const P = 'assets/menu-info/';
   const A = 'assets/avatares/';
 
-  /* poderes que os personagens podem ter (o que cada um faz está no motor das lições, curso/licao.js: powerOn) */
+  /* poderes que os personagens podem ter (o que cada um faz está no motor das lições, curso/licao.js: powerOn).
+     tipo: tempo, protecao, xp ou moedas (os filtros da aba Personagens da loja) */
   const PODERES = {
-    escudo: { nome: 'Escudo Firewall', desc: 'Você não perde vidas nem chances enquanto o escudo estiver ligado.', ico: 'shield' },
-    magico: { nome: 'Teclado Mágico', desc: 'Qualquer tecla digitada conta como certa. Nos minijogos, os erros não contam.', ico: 'wand' },
-    xp2: { nome: 'XP em Dobro', desc: 'Cada acerto vale o dobro de XP.', ico: 'bolt' },
-    xp3: { nome: 'Tempestade de XP', desc: 'Cada acerto vale o triplo de XP.', ico: 'storm' },
-    relogio: { nome: 'Relógio Parado', desc: 'O cronômetro da lição para de contar: o seu tempo final fica menor.', ico: 'clock' },
-    cura: { nome: 'Cura Total', desc: 'Recupera na hora todas as vidas de um minijogo.', ico: 'heart' },
-    ima: { nome: 'Ímã de Moedas', desc: 'Cada acerto rende 0,25 moeda HC no seu saldo.', ico: 'magnet' },
-    combo: { nome: 'Combo Digital', desc: 'Cada acerto seguido vale mais XP: 5, 10, 15 e até 20 por acerto. Um erro zera o combo.', ico: 'combo' },
-    sobrecarga: { nome: 'Sobrecarga Glitch', desc: 'Escudo e XP em dobro ao mesmo tempo: você não perde vidas e cada acerto vale o dobro.', ico: 'cpu' },
-    volta: { nome: 'Volta no Tempo', desc: 'Tira 15 segundos do cronômetro da lição na hora.', ico: 'rewind' },
-    torcida: { nome: 'Grito da Torcida', desc: 'Seus erros não contam: não tiram XP nem precisão. A tecla certa continua valendo.', ico: 'megafone' },
-    ima2: { nome: 'Ímã Turbo', desc: 'Cada acerto rende 0,50 moeda HC no seu saldo: o dobro do Ímã de Moedas.', ico: 'magnet' },
-    vr: { nome: 'Realidade Virtual', desc: 'O cronômetro para e cada acerto vale o dobro de XP.', ico: 'vr' },
+    escudo: { tipo: 'protecao', nome: 'Escudo Firewall', desc: 'Você não perde vidas nem chances enquanto o escudo estiver ligado.', ico: 'shield' },
+    magico: { tipo: 'protecao', nome: 'Teclado Mágico', desc: 'Qualquer tecla digitada conta como certa. Nos minijogos, os erros não contam.', ico: 'wand' },
+    xp2: { tipo: 'xp', nome: 'XP em Dobro', desc: 'Cada acerto vale o dobro de XP.', ico: 'bolt' },
+    xp3: { tipo: 'xp', nome: 'Tempestade de XP', desc: 'Cada acerto vale o triplo de XP.', ico: 'storm' },
+    relogio: { tipo: 'tempo', nome: 'Relógio Parado', desc: 'O cronômetro da lição para de contar: o seu tempo final fica menor.', ico: 'clock' },
+    cura: { tipo: 'protecao', nome: 'Cura Total', desc: 'Recupera na hora todas as vidas de um minijogo.', ico: 'heart' },
+    ima: { tipo: 'moedas', nome: 'Ímã de Moedas', desc: 'Cada acerto rende 0,25 moeda HC no seu saldo.', ico: 'magnet' },
+    combo: { tipo: 'xp', nome: 'Combo Digital', desc: 'Cada acerto seguido vale mais XP: 5, 10, 15 e até 20 por acerto. Um erro zera o combo.', ico: 'combo' },
+    sobrecarga: { tipo: 'protecao', nome: 'Sobrecarga Glitch', desc: 'Escudo e XP em dobro ao mesmo tempo: você não perde vidas e cada acerto vale o dobro.', ico: 'cpu' },
+    volta: { tipo: 'tempo', nome: 'Volta no Tempo', desc: 'Tira 15 segundos do cronômetro da lição na hora.', ico: 'rewind' },
+    torcida: { tipo: 'protecao', nome: 'Grito da Torcida', desc: 'Seus erros não contam: não tiram XP nem precisão. A tecla certa continua valendo.', ico: 'megafone' },
+    ima2: { tipo: 'moedas', nome: 'Ímã Turbo', desc: 'Cada acerto rende 9,50 moedas HC no seu saldo.', ico: 'magnet' },
+    vr: { tipo: 'tempo', nome: 'Realidade Virtual', desc: 'O cronômetro para e cada acerto vale o dobro de XP.', ico: 'vr' },
   };
 
   /* ---------------------------- CATÁLOGO ---------------------------- */
   const CATALOGO = {
     personagens: [
-      { id: 'p-nova', nome: 'Nova Pixel', img: P + 'aluna-cabelo.webp', preco: 1200, cores: ['#d8b4fe', '#7c3aed'], poder: 'magico', dur: 20, recarga: 75,
-        frase: 'Hacker das cores: transforma qualquer tecla na tecla certa.' },
-      { id: 'p-leo', nome: 'Léo Turbo', img: P + 'aluno-celular.webp', preco: 800, cores: ['#7dd3fc', '#1d4ed8'], poder: 'xp2', dur: 30, recarga: 60,
-        frase: 'Sempre conectado, acelera tudo o que você aprende.' },
-      { id: 'p-davi', nome: 'Davi Código', img: P + 'p-davi-codigo.webp', preco: 1000, cores: ['#7dd3fc', '#ec4899'], poder: 'escudo', dur: 30, recarga: 60,
-        frase: 'Programador de firewalls: nenhum vírus passa por ele.' },
-      { id: 'p-bia', nome: 'Bia Wi-Fi', img: P + 'perfil.webp', preco: 600, cores: ['#67e8f9', '#1d56d6'], poder: 'relogio', dur: 30, recarga: 60,
-        frase: 'Controla o tempo com um toque na tela.' },
-      { id: 'p-bia-amor', nome: 'Bia Coração', img: P + 'perfil-sel.webp', preco: 700, cores: ['#fda4af', '#e11d48'], poder: 'cura', dur: 0, recarga: 120,
-        frase: 'Um aceno dela e todos os corações voltam a bater.' },
-      { id: 'p-kai', nome: 'Kai Fone', img: P + 'progresso.webp', preco: 900, cores: ['#fde68a', '#f97316'], poder: 'ima', dur: 25, recarga: 90,
-        frase: 'Escuta o barulhinho das moedas de longe.' },
-      { id: 'p-lia', nome: 'Lia Tablet', img: P + 'p-lia-tablet.webp', preco: 1100, cores: ['#67e8f9', '#c026d3'], poder: 'combo', dur: 25, recarga: 70,
-        frase: 'Organiza tudo no tablet: cada acerto seguido vira um combo.' },
-      { id: 'p-glitch', nome: 'Glitch 07', img: P + 'p-glitch-07.webp', preco: 1800, cores: ['#5eead4', '#0f766e'], poder: 'sobrecarga', dur: 15, recarga: 100,
-        frase: 'Armadura hackeada: proteção total e XP em dobro, ao mesmo tempo.' },
-      { id: 'p-diretor', nome: 'Diretor Neon', img: P + 'p-diretor-neon.webp', preco: 750, cores: ['#fde047', '#0891b2'], poder: 'volta', dur: 0, recarga: 90,
+      /* Preço pelo poder: quanto mais vantagem, mais caro. Sempre acima dos avatares (que são só visuais).
+         Uma lição perfeita rende ~360 moedas: um Raro sai por umas 5 lições, um Épico por 8 a 10, um Lendário por 12 a 16.
+         raridade: raro, epico ou lenda (cor e selo do cartão). Ordem: raridade e, dentro dela, tipo do poder (tempo, proteção, XP, moedas). */
+      /* RAROS (1.500 a 1.900): poderes simples, que agem uma vez ou só no tempo */
+      { id: 'p-diretor', nome: 'Diretor Neon', img: P + 'p-diretor-neon.webp', preco: 1500, raridade: 'raro', cores: ['#fde047', '#0891b2'], poder: 'volta', dur: 0, recarga: 90,
         frase: 'Chefe do relógio: com um estalo, o cronômetro volta atrás.' },
-      { id: 'p-duda', nome: 'Duda Torcida', img: P + 'p-duda-torcida.webp', preco: 850, cores: ['#f9a8d4', '#eab308'], poder: 'torcida', dur: 20, recarga: 70,
+      { id: 'p-bia', /* id antigo mantido: quem já comprou continua com ela */ nome: 'Yumi Wi-Fi', img: P + 'p-bia-wifi.webp', preco: 1900, raridade: 'raro', cores: ['#67e8f9', '#1d56d6'], poder: 'relogio', dur: 30, recarga: 60,
+        frase: 'Controla o tempo com um toque na tela.' },
+      { id: 'p-bia-amor', nome: 'Bia Coração', img: P + 'perfil-sel.webp', preco: 1600, raridade: 'raro', cores: ['#fda4af', '#e11d48'], poder: 'cura', dur: 0, recarga: 120,
+        frase: 'Um aceno dela e todos os corações voltam a bater.' },
+      /* ÉPICOS (2.600 a 3.400): um poder forte de proteção, XP ou moedas */
+      { id: 'p-duda', nome: 'Duda Torcida', img: P + 'p-duda-torcida.webp', preco: 2800, raridade: 'epico', cores: ['#f9a8d4', '#eab308'], poder: 'torcida', dur: 20, recarga: 70,
         frase: 'Com a torcida dela, nenhum erro conta contra você.' },
-      { id: 'p-mel', nome: 'Mel Gamer', img: P + 'p-mel-gamer.webp', preco: 1600, cores: ['#f0abfc', '#db2777'], poder: 'ima2', dur: 20, recarga: 120,
-        frase: 'Joga valendo moedas: o ímã dela puxa o dobro.' },
-      { id: 'p-theo', nome: 'Theo VR', img: P + 'p-theo-vr.webp', preco: 1400, cores: ['#d9f99d', '#65a30d'], poder: 'vr', dur: 20, recarga: 90,
+      { id: 'p-davi', nome: 'Davi Código', img: P + 'p-davi-codigo.webp', preco: 3000, raridade: 'epico', cores: ['#7dd3fc', '#ec4899'], poder: 'escudo', dur: 30, recarga: 60,
+        frase: 'Programador de firewalls: nenhum vírus passa por ele.' },
+      { id: 'p-leo', nome: 'Léo Turbo', img: P + 'aluno-celular.webp', preco: 2600, raridade: 'epico', cores: ['#7dd3fc', '#1d4ed8'], poder: 'xp2', dur: 30, recarga: 60,
+        frase: 'Sempre conectado, acelera tudo o que você aprende.' },
+      { id: 'p-lia', nome: 'Lia Tablet', img: P + 'p-lia-tablet.webp', preco: 3200, raridade: 'epico', cores: ['#67e8f9', '#c026d3'], poder: 'combo', dur: 25, recarga: 70,
+        frase: 'Organiza tudo no tablet: cada acerto seguido vira um combo.' },
+      { id: 'p-kai', nome: 'Kai Fone', img: P + 'progresso.webp', preco: 3400, raridade: 'epico', cores: ['#fde68a', '#f97316'], poder: 'ima', dur: 25, recarga: 90,
+        frase: 'Escuta o barulhinho das moedas de longe.' },
+      /* LENDÁRIOS (4.200 a 5.800): poderes em dobro, triplo ou combinados */
+      { id: 'p-theo', nome: 'Theo VR', img: P + 'p-theo-vr.webp', preco: 4200, raridade: 'lenda', cores: ['#d9f99d', '#65a30d'], poder: 'vr', dur: 20, recarga: 90,
         frase: 'Entra na realidade virtual: o tempo para e o XP dobra.' },
-      { id: 'p-kai-lenda', nome: 'Kai Lendário', img: P + 'progresso-sel.webp', preco: 1500, cores: ['#f9a8d4', '#9333ea'], poder: 'xp3', dur: 15, recarga: 90,
+      { id: 'p-glitch', nome: 'Glitch 07', img: P + 'p-glitch-07.webp', preco: 5200, raridade: 'lenda', cores: ['#5eead4', '#0f766e'], poder: 'sobrecarga', dur: 15, recarga: 100,
+        frase: 'Armadura hackeada: proteção total e XP em dobro, ao mesmo tempo.' },
+      { id: 'p-nova', nome: 'Nova Pixel', img: P + 'aluna-cabelo.webp', preco: 5800, raridade: 'lenda', cores: ['#d8b4fe', '#7c3aed'], poder: 'magico', dur: 20, recarga: 75,
+        frase: 'Hacker das cores: transforma qualquer tecla na tecla certa.' },
+      { id: 'p-kai-lenda', nome: 'Kai Lendário', img: P + 'progresso-sel.webp', preco: 4600, raridade: 'lenda', cores: ['#f9a8d4', '#9333ea'], poder: 'xp3', dur: 15, recarga: 90,
         frase: 'A versão lendária do Kai: uma tempestade de experiência.' },
+      { id: 'p-mel', nome: 'Mel Gamer', img: P + 'p-mel-gamer.webp', preco: 5000, raridade: 'lenda', cores: ['#f0abfc', '#db2777'], poder: 'ima2', dur: 20, recarga: 120,
+        frase: 'Joga valendo moedas: o ímã dela puxa 9,50 moedas a cada acerto.' },
     ],
     /* Avatares em imagem (assets/avatares/, 320 px). grupo: pessoas, bichos ou estilo (os filtros da loja).
        lenda: true = versão lendária (de ouro, bem mais cara). Cada normal vem seguido do seu lendário.

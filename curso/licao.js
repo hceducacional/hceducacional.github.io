@@ -779,7 +779,7 @@
       const x = powerOn('combo') ? Math.min(20, 5 + 5 * pw.streak++) : powerOn('xp3') ? 15 : powerOn('xp2') ? 10 : 5;
       st.hits++; st.xp += x; gain(x); paintStats(); spark(); kb?.flash(k, true);
       if (powerOn('ima')) pw.coins += .25;
-      if (powerOn('ima2')) pw.coins += .5;
+      if (powerOn('ima2')) pw.coins += 9.5;
       score(true);
     }
     function miss(k) {
@@ -798,7 +798,7 @@
        não conta (miss); xp2/xp3 → hit() dá o dobro/triplo de XP; relogio → o tempo da lição não anda;
        ima → cada acerto junta 0,25 moeda (creditada quando o poder acaba); cura → vidas cheias na hora.
        Poderes novos: combo → acertos seguidos valem cada vez mais XP; perdao → o erro não conta, mas a tecla certa continua
-       valendo; ima2 → 0,5 moeda por acerto; volta → tira 15 s do cronômetro na hora. Alguns poderes juntam efeitos (EFEITOS). */
+       valendo; ima2 → 9,5 moedas por acerto; volta → tira 15 s do cronômetro na hora. Alguns poderes juntam efeitos (EFEITOS). */
     let PW = window.HC_loja?.power() || null; // troca na tela de escolha de personagem (pickChar), antes de começar
     const pw = { until: 0, ready: 0, timer: 0, coins: 0, banked: 0, streak: 0 };
     const EFEITOS = { sobrecarga: ['escudo', 'xp2'], torcida: ['perdao'], vr: ['relogio', 'xp2'] }; // poder → efeitos que ele liga
