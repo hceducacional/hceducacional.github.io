@@ -2009,6 +2009,10 @@ body.modal-open { overflow: hidden; }
 .us-pill.colab svg { width: 13px; height: 13px; }
 .us-colab-btn.on { background: #7b3fd0; color: #fff; border-color: #7b3fd0; }
 .us-colab-btn.on:hover { background: #6430b3; }
+.us-pill.com { display: inline-flex; align-items: center; gap: 5px; background: #fff1e0; color: #c2410c; }
+.us-pill.com svg { width: 13px; height: 13px; }
+.us-com-btn.on { background: #ea580c; color: #fff; border-color: #ea580c; }
+.us-com-btn.on:hover { background: #c2410c; }
 .us-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .us-actions .btn-dark.sm, .us-actions .btn-soft.sm { display: inline-flex; flex-direction: row; overflow: visible; border-radius: 999px; box-shadow: none; height: 34px; padding: 0 14px; font-size: 13.5px; margin-right: 4px; }
 .us-actions .btn-soft.sm:not(.on) { background: #fff; }
