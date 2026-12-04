@@ -182,8 +182,6 @@
           <span class="ljh-hero-bg"><i></i><i></i><i></i><span class="ljh-rays"></span><span class="ljh-ring" style="--n:${hero.length * 2}">${[...hero, ...hero.slice(2), ...hero.slice(0, 2)].map((it, k) => `<em style="--k:${k};--c1:${it.cores[0]};--c2:${it.cores[1]}"><b>${svg(H.PODERES[it.poder]?.ico)}</b></em>`).join('')}</span><span class="ljh-ring r2" style="--n:${hero.length * 2}">${[...hero.slice(1), hero[0], ...hero.slice(3), ...hero.slice(0, 3)].map((it, k) => `<em style="--k:${k};--c1:${it.cores[0]};--c2:${it.cores[1]}"><b>${svg(H.PODERES[it.poder]?.ico)}</b></em>`).join('')}</span></span>
           <span class="ljh-hero-txt">
             <span class="ljh-hero-top"><span class="ljh-globe">${svg('star')}</span><span><b class="ljh-hero-t">${V.hero.t}</b><small>${V.hero.d}</small></span></span>
-            ${nv ? `<span class="ljh-hero-it"><span class="ljh-hero-th" style="--c1:${nv.cores[0]};--c2:${nv.cores[1]}"><img src="${nv.img}" alt="" draggable="false" decoding="async"></span>
-              <span><b>${esc(nv.nome)}</b><small>${esc(H.PODERES[nv.poder]?.nome || '')}</small></span></span>` : ''}
             <span class="ljh-hero-tag">${svg('bolt')}<span><small>${V.hero.tag}</small><b>${nPers} personagens na loja</b></span></span>
           </span>
           <span class="ljh-hero-chars" aria-hidden="true">${hero.map((it, k) => `<img class="ljh-hc" src="${it.img}" alt="" draggable="false" decoding="async" style="--k:${k};--d:${Math.abs(k - mid)};--x:${((k + .5) / hero.length * 100).toFixed(1)}%">`).join('')}</span>
@@ -202,7 +200,7 @@
           </div>` : ''}
           <div class="ljh-cell ljh-pw">
             <button class="ljh-card ljh-c" type="button" data-go="${tabOf('poderes')}" data-id="${pws[0]?.id || ''}" style="--i:2">
-              <span class="ljh-bg ljh-bg-pw">${[0, 1, 2, 3, 4, 5].map((k) => `<i style="--k:${k}"></i>`).join('')}</span>
+              <span class="ljh-bg ljh-bg-pw"></span>
               <span class="ljh-pws">${pws.map((it, k) => `<img src="${it.img}" alt="" draggable="false" decoding="async" style="--k:${k}">`).join('')}</span>
               ${NEW}${badge('bolt', '#fdba74', '#f97316')}
               <span class="ljh-label orange"><b>Novos poderes</b><small>${pws.map((x) => x.nome).join(', ')}</small></span>

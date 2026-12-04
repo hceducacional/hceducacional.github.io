@@ -531,7 +531,7 @@
 .ljh-globe { flex: none; display: grid; place-items: center; width: clamp(44px, 4.2vw, 62px); aspect-ratio: 1; border-radius: 50%; color: #0ea5e9; background: #fff; box-shadow: 0 8px 18px -8px rgba(3, 105, 161, .8); }
 .ljh-globe svg { width: 58%; height: 58%; fill: #fbbf24; stroke: #f59e0b; }
 .ljh-hero-top > span:last-child { display: flex; flex-direction: column; min-width: 0; }
-.ljh-hero-t { font-size: clamp(26px, min(3vw, 5.4vh), 50px); font-weight: 900; letter-spacing: -.045em; line-height: .95; text-shadow: 0 3px 0 rgba(3, 105, 161, .35); }
+.ljh-hero-t { font-size: clamp(30px, min(3.6vw, 6.6vh), 62px); font-weight: 900; letter-spacing: -.045em; line-height: .95; text-shadow: 0 3px 0 rgba(3, 105, 161, .35); }
 .ljh-hero-top small { margin-top: 4px; font-size: clamp(12px, 1vw, 15px); font-weight: 700; opacity: .92; }
 .ljh-hero-it { display: flex; align-items: center; gap: 12px; }
 .ljh-hero-th { flex: none; position: relative; width: clamp(42px, 3.6vw, 58px); aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: linear-gradient(160deg, var(--c1), var(--c2)); box-shadow: 0 0 0 3px rgba(255, 255, 255, .85); }
@@ -544,6 +544,7 @@
   clip-path: inset(-50% -30% 0 -30%); } /* corta na borda de baixo do cartão: da cintura para baixo fica dentro, o resto sai por cima */
 .ljh-hc { position: absolute; bottom: -31%; left: var(--x); height: calc(100% - var(--d) * 7%); width: auto; max-width: none; transform: translateX(-50%); z-index: calc(10 - var(--d));
   filter: drop-shadow(0 14px 14px rgba(3, 60, 100, .35)); transform-origin: 50% 100%; transition: transform .45s var(--spring); }
+.ljh-hc:last-child { z-index: 9; } /* a última (Mel) fica na frente do vizinho: a mão dele passa por trás dela */
 .ljh-hero:hover .ljh-hc { transform: translateX(-50%) translateY(-3%) scale(1.03); }
 .ljh-hero:hover .ljh-hc:nth-child(2n) { transition-delay: .05s; }
 .ljh-go { position: absolute; left: clamp(-8px, -.4vw, -4px); bottom: -22px; z-index: 4; display: inline-flex; align-items: center; gap: 12px; padding: 6px 30px 6px 6px; border-radius: 99px;
@@ -584,7 +585,6 @@
 
 /* poderes */
 .ljh-bg-pw { background: radial-gradient(60% 90% at 50% 50%, #7c3aed, transparent 75%), linear-gradient(135deg, #1e1b4b, #312e81); }
-.ljh-bg-pw i { position: absolute; left: 50%; top: 50%; width: 140%; height: 18%; transform-origin: 0 50%; rotate: calc(var(--k) * 60deg); background: linear-gradient(90deg, rgba(250, 204, 21, .3), transparent 60%); }
 .ljh-pws { position: absolute; inset: 6% 6% 28% 6%; z-index: 2; display: flex; align-items: center; justify-content: center; gap: 4%; }
 .ljh-pws img { height: 92%; width: auto; max-width: 30%; object-fit: contain; filter: drop-shadow(0 10px 12px rgba(0, 0, 0, .45)); transition: transform .45s var(--spring); }
 .ljh-pws img:nth-child(2) { height: 112%; margin-top: -6%; }
@@ -690,3 +690,39 @@
 .ljh-ring.r2 b { animation-duration: 180s; animation-direction: normal; } /* o anel de fora gira ao contrário: o ícone acompanha o tempo e o sentido dele */
 @media (max-width: 860px) { .ljh-rays { width: 70%; right: -6%; } .ljh-ring { right: 6%; width: 44%; } .ljh-ring.r2 { width: 60%; right: -4%; } }
 @media (prefers-reduced-motion: reduce) { .ljh-rays, .ljh-ring, .ljh-ring b { animation: none; } }
+
+/* computador, aba Personagens: o preço e o botão de comprar/equipar ficam em cima da arte do personagem,
+   nos cantos de baixo da área colorida (a mesma altura da .lj-stage acima) */
+@media (min-width: 861px) {
+  .lj-card.k-personagens .lj-act { position: absolute; left: 0; right: 0; top: calc(clamp(220px, 35vh, 440px) - 74px); bottom: auto; z-index: 3;
+    margin: 0; padding: 0 18px; background: none; pointer-events: none; }
+  .lj-card.k-personagens .lj-act > * { pointer-events: auto; }
+  .lj-card.k-personagens .lj-act .lj-price, .lj-card.k-personagens .lj-act .lj-have { padding: 8px 16px 8px 8px; border-radius: 99px; background: rgba(255, 255, 255, .94);
+    box-shadow: 0 10px 22px -10px rgba(15, 23, 42, .45); }
+  .lj-card.k-personagens .lj-act .lj-btn { box-shadow: 0 0 0 3px rgba(255, 255, 255, .9), 0 12px 24px -10px rgba(15, 23, 42, .5); }
+}
+
+/* cartão grande do destaque: fundo com as cores do personagem (brilho no meio, cantos rosa e anil, raios girando)
+   e o personagem bem maior, cortado na borda de baixo do cartão (da coxa para cima aparece, a cabeça sai por cima) */
+.ljh-bg-spot { background:
+  radial-gradient(50% 62% at 50% 44%, color-mix(in srgb, var(--c1) 80%, #fff) 0%, color-mix(in srgb, var(--c1) 45%, transparent) 38%, transparent 72%),
+  radial-gradient(55% 75% at 100% 100%, rgba(236, 72, 153, .55), transparent 62%),
+  radial-gradient(55% 75% at 0% 0%, rgba(99, 102, 241, .6), transparent 62%),
+  linear-gradient(160deg, color-mix(in srgb, var(--c2) 70%, #0b1026), #0b1026 85%); }
+.ljh-bg-spot::before { content: ''; position: absolute; left: 50%; top: 44%; width: 130%; aspect-ratio: 1; translate: -50% -50%; opacity: .5;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 255, 255, .22) 0 8deg, transparent 8deg 20deg);
+  -webkit-mask: radial-gradient(closest-side, #000 20%, transparent 75%); mask: radial-gradient(closest-side, #000 20%, transparent 75%); animation: ljSpin 120s linear infinite; }
+.ljh-bg-spot::after { content: ''; position: absolute; inset: 0; opacity: .35;
+  background-image: radial-gradient(rgba(255, 255, 255, .5) 1px, transparent 1.5px); background-size: 18px 18px;
+  -webkit-mask: linear-gradient(180deg, transparent 30%, #000); mask: linear-gradient(180deg, transparent 30%, #000); }
+.ljh-bg-spot i { z-index: 1; border-color: rgba(255, 255, 255, .35); border-style: dashed; animation: ljSpin 90s linear infinite; }
+.ljh-bg-spot i + i { animation-duration: 150s; animation-direction: reverse; }
+.ljh-spot { bottom: -50%; height: 165%; clip-path: inset(-10% -30% 30.3% -30%); }
+@media (max-width: 860px) { .ljh-spot { bottom: -40%; height: 150%; clip-path: inset(-10% -30% 26.7% -30%); } }
+@media (prefers-reduced-motion: reduce) { .ljh-bg-spot::before, .ljh-bg-spot i { animation: none; } }
+
+/* aba Início (computador): topo e abas um pouco mais baixos, colados no banner (o banner não sai do lugar) */
+@media (min-width: 861px) {
+  .lj.home .lj-head { margin-top: clamp(14px, 3vh, 34px); }
+  .lj.home .lj-home { padding-top: clamp(18px, 3.6vh, 44px); }
+}
