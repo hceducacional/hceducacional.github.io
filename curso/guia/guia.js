@@ -119,7 +119,7 @@
     const balao = lay.querySelector('.gd-balao'), balaoTxt = balao.querySelector('p');
     const balaoV = balaoTxt.querySelector('.gd-v'), balaoR = balaoTxt.querySelector('.gd-r');
     if (opts.instrutor) balao.querySelector('.gd-balao-nome').textContent = opts.instrutor.nome;
-    let digT = 0;
+    let digT = 0, digFim = null; /* digFim: avisa quando a frase terminar de se digitar */
     const cur = lay.querySelector('.gd-cursor');
 
     /* barra do topo + aviso do professor */
@@ -203,9 +203,10 @@
     function dizer(txt, tipo = '', voz = true) {
       if (tipo === '') msgAtual = txt;
       /* a mensagem vai se digitando; o resto fica invisível segurando o tamanho do balão */
-      clearInterval(digT);
+      clearInterval(digT); digFim?.();
+      let pronto; const terminou = new Promise((r) => { pronto = digFim = () => { if (digFim === pronto) digFim = null; r(); }; });
       const t = String(txt);
-      if (reduz || !t) { balaoV.textContent = t; balaoR.textContent = ''; balaoTxt.classList.remove('digitando'); }
+      if (reduz || !t) { balaoV.textContent = t; balaoR.textContent = ''; balaoTxt.classList.remove('digitando'); pronto(); }
       else {
         let k = 0;
         balaoV.textContent = ''; balaoR.textContent = t; balaoTxt.classList.add('digitando');
@@ -213,13 +214,14 @@
         digT = setInterval(() => {
           k = Math.min(t.length, k + passo);
           balaoV.textContent = t.slice(0, k); balaoR.textContent = t.slice(k);
-          if (k >= t.length) { clearInterval(digT); balaoTxt.classList.remove('digitando'); }
+          if (k >= t.length) { clearInterval(digT); balaoTxt.classList.remove('digitando'); pronto(); }
         }, 24);
       }
       balao.className = `gd-balao on ${tipo}${opts.instrutor ? ' com-instrutor' : ''}${balao.parentNode !== lay ? ' encaixado' : ''}`;
       const inn = balao.firstElementChild; inn.classList.remove('pop'); void inn.offsetWidth; inn.classList.add('pop');
       posBalao();
       if (voz) falar(txt);
+      return terminou;
     }
     function posBalao() {
       if (!balao.classList.contains('on') || balao.parentNode !== lay) return;
@@ -439,8 +441,9 @@
       pintaBarra();
       marcaOk(alvoEl);
       cur.classList.add('descansa');
-      dizer(P.ok || ELOGIOS[Math.floor(Math.random() * ELOGIOS.length)], 'ok', false);
-      await wait(reduz ? 400 : 950);
+      /* deixa a frase do instrutor terminar e espera 2 s antes de seguir para o próximo passo */
+      await dizer(P.ok || ELOGIOS[Math.floor(Math.random() * ELOGIOS.length)], 'ok', false);
+      await wait(reduz ? 800 : 2000);
       if (g !== gen || !vivo) return;
       try { P.sair?.(ctx, api); } catch {}
       if (i + 1 < passos.length) rodar(i + 1);

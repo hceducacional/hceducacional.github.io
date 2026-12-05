@@ -115,8 +115,10 @@
           <span class="pa-top-coin" title="${fmt(a.moedas)} moedas HC pela conclusão"><img src="${MOEDA}" alt="" draggable="false">${fmt(a.moedas)}</span>
         </header>
         <div class="pg-barra"></div>
-        <div class="pg-instrutor"></div>
-        <section class="pg-aula" id="pg-aula" aria-live="polite"></section>
+        <div class="pg-aulawrap">
+          <aside class="pg-instrutor"><div class="pg-inst-fig" aria-hidden="true"></div><div class="pg-inst-fala"></div></aside>
+          <section class="pg-aula" id="pg-aula" aria-live="polite"></section>
+        </div>
         <div class="pg-grid">
           <main class="pg-ed" id="pg-editor"></main>
           <aside class="pg-lado">
@@ -251,6 +253,15 @@
     /* enquadramento do rosto no balão: [posição do topo %, largura %, centro horizontal % (opcional)] para quem tem o rosto mais abaixo na foto */
     const ROSTO = { 'p-diretor': [6, 250], 'p-nova': [-50, 250, 30], 'p-kai-lenda': [-8, 250], 'p-renan': [-30, 230] };
     if (instrutor) instrutor = { ...instrutor, rosto: ROSTO[instrutor.id] };
+    /* widget do instrutor nas mini-aulas: o personagem inteiro, com o nome, e a fala logo abaixo */
+    if (instrutor) {
+      const RAR = { raro: 'Raro', epico: 'Épico', lenda: 'Lendário' };
+      const fig = $('.pg-inst-fig');
+      fig.style.setProperty('--a', instrutor.cores?.[0] || '#7dd3fc'); fig.style.setProperty('--b', instrutor.cores?.[1] || '#2563eb');
+      fig.innerHTML = `<i class="pg-inst-luz"></i><img src="${instrutor.img}" alt="" draggable="false">
+        <div class="pg-inst-id"><small>Seu instrutor${RAR[instrutor.raridade] ? ` · ${RAR[instrutor.raridade]}` : ''}</small><b></b></div>`;
+      fig.querySelector('b').textContent = instrutor.nome;
+    }
     /* o guia: retoma de onde parou */
     guia = HC_guia.iniciar({
       roteiro: R.id,
@@ -261,9 +272,9 @@
       logo: 'assets/icons/logo-hc.webp',
       instrutor,
       margemTopo: 12,
-      /* o instrutor fica num lugar só dele: em cima da tela nas mini-aulas e no alto da coluna da direita no editor
+      /* o instrutor fica num lugar só dele: num widget ao lado da tela nas mini-aulas (em cima dela, em tela estreita) e no alto da coluna da direita no editor
          (em tela estreita, a coluna vai para baixo do editor: aí o balão flutua perto do passo) */
-      balaoEm: (P) => (P.tela ? $('.pg-instrutor') : innerWidth > 1100 ? $('.pg-lado-instrutor') : null),
+      balaoEm: (P) => (P.tela ? $('.pg-inst-fala') : innerWidth > 1100 ? $('.pg-lado-instrutor') : null),
       nomeAluno: U.nome().split(/\s+/).slice(0, 2).join(' ') || 'Aluno',
       inicio: st.passo,
       chamado: st.chamado,

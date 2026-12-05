@@ -49,6 +49,30 @@
 /* lugar do balão do instrutor nas mini-aulas: entre a barra e a tela, sem cobrir nada */
 .pg-instrutor { display: none; max-width: 1100px; margin: 0 auto 14px; min-height: 92px; }
 .pg.modo-aula .pg-instrutor { display: flex; align-items: center; justify-content: center; }
+.pg-inst-fig { display: none; }
+
+/* tela larga: o instrutor vira um widget ao lado da mini-aula, com o personagem inteiro */
+@media (min-width: 1200px) {
+  .pg.modo-aula .pg-aulawrap { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 22px; max-width: 1420px; margin: 0 auto; align-items: start; }
+  .pg.modo-aula .pg-aulawrap .pg-aula { max-width: none; margin: 0; }
+  .pg.modo-aula .pg-instrutor { position: sticky; top: 16px; display: flex; flex-direction: column; align-items: stretch; gap: 0; max-width: none; margin: 0; min-height: 0;
+    border-radius: 30px; background: #fff; overflow: hidden; box-shadow: 0 0 0 1px var(--line) inset, 0 24px 50px -34px rgba(15, 23, 42, .45); }
+  .pg-inst-fig:not(:empty) { position: relative; display: block; height: 450px; overflow: hidden;
+    background: radial-gradient(120% 80% at 50% 100%, color-mix(in srgb, var(--a) 55%, #fff), transparent 70%), linear-gradient(160deg, color-mix(in srgb, var(--b) 18%, #fff), #fff 75%); }
+  .pg-inst-luz { display: none; position: absolute; left: 50%; bottom: 46px; width: 210px; height: 34px; border-radius: 50%; transform: translateX(-50%); background: radial-gradient(closest-side, color-mix(in srgb, var(--b) 35%, transparent), transparent); }
+  /* mais perto: da cabeça até perto do joelho (o resto fica cortado pela borda do cartão) */
+  .pg-inst-fig img { position: absolute; left: 50%; top: 14px; height: 720px; width: auto; max-width: none; object-fit: contain; transform: translateX(-50%); animation: pgInstRespira 4.5s ease-in-out infinite; }
+  .pg-inst-id { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 20px 14px; background: rgba(255, 255, 255, .92); box-shadow: 0 -1px 0 var(--line); }
+  .pg-inst-id small { display: block; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--b); }
+  .pg-inst-id b { display: block; font-size: 22px; font-weight: 800; color: #0f172a; letter-spacing: -.01em; }
+  .pg-inst-fala { padding: 8px 10px 12px; }
+  .pg-inst-fala .gd-balao.encaixado { width: 100%; max-width: none; }
+  .pg .pg-inst-fala .gd-balao.encaixado .gd-balao-in { box-shadow: none; background: #f3f6fd; border-radius: 20px; padding: 14px 16px; }
+  .pg-inst-fala .gd-balao-av, .pg-inst-fala .gd-balao-nome { display: none; }
+  .pg-inst-fala .gd-balao p { font-size: 18px; line-height: 1.45; min-height: 3em; }
+}
+@keyframes pgInstRespira { 0%, 100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(-5px); } }
+@media (prefers-reduced-motion: reduce) { .pg-inst-fig img { animation: none; } }
 .pg.modo-aula .pg-grid { display: none; }
 
 /* grade: editor + painel */
@@ -64,6 +88,13 @@
 .pg-lado-instrutor .gd-balao.encaixado { width: 100%; max-width: none; }
 .pg-lado-instrutor .gd-balao-in { box-shadow: 0 0 0 2px #bfdbfe inset, 0 18px 34px -24px rgba(37, 99, 235, .6); }
 .pg-lado-instrutor .gd-balao p { font-size: 16.5px; }
+/* cartão maior: o personagem num retrato alto, cortado da cabeça até a cintura (mais perto) */
+.pg .pg-lado-instrutor .gd-balao.encaixado .gd-balao-in { align-items: stretch; gap: 16px; padding: 12px 18px 12px 12px; min-height: 172px; }
+.pg-lado-instrutor .gd-balao-av { width: 118px; height: auto; min-height: 148px; border-radius: 22px; }
+.pg-lado-instrutor .gd-balao-av img { left: 50%; top: 10px; width: auto; height: 430px; }
+.pg-lado-instrutor .gd-balao-tx { align-self: center; }
+.pg-lado-instrutor .gd-balao-nome { font-size: 12.5px; }
+.pg-lado-instrutor .gd-balao p { font-size: 17.5px; line-height: 1.4; }
 
 /* checklist: sempre à vista, marca sozinho */
 .pg-check { flex: none; padding: 12px 12px 10px; }
@@ -133,6 +164,7 @@ body.pg-imersivo .sidebar, body.pg-imersivo .topbar-wrap, body.pg-imersivo .tabb
 body.pg-imersivo .content { margin-left: 0; padding: 18px 28px 48px; }
 body.pg-imersivo .pg .pa-top, body.pg-imersivo .pg .gd-barra.inline, body.pg-imersivo .pg-grid { max-width: 1560px; }
 body.pg-imersivo .pg-aula, body.pg-imersivo .pg-instrutor { max-width: 1240px; }
+body.pg-imersivo .pg.modo-aula .pg-aulawrap { max-width: 1560px; }
 body.pg-imersivo .pg-grid { grid-template-columns: minmax(0, 1fr) 380px; }
 body.pg-imersivo .pg-lado { top: 16px; height: calc(100vh - 32px); }
 body.pg-imersivo .hc-tb { top: 10px; }
