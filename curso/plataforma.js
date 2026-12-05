@@ -1052,13 +1052,16 @@ window.HC_cashFmt = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR', {
     const box = view.querySelector('#pf-pas'); if (!box) return;
     Promise.all(PRATICAS_FILES.map(load)).then(() => box.isConnected && window.HC_praticas.section(box, rowDots)).catch(() => box.remove());
   }
-  async function openPratica(view, cod) {
-    if (!window.HC_praticas) view.innerHTML = '<div class="wrap"><p class="me-loading">Abrindo a atividade…</p></div>';
-    try { await Promise.all(PRATICAS_FILES.map(load)); }
+  /* Modo Guiado (curso/guiado.js): a atividade toda dentro do site, com o cursor-guia (curso/guia/) */
+  const GUIADO_FILES = ['curso/guia/guia.css', 'curso/guia/guia.js', 'curso/guiado.css', 'curso/guiado.js'];
+  async function openPratica(view, cod, guiado) {
+    if (!window.HC_praticas || (guiado && !window.HC_guiado)) view.innerHTML = '<div class="wrap"><p class="me-loading">Abrindo a atividade…</p></div>';
+    try { await Promise.all(PRATICAS_FILES.map(load)); if (guiado) await Promise.all(GUIADO_FILES.map(load)); }
     catch { view.innerHTML = '<div class="wrap"><p class="me-loading">Não foi possível abrir a atividade. Verifique a internet e tente de novo.</p></div>'; return; }
     if (!view.isConnected) return;
-    pageBg(view); // o mesmo fundo das disciplinas: um cenário de cores sorteado a cada entrada
-    window.HC_praticas.open(view, cod, load);
+    if (!guiado) pageBg(view); // o mesmo fundo das disciplinas (o Modo Guiado tem fundo claro próprio, no tom da Loja)
+    if (guiado) window.HC_guiado.open(view, cod, load);
+    else window.HC_praticas.open(view, cod, load);
   }
   function treinoSection(view) {
     const box = view.querySelector('#pf-mjs'); if (!box) return;
@@ -1137,7 +1140,8 @@ window.HC_cashFmt = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR', {
     const p = opt.chip ? null : progress(n), num = opt.chip ? opt.chip.num : String(n).padStart(2, '0');
     const what = opt.sub || (p?.done ? 'Refazer a lição' : p && p.lvl > 0 ? `Continuando · Nível ${Math.min(p.lvl + 1, p.total)} de ${p.total}` : 'Começando agora');
     const sb = document.querySelector('.sidebar');
-    const left = sb && getComputedStyle(sb).display !== 'none' ? Math.max(0, Math.round(sb.getBoundingClientRect().right)) : 0;
+    // opt.cheia: cobre a tela toda, até a barra lateral (atividades imersivas, que escondem a barra do site)
+    const left = !opt.cheia && sb && getComputedStyle(sb).display !== 'none' ? Math.max(0, Math.round(sb.getBoundingClientRect().right)) : 0;
     const el = document.createElement('div');
     el.className = 'pfi' + (opt.cls ? ' ' + opt.cls : ''); el.style.left = left + 'px'; el.setAttribute('aria-hidden', 'true');
     el.innerHTML = `
@@ -1734,12 +1738,12 @@ window.HC_cashFmt = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR', {
   }
 
   function render(view, sub = '') {
-    const ln = /^licao-(\d+)$/.exec(sub), cn = /^conteudo-([\w-]+)$/.exec(sub), dn = /^disciplina-([\w-]+)$/.exec(sub), mj = /^minijogo-(MJ-\d+)(?:-(\d+))?$/.exec(sub); const jg = /^jogo-(JC-\d+)$/.exec(sub); const pa = /^pratica-(AP-\d+)$/.exec(sub);
+    const ln = /^licao-(\d+)$/.exec(sub), cn = /^conteudo-([\w-]+)$/.exec(sub), dn = /^disciplina-([\w-]+)$/.exec(sub), mj = /^minijogo-(MJ-\d+)(?:-(\d+))?$/.exec(sub); const jg = /^jogo-(JC-\d+)$/.exec(sub); const pa = /^pratica-(AP-\d+)(-guiado)?$/.exec(sub);
     mergeExtras();
     if (ln) return openLesson(view, +ln[1]);
     if (mj) return openTreino(view, mj[1], +mj[2] || 0);
     if (jg) return openJogo(view, jg[1]);
-    if (pa) return openPratica(view, pa[1]);
+    if (pa) return openPratica(view, pa[1], !!pa[2]);
     if (cn) return openContPage(view, cn[1]);
     if (dn) return discPage(view, dn[1]);
     courseBg();

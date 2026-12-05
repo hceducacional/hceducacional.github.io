@@ -661,3 +661,31 @@
   .pa-soon *, .pa-soon-tape { animation: none !important; }
   .pa-soon-trend { stroke-dashoffset: 0; }
 }
+
+/* escolha do modo (Modo Guiado ou Google Docs) — cartão claro como a Loja */
+.pa-modo { position: fixed; inset: 0; z-index: 9500; display: grid; place-items: center; padding: 18px; background: rgba(15, 23, 42, .5); opacity: 0; transition: opacity .25s; }
+.pa-modo.in { opacity: 1; }
+.pa-modo-card { position: relative; width: min(640px, 100%); padding: 28px 24px 24px; border-radius: 32px; background: linear-gradient(180deg, #fff, #f7f9fd); color: #0f172a; text-align: center;
+  box-shadow: 0 34px 70px -24px rgba(15, 23, 42, .55); transform: translateY(14px) scale(.97); transition: transform .35s cubic-bezier(.3, 1.4, .5, 1); }
+.pa-modo.in .pa-modo-card { transform: none; }
+.pa-modo-x { position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: #f1f5f9; color: #475569; cursor: pointer; }
+.pa-modo-x svg { width: 16px; height: 16px; }
+.pa-modo-card small { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #2563eb; }
+.pa-modo-card h3 { margin: 6px 0 4px; font-size: 26px; font-weight: 800; letter-spacing: -.02em;
+  background: linear-gradient(90deg, #18b4d4, #2563eb 50%, #7c3aed); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.pa-modo-card > p { margin: 0 0 18px; color: #64748b; font-size: 15px; }
+.pa-modo-g { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pa-modo-op { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 18px; border: 0; border-radius: 24px; text-align: left; font: inherit; cursor: pointer;
+  transition: transform .25s cubic-bezier(.3, 1.4, .5, 1), box-shadow .25s; }
+.pa-modo-op:hover, .pa-modo-op:focus-visible { transform: translateY(-3px); outline: none; }
+.pa-modo-op.guiado { background: linear-gradient(150deg, #38bdf8, #2563eb 55%, #7c3aed); color: #fff; box-shadow: 0 18px 34px -18px #2563eb; }
+.pa-modo-op.docs { background: #fff; color: #0f172a; box-shadow: 0 0 0 1px #e2e8f0 inset, 0 14px 28px -20px rgba(15, 23, 42, .5); }
+.pa-modo-op.docs:hover { box-shadow: 0 0 0 2px #93c5fd inset, 0 14px 28px -18px rgba(37, 99, 235, .5); }
+.pa-modo-ic { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 15px; background: rgba(255, 255, 255, .22); }
+.pa-modo-op.docs .pa-modo-ic { background: #dbeafe; color: #2563eb; }
+.pa-modo-ic svg { width: 23px; height: 23px; }
+.pa-modo-op b { font-size: 18px; font-weight: 800; }
+.pa-modo-op em { position: absolute; top: 16px; right: 16px; padding: 4px 9px; border-radius: 99px; background: #fde68a; color: #451a03; font: 800 11px/1 Inter, sans-serif; font-style: normal; }
+.pa-modo-d { font-size: 13.5px; line-height: 1.45; opacity: .9; }
+.pa-modo-op.docs .pa-modo-d { color: #64748b; opacity: 1; }
+@media (max-width: 560px) { .pa-modo-g { grid-template-columns: 1fr; } }

@@ -85,7 +85,7 @@
     {
       cod: 'AP-01', titulo: 'Pesquisa e Resumo no Google Docs', curto: 'Pesquisa e Resumo', sub: 'Pesquisar, resumir e organizar textos',
       txt: 'Pesquise um tema na internet, escreva um resumo com as suas palavras e monte um documento caprichado no Google Docs.',
-      moedas: 1000, c: '37, 99, 235', professor: 'José Mateus de Sousa',
+      moedas: 1000, c: '37, 99, 235', professor: 'José Mateus de Sousa', guiado: true,
     },
   ];
   const ativ = (cod) => ATIVIDADES.find((a) => a.cod === cod);
@@ -258,13 +258,59 @@
     if (!box.isConnected) return;
     box.innerHTML = sectionHTML();
     const row = box.querySelector('#pf-pa-row');
-    const abre = (c) => { location.hash = `#informatica/pratica-${c.dataset.pa}`; };
+    const abre = async (c) => {
+      const a = ativ(c.dataset.pa);
+      const modo = a?.guiado ? await escolheModo(a) : 'docs';
+      if (!modo) return;
+      const go = () => { location.hash = `#informatica/pratica-${a.cod}${modo === 'guiado' ? '-guiado' : ''}`; };
+      if (modo !== 'guiado' || !window.HC_intro || matchMedia('(prefers-reduced-motion: reduce)').matches) return go();
+      /* a mesma abertura das lições (faixas brancas e o logo da Plataforma de Informática); com a tela branca,
+         a atividade monta por trás e a abertura sai quando ela fica pronta (curso/guiado.js chama HC_intro.end) */
+      window.HC_intro.play(0, { titulo: a.curto || a.titulo }, { label: 'Carregando a atividade', min: 4300, loadMs: 2300, cheia: true, cls: 'pfi-cheia',
+        chip: { num: a.cod.replace('AP-', ''), titulo: a.curto || a.titulo, small: 'Atividade prática · Modo Guiado' } });
+      setTimeout(go, window.HC_intro.PEAK);
+    };
     box.querySelectorAll('[data-pa]').forEach((c) => {
       c.addEventListener('click', () => abre(c));
       c.addEventListener('keydown', (e) => { if (e.target !== c) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abre(c); } });
     });
     box.querySelectorAll('[data-padir]').forEach((b) => b.addEventListener('click', () => row.scrollBy({ left: +b.dataset.padir * row.clientWidth * .8, behavior: 'smooth' })));
     onRow?.(row);
+  }
+
+  /* Modo Guiado (tudo dentro do site, com o cursor-guia) ou Modo Google Docs (o roteiro de sempre) */
+  function escolheModo(a) {
+    return new Promise((ok) => {
+      document.querySelector('.pa-modo')?.remove();
+      const el = document.createElement('div');
+      el.className = 'pa-modo'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Escolha o modo');
+      el.innerHTML = `
+        <div class="pa-modo-card">
+          <button type="button" class="pa-modo-x" data-m="" aria-label="Fechar">${SVG('<path d="M18 6 6 18M6 6l12 12"/>', 2.4)}</button>
+          <small>Atividade prática</small>
+          <h3>${esc(a.curto || a.titulo)}</h3>
+          <p>Como você quer fazer a atividade?</p>
+          <div class="pa-modo-g">
+            <button type="button" class="pa-modo-op guiado" data-m="guiado">
+              <span class="pa-modo-ic">${SVG('<path d="M4 4l7.07 17 2.51-7.39L21 11.07z"/>', 2.2)}</span>
+              <b>Modo Guiado</b><em>Recomendado</em>
+              <span class="pa-modo-d">Tudo aqui no site. Um cursor mostra cada passo, com mini-aulas e ajuda.</span>
+            </button>
+            <button type="button" class="pa-modo-op docs" data-m="docs">
+              <span class="pa-modo-ic">${SVG('<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M10 9H8M16 13H8M16 17H8"/>', 2.2)}</span>
+              <b>Modo Google Docs</b>
+              <span class="pa-modo-d">O roteiro passo a passo, fazendo o documento no Google Docs.</span>
+            </button>
+          </div>
+        </div>`;
+      document.body.append(el);
+      requestAnimationFrame(() => el.classList.add('in'));
+      const fecha = (m) => { el.classList.remove('in'); setTimeout(() => el.remove(), 250); removeEventListener('keydown', esc_); ok(m || null); };
+      const esc_ = (e) => { if (e.key === 'Escape') fecha(null); };
+      addEventListener('keydown', esc_);
+      el.addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (b) fecha(b.dataset.m); else if (e.target === el) fecha(null); });
+      setTimeout(() => el.querySelector('.guiado')?.focus(), 100);
+    });
   }
 
   /* =========================================================
@@ -742,5 +788,5 @@
     drawStage(1);
   }
 
-  window.HC_praticas = { ATIVIDADES, section, open, carregar, progresso: prog };
+  window.HC_praticas = { ATIVIDADES, section, open, carregar, progresso: prog, util: { ativ, liberar, esc, fmt, nome, primeiro, I, MOEDA, uid, sha, SENHA, irBanco } };
 })();
