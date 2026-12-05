@@ -887,3 +887,12 @@
   .lj-modal { position: fixed; inset: 0; z-index: 60; padding: 16px 16px calc(96px + env(safe-area-inset-bottom)); }
   .lj-mbox { padding: 24px 18px 18px; border-radius: 28px; }
 }
+
+/* habilidade do personagem no Overclock Match (vitrine da loja): cartão escuro com as cores do jogo */
+.lj-pw-onde { display: block; margin-bottom: 1px; font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--mut); }
+.lj-power.lj-match { color: #fff; background: radial-gradient(90% 120% at 100% 0%, rgba(236, 72, 153, .35), transparent 60%), linear-gradient(135deg, #2e1065, #1e1b4b); box-shadow: 0 0 0 1px rgba(168, 85, 247, .45) inset, 0 12px 24px -16px rgba(76, 29, 149, .8); }
+.lj-match .lj-pw-ico { background: linear-gradient(135deg, #c084fc, #ec4899); box-shadow: 0 10px 18px -10px #ec4899; }
+.lj-match .lj-pw-onde { color: #f0abfc; }
+.lj-match p { color: rgba(255, 255, 255, .82); }
+.lj-match .lj-chips i { color: #fff; background: rgba(255, 255, 255, .12); box-shadow: 0 0 0 1px rgba(255, 255, 255, .16) inset; }
+.lj-match .lj-mcarga img { width: 18px; height: 18px; object-fit: contain; margin-left: -2px; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .35)); }

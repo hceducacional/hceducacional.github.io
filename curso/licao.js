@@ -803,7 +803,7 @@
     let PW = window.HC_loja?.power() || null; // troca na tela de escolha de personagem (pickChar), antes de começar
     const pw = { until: 0, ready: 0, timer: 0, coins: 0, banked: 0, streak: 0, holdT: 0 };
     const PW_CENA = 2300; // ms que a cena de ativação fica na tela (a animação em licao.css dura 2,4 s e já está sumindo aqui)
-    const EFEITOS = { sobrecarga: ['escudo', 'xp2'], torcida: ['perdao'], vr: ['relogio', 'xp2'] }; // poder → efeitos que ele liga
+    const EFEITOS = { sobrecarga: ['escudo', 'xp2'], torcida: ['perdao'], vr: ['relogio', 'xp2'], hacker: ['magico', 'xp2'] }; // poder → efeitos que ele liga
     const powerOn = (pid) => !!PW && (EFEITOS[PW.poder.id] || [PW.poder.id]).includes(pid) && performance.now() < pw.until;
     function pwChip() {
       if (!PW) return '';

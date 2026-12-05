@@ -34,6 +34,7 @@
     torcida: { tipo: 'protecao', nome: 'Grito da Torcida', desc: 'Seus erros não contam: não tiram XP nem precisão. A tecla certa continua valendo.', ico: 'megafone' },
     ima2: { tipo: 'moedas', nome: 'Ímã Turbo', desc: 'Cada acerto rende 9,50 moedas HC no seu saldo.', ico: 'magnet' },
     vr: { tipo: 'tempo', nome: 'Realidade Virtual', desc: 'O cronômetro para e cada acerto vale o dobro de XP.', ico: 'vr' },
+    hacker: { tipo: 'protecao', nome: 'Acesso Root', desc: 'Hackeia a lição: qualquer tecla digitada vira a certa, nos minijogos os erros não contam e cada acerto vale o dobro de XP.', ico: 'code' },
   };
 
   /* ---------------------------- CATÁLOGO ---------------------------- */
@@ -71,6 +72,8 @@
         frase: 'Montado bloco por bloco: cada acerto dele vale o triplo de XP.' },
       { id: 'p-mel', nome: 'Mel Gamer', img: P + 'p-mel-gamer.webp', preco: 5000, raridade: 'lenda', cores: ['#f0abfc', '#db2777'], poder: 'ima2', dur: 20, recarga: 120,
         frase: 'Joga valendo moedas: o ímã dela puxa 9,50 moedas a cada acerto.' },
+      { id: 'p-renan', nome: 'Renan Cyber', img: P + 'p-renan-cyber.webp', preco: 6000, raridade: 'lenda', cores: ['#86efac', '#15803d'], poder: 'hacker', dur: 15, recarga: 110,
+        frase: 'Hacker de óculos neon: invade qualquer sistema e reescreve as regras a favor de você.' },
     ],
     /* Avatares em imagem (assets/avatares/, 320 px). grupo: pessoas, bichos ou estilo (os filtros da loja).
        lenda: true = versão lendária (de ouro, bem mais cara). Cada normal vem seguido do seu lendário.
@@ -271,17 +274,59 @@
     /* poderes dos jogos para celular: comprados em QUANTIDADE (cada compra = 1 unidade; usar gasta 1).
        jogo: código do jogo onde funcionam; img: a peça 3D que ilustra; ico: o desenho do botão no jogo */
     poderes: [
-      { id: 'pw-martelo', nome: 'Caneta Laser', preco: 30, qtd: true, jogo: 'JC-01', cores: ['#fdba74', '#c2410c'], ico: 'martelo', img: 'assets/jogos/combo/poderes/caneta.webp',
+      { id: 'pw-martelo', nome: 'Caneta Laser', preco: 30, qtd: true, jogo: 'JC-01', cores: ['#c4b5fd', '#6d28d9'], ico: 'martelo', img: 'assets/jogos/combo/poderes/caneta.webp',
         frase: 'Apaga a peça que você escolher, sem gastar jogada. Se for um especial, ele dispara.' },
       { id: 'pw-embaralhar', nome: 'Loop Infinito', preco: 20, qtd: true, jogo: 'JC-01', cores: ['#7dd3fc', '#1d4ed8'], ico: 'embaralhar', img: 'assets/jogos/combo/poderes/infinito.webp',
         frase: 'Embaralha todas as peças do tabuleiro quando as jogadas ficam difíceis.' },
-      { id: 'pw-pulso', nome: 'Pulso Elétrico', preco: 45, qtd: true, jogo: 'JC-01', cores: ['#f0abfc', '#7e22ce'], ico: 'pulso', img: 'assets/jogos/combo/poderes/raio.webp',
+      { id: 'pw-pulso', nome: 'Pulso Elétrico', preco: 45, qtd: true, jogo: 'JC-01', cores: ['#fde68a', '#d97706'], ico: 'pulso', img: 'assets/jogos/combo/poderes/raio.webp',
         frase: 'Toque numa peça: ela solta uma descarga em cruz e limpa a linha e a coluna inteiras.' },
     ],
   };
   /* --------------------------------------------------------------- */
 
   const SLOTS = { personagens: 'personagem', avatares: 'avatar', parabens: 'parabens', poderes: null };
+  /* HABILIDADES NO OVERCLOCK MATCH (jogo JC-01, curso/jogos/combo.js): cada personagem tem uma.
+     Aparecem na vitrine da loja ("No Overclock Match") e no banner do personagem no topo da fase.
+     tipo: pecas (mexe no tabuleiro), pontos (multiplica a pontuação), jogadas ou saldo (rende moedas HC).
+     pecas: os tipos de peça que enchem a barra (0 Cartão, 1 Cursor, 2 Chip, 3 Pendrive, 4 Disquete);
+     carga: quantas dessas peças o aluno estoura para a habilidade ficar pronta (raro 16, épico 20, lendário 30).
+     Os outros números (n, x, moedas…) são os que o jogo usa no efeito. */
+  const HABILIDADES_MATCH = {
+    /* raros */
+    'p-diretor': { nome: 'Rebobinar', tipo: 'jogadas', ico: 'rewind', pecas: [1, 4], carga: 16, jogadas: 3,
+      desc: 'Volta a fita: devolve 3 jogadas para você continuar a fase.' },
+    'p-bia': { nome: 'Sinal Wi-Fi', tipo: 'pecas', ico: 'wifi', pecas: [2, 3], carga: 16, linhas: 1,
+      desc: 'As ondas de Wi-Fi acham a linha com mais peças do objetivo e estouram ela inteira.' },
+    'p-bia-amor': { nome: 'Chuva de Corações', tipo: 'pecas', ico: 'heart', pecas: [0, 3], carga: 16, n: 3,
+      desc: 'Corações caem no tabuleiro e 3 peças viram Varreduras, prontas para limpar linhas e colunas.' },
+    /* épicos */
+    'p-duda': { nome: 'Grito de Gol', tipo: 'pontos', ico: 'megafone', pecas: [0, 1], carga: 20, jogadas: 3, x: 2,
+      desc: 'A torcida explode: as próximas 3 jogadas valem o dobro de pontos.' },
+    'p-davi': { nome: 'Antivírus', tipo: 'pecas', ico: 'bug', pecas: [2, 4], carga: 20,
+      desc: 'O antivírus varre o tabuleiro e apaga todas as peças de um tipo (o que falta no objetivo ou o que mais aparece).' },
+    'p-leo': { nome: 'Cascata Turbo', tipo: 'pontos', ico: 'rocket', pecas: [1, 3], carga: 20, jogadas: 3, x: 3,
+      desc: 'Nas próximas 3 jogadas, cada combinação em cascata (as que caem sozinhas) vale o triplo de pontos.' },
+    'p-lia': { nome: 'Copiar e Colar', tipo: 'pecas', ico: 'copy', pecas: [1, 2], carga: 20, n: 7,
+      desc: 'Copia a peça que mais aparece e cola em 7 lugares do tabuleiro, criando combinações em sequência.' },
+    'p-kai': { nome: 'Batida das Moedas', tipo: 'saldo', ico: 'music', pecas: [0, 4], carga: 20, n: 8, moedas: 0.5,
+      desc: 'O grave do fone estoura 8 peças e cada peça estourada rende 0,50 moeda HC no seu saldo.' },
+    /* lendários */
+    'p-theo': { nome: 'Disco Voador', tipo: 'pecas', ico: 'ufo', pecas: [0, 1, 2], carga: 30, n: 12,
+      desc: 'Um disco voador sobrevoa o tabuleiro e sequestra 12 peças, de preferência as que faltam para o objetivo da fase.' },
+    'p-glitch': { nome: 'Canhão de Plasma', tipo: 'pecas', ico: 'target', pecas: [2, 3, 4], carga: 30, tiros: 3, area: 3,
+      desc: 'A armadura atira 3 rajadas no tabuleiro: cada uma explode um quadrado de 3×3 peças.' },
+    'p-nova': { nome: 'Pixel Arco-íris', tipo: 'pecas', ico: 'wand', pecas: [0, 1, 3], carga: 30, tipos: 2,
+      desc: 'Hackeia as cores: 2 tipos de peça viram um só e todas essas peças estouram de uma vez.' },
+    'p-kai-lenda': { nome: 'Chuva de Blocos', tipo: 'pontos', ico: 'blocks', pecas: [0, 2, 4], carga: 30, linhas: 2, x: 3,
+      desc: 'Blocos gigantes caem e esmagam as 2 linhas de baixo; a jogada seguinte vale o triplo de pontos.' },
+    'p-mel': { nome: 'Jackpot', tipo: 'saldo', ico: 'coins', pecas: [1, 3, 4], carga: 30, n: 10, moedas: 1, x: 2,
+      desc: 'Gira a roleta: estoura 10 peças, cada uma rende 1 moeda HC e a jogada seguinte vale o dobro de pontos.' },
+    /* exclusiva do Renan Cyber (lendário hacker): a mais forte do jogo, carrega mais devagar */
+    'p-renan': { nome: 'Invasão Root', tipo: 'pecas', ico: 'code', pecas: [1, 2, 4], carga: 36, especiais: 5,
+      desc: 'Chuva de código no tabuleiro: o Renan ganha acesso root, acerta todos os vírus e blocos de uma vez, cria 5 peças especiais e detona tudo em cadeia.' },
+  };
+  CATALOGO.personagens.forEach((p) => { if (HABILIDADES_MATCH[p.id]) p.match = HABILIDADES_MATCH[p.id]; });
+
   const ALL = Object.entries(CATALOGO).flatMap(([cat, list]) => list.map((it) => ({ ...it, cat, slot: SLOTS[cat] })));
   const find = (id) => ALL.find((it) => it.id === id) || null;
 
@@ -481,7 +526,7 @@
   }
 
   window.HC_loja = {
-    ID, CATALOGO, PODERES, ALL, find, owns, buy, buyPack, equip, quantos, usar, vidas: vidasAgora, perdeVida, devolveVida, buyVidas, marca, temMarca, equipped, merge, avatar, avatarSVG, parabensClass, power,
+    ID, CATALOGO, PODERES, HABILIDADES_MATCH, ALL, find, owns, buy, buyPack, equip, quantos, usar, vidas: vidasAgora, perdeVida, devolveVida, buyVidas, marca, temMarca, equipped, merge, avatar, avatarSVG, parabensClass, power,
     get: cur, onChange: (f) => { listeners.add(f); return () => listeners.delete(f); }, flush: () => { if (timer) push(); },
     send: () => { if (read()) push(); }, // manda o inventário deste aparelho para a conta (quando a conta ainda não tem)
   };

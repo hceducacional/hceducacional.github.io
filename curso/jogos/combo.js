@@ -33,9 +33,9 @@
   ];
   /* poderes do jogo: comprados em quantidade na Loja de itens (categoria Poderes, curso/loja-itens.js) */
   const PODERES_JOGO = [
-    { id: 'pw-martelo', b: 'martelo', curto: 'Caneta', nome: 'Caneta Laser', dica: 'Toque na peça que quer apagar', img: 'caneta', cor: '#fb923c' },
+    { id: 'pw-martelo', b: 'martelo', curto: 'Caneta', nome: 'Caneta Laser', dica: 'Toque na peça que quer apagar', img: 'caneta', cor: '#a78bfa' },
     { id: 'pw-embaralhar', b: 'embaralhar', curto: 'Loop', nome: 'Loop Infinito', dica: 'Peças misturadas', img: 'infinito', cor: '#38bdf8' },
-    { id: 'pw-pulso', b: 'pulso', curto: 'Pulso', nome: 'Pulso Elétrico', dica: 'Toque numa peça para soltar a descarga em cruz', img: 'raio', cor: '#e879f9' },
+    { id: 'pw-pulso', b: 'pulso', curto: 'Pulso', nome: 'Pulso Elétrico', dica: 'Toque numa peça para soltar a descarga em cruz', img: 'raio', cor: '#facc15' },
   ];
   const PW_IMG = (pw) => `assets/jogos/combo/poderes/${pw.img}.webp`;
   const qtdPw = (id) => window.HC_loja?.quantos?.(id) || 0;
@@ -54,10 +54,10 @@
   /* as peças: nome, cores do brilho e o desenho (traço branco, 40×40) */
   const PECAS = [
     { nome: 'Cartão de memória', c1: '#ff6b6b', c2: '#c81e1e', d: '<rect x="8" y="5" width="24" height="30" rx="4"/><circle cx="20" cy="17" r="7"/><circle cx="20" cy="17" r="1.5" fill="#fff"/><path d="M26.5 27 21.5 19"/><circle cx="13" cy="30" r="1.3" fill="#fff"/>' },
-    { nome: 'Cursor', c1: '#60a5fa', c2: '#1d4ed8', d: '<rect x="11" y="5" width="18" height="30" rx="9"/><path d="M20 5v10M11 15h18"/><rect x="18.6" y="8" width="2.8" height="5" rx="1.4" fill="#fff" stroke="none"/>' },
+    { nome: 'Cursor', c1: '#c084fc', c2: '#7e22ce', d: '<rect x="11" y="5" width="18" height="30" rx="9"/><path d="M20 5v10M11 15h18"/><rect x="18.6" y="8" width="2.8" height="5" rx="1.4" fill="#fff" stroke="none"/>' },
     { nome: 'Chip', c1: '#4ade80', c2: '#15803d', d: '<rect x="11" y="11" width="18" height="18" rx="2.5"/><rect x="16" y="16" width="8" height="8" rx="1"/><path d="M15 6v5M20 6v5M25 6v5M15 29v5M20 29v5M25 29v5M6 15h5M6 20h5M6 25h5M29 15h5M29 20h5M29 25h5"/>' },
-    { nome: 'Pendrive', c1: '#fdba3c', c2: '#d97706', d: '<rect x="12.5" y="14" width="15" height="21" rx="3.5"/><rect x="15" y="5" width="10" height="9" rx="1.2"/><path d="M18 8.5h1M21 8.5h1M17 22h6"/>' },
-    { nome: 'Disquete', c1: '#c084fc', c2: '#7e22ce', d: '<path d="M8.5 6.5h19l5 5v21a1.5 1.5 0 0 1-1.5 1.5h-22A1.5 1.5 0 0 1 7.5 32.5v-25a1 1 0 0 1 1-1Z"/><path d="M13 6.5v8h12v-8M21.5 9v3"/><rect x="12" y="21" width="16" height="13" rx="1"/>' },
+    { nome: 'Pendrive', c1: '#f472b6', c2: '#db2777', d: '<rect x="12.5" y="14" width="15" height="21" rx="3.5"/><rect x="15" y="5" width="10" height="9" rx="1.2"/><path d="M18 8.5h1M21 8.5h1M17 22h6"/>' },
+    { nome: 'Disquete', c1: '#818cf8', c2: '#4338ca', d: '<path d="M8.5 6.5h19l5 5v21a1.5 1.5 0 0 1-1.5 1.5h-22A1.5 1.5 0 0 1 7.5 32.5v-25a1 1 0 0 1 1-1Z"/><path d="M13 6.5v8h12v-8M21.5 9v3"/><rect x="12" y="21" width="16" height="13" rx="1"/>' },
     { nome: 'Monitor', c1: '#22d3ee', c2: '#0e7490', d: '<rect x="5" y="7" width="30" height="20" rx="3"/><path d="M15.5 34h9M20 27v7"/><path d="M10 21l5-5 4 4 6-7" stroke-width="2.4"/>' },
   ];
   const ARQ = '<path d="M5 12a2.5 2.5 0 0 1 2.5-2.5h7.5l3 3h14.5A2.5 2.5 0 0 1 35 15v15.5a2.5 2.5 0 0 1-2.5 2.5h-25A2.5 2.5 0 0 1 5 30.5Z"/><path d="M20 16.5v11M15 23l5 5 5-5"/>';
@@ -67,13 +67,13 @@
   const IMG3D = (t) => `assets/jogos/combo/p${t}.webp`;
   const pecaImg = (t) => `<img class="cd-3d" src="${IMG3D(t)}" alt="" draggable="false">`;
   /* tecla (quadrado 2×2 de iguais): uma tecla neon na cor da peça, com uma das letras abaixo e a peça no canto */
-  const COR_PECA = ['#ff6b6b', '#60a5fa', '#4ade80', '#fdba3c', '#c084fc', '#22d3ee'];
+  const COR_PECA = ['#ff6b6b', '#c084fc', '#4ade80', '#f472b6', '#818cf8', '#22d3ee']; // cores das peças 3D novas (dez/2026)
   const TECLAS = ['P', 'A', 'C', 'H', 'E', 'Enter', 'Ctrl', 'Esc', 'Tab', 'Shift', 'F5', 'Alt', 'Del', '@'];
   const teclaDe = (id) => TECLAS[id % TECLAS.length];
   const teclaHTML = (p) => { const l = teclaDe(p.id); return `<span class="cd-key${l.length > 2 ? ' w' : l.length > 1 ? ' m' : ''}" style="--kc:${COR_PECA[p.t] || '#22d3ee'}"><b>${l}</b><img class="cd-key-p" src="${IMG3D(p.t)}" alt="" draggable="false"></span>`; };
   const pecaSvg = (p) => (p.t === 'f' ? svgP(ARQ) : p.s === 'c' ? svgP(NUVEM) : p.s === 'k' ? teclaHTML(p) : pecaImg(p.t));
   const ICO = {
-    x: '<path d="M6 6l12 12M18 6 6 18"/>', back: '<path d="M15 18l-6-6 6-6"/>', pause: '<path d="M9 5v14M15 5v14"/>',
+    x: '<path d="M6 6l12 12M18 6 6 18"/>', ok: '<path d="m5 12.5 4.5 4.5L19 7.5"/>', back: '<path d="M15 18l-6-6 6-6"/>', pause: '<path d="M9 5v14M15 5v14"/>',
     play: '<path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" fill="currentColor" stroke="none"/>',
     star: '<path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" fill="currentColor" stroke="none"/>',
     lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
@@ -519,9 +519,9 @@
        Fase ("solto"): sem moldura, flutuando na tela, e fica parada em jogadas/objetivos; só troca com um toque.
        Cada estrela conquistada gira a placa até o saldo, a animação do dinheiro acontece ali dentro e depois
        ela volta sozinha para jogadas/objetivos */
-    const swapHTML = (mini, info = '', solto = false) => {
+    const swapHTML = (mini, info = '', solto = false, infoCls = '') => {
       const faces = [
-        info && { t: 6000, h: `<div class="oc-info">${info}</div>` },
+        info && { t: 6000, h: `<div class="oc-info${infoCls ? ' ' + infoCls : ''}">${info}</div>` },
         { t: 5000, h: distintivo(mini ? 'mini' : '') },
         { t: 3500, saldo: 1, h: `
                 <div class="oc-wcard" aria-live="polite"><i class="ocw-shine" aria-hidden="true"></i>
@@ -537,10 +537,11 @@
             <span class="oc-swap-dots" aria-hidden="true">${faces.map((_, k) => `<i${k ? '' : ' class="on"'}></i>`).join('')}</span>
           </div>`;
     };
-    function ligaSwap(sw, auto = true) {
+    /* opts.volta: ms para voltar sozinho à 1ª face depois de um toque; opts.antes(face): true cancela o giro */
+    function ligaSwap(sw, auto = true, opts = {}) {
       const inn = sw.querySelector('.oc-swap-in'), faces = [...sw.querySelectorAll('.oc-face')], dots = [...sw.querySelectorAll('.oc-swap-dots i')];
       const N = faces.length, A = 360 / N, iSaldo = faces.findIndex((f) => f.classList.contains('sd'));
-      let pos = 0, t = 0, preso = false;
+      let pos = 0, t = 0, preso = false, tv = 0;
       const atual = () => ((pos % N) + N) % N;
       const poe = () => {
         const R = N > 2 ? inn.offsetHeight / 2 / Math.tan(Math.PI / N) : 0; // raio do prisma (2 faces: placa fina)
@@ -550,7 +551,8 @@
       };
       const vai = (k) => { let d = ((k - atual()) % N + N) % N; pos += d; poe(); return d; }; // sempre gira para o mesmo lado
       const agenda = () => { clearTimeout(t); if (preso || !auto) return; t = setTimeout(() => { if (!vivo || !sw.isConnected || preso) return; vai(atual() + 1); agenda(); }, +faces[atual()].dataset.t || 4000); };
-      const toque = () => { if (preso) return; vai(atual() + 1); agenda(); };
+      const volta = () => { clearTimeout(tv); if (opts.volta && !auto && atual() !== 0) tv = setTimeout(() => { if (vivo && sw.isConnected && !preso && atual() !== 0) vai(0); }, opts.volta); };
+      const toque = () => { if (preso || opts.antes?.(atual())) return; vai(atual() + 1); agenda(); volta(); };
       sw.addEventListener('click', toque);
       sw.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toque(); } });
       inn.style.transition = 'none'; poe(); void inn.offsetWidth; inn.style.transition = '';
@@ -559,6 +561,8 @@
       return {
         saldo() { clearTimeout(t); preso = true; return iSaldo < 0 ? 0 : vai(iSaldo) ? 800 : 0; }, // gira até o saldo e segura ali
         solta() { preso = false; if (!auto) vai(0); agenda(); }, // na fase: volta para jogadas/objetivos
+        inicio() { if (!preso && atual() !== 0) { clearTimeout(tv); vai(0); } }, // volta já para a 1ª face
+        face: atual,
       };
     }
     /* cenário da tela inicial e do carregamento, no mesmo estilo do mapa: céu com circuitos e estrelinhas,
@@ -624,14 +628,26 @@
     }
 
     /* ---------- 2. menu ---------- */
+    /* elenco da tela inicial: 3 personagens da loja (o Renan Cyber no meio, maior) num palco de luz,
+       com o logo do jogo por cima das pernas deles */
+    const ELENCO = ['p-glitch', 'p-renan', 'p-mel'];
+    const elencoHTML = () => {
+      const ps = ELENCO.map((id) => window.HC_loja?.find?.(id)).filter(Boolean);
+      if (ps.length < 3) return '';
+      return `<div class="oc-elenco" aria-hidden="true" style="--c0:${ps[0].cores[0]};--c1:${ps[1].cores[0]};--c2:${ps[2].cores[0]}">
+          <i class="oce-raios"></i><i class="oce-luz"></i>
+          ${ps.map((p, k) => `<span class="oce-p p${k}"><img src="${p.img}" alt="" draggable="false"></span>`).join('')}
+          <i class="oce-sp s1"></i><i class="oce-sp s2"></i><i class="oce-sp s3"></i><i class="oce-sp s4"></i>
+        </div>`;
+    };
     function menu() {
       musicaToca('menu');
       const s = tela(`
         ${cenario(8)}
         <div class="cd-menu">
           ${swapHTML(false)}
-          ${logoOC(true)}
-          <p class="cd-menu-sub">Combine as peças do computador e limpe o sistema</p>
+          ${elencoHTML()}
+          <div class="oce-logo">${logoOC(true)}</div>
           <div class="cd-menu-stats oc-stats">
             <span class="oc-st st"><img src="assets/estrelas/estrela-amarela.png" alt=""><span><b>${totalEstrelas()}</b><small>estrelas</small></span></span>
             <span class="oc-st fs"><i class="oc-st-ic">${ico('mapa')}</i><span><b>${Object.keys(prog()).length}<em>/${FASES.length}</em></b><small>fases</small></span><i class="oc-st-bar"><i style="width:${(Object.keys(prog()).length / FASES.length) * 100}%"></i></i></span>
@@ -917,6 +933,232 @@
       }, 1000);
     }
 
+    /* ---------- barra de baixo do mapa ----------
+       História · Arquivos · MAPA DO SISTEMA (no meio, maior) · Personagens · Ajustes.
+       Os ícones são desenhados aqui (SVG); o de Personagens é o rosto do personagem equipado */
+    const engrenagem = () => { // engrenagem de 8 dentes
+      let d = ''; const N = 8, R1 = 19, R2 = 14.5;
+      for (let i = 0; i < N * 4; i++) { const a = (i / (N * 4)) * Math.PI * 2 - Math.PI / 2, r = (i % 4 < 2) ? R1 : R2; d += `${i ? 'L' : 'M'}${(24 + Math.cos(a) * r).toFixed(1)} ${(24 + Math.sin(a) * r).toFixed(1)}`; }
+      return d + 'Z';
+    };
+    const DOCK_ICO = {
+      historia: () => `<svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="dkh1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fdba74"/><stop offset=".5" stop-color="#f97316"/><stop offset="1" stop-color="#c2410c"/></linearGradient></defs>
+        <rect x="10" y="8" width="31" height="35" rx="4" fill="#7c2d12"/>
+        <rect x="12" y="9" width="28" height="31" rx="3" fill="#fef3c7"/><path d="M16 15h20M16 20h20M16 25h14" stroke="#fcd34d" stroke-width="1.6" stroke-linecap="round"/>
+        <rect x="6" y="5" width="30" height="34" rx="4" fill="url(#dkh1)" stroke="#7c2d12" stroke-width="1.6"/>
+        <rect x="6" y="5" width="6" height="34" rx="3" fill="#9a3412" opacity=".55"/>
+        <rect x="14" y="8" width="18" height="2.4" rx="1.2" fill="#fff" opacity=".45"/>
+        <circle cx="23.5" cy="21" r="7.5" fill="#fde68a" stroke="#92400e" stroke-width="1.6"/>
+        <path d="m23.5 16.2 1.5 3.1 3.4.4-2.5 2.3.7 3.4-3.1-1.7-3 1.7.6-3.4-2.5-2.3 3.4-.4Z" fill="#ea580c"/>
+        <path d="M29 37h6v9l-3-2.6-3 2.6Z" fill="#ef4444" stroke="#7f1d1d" stroke-width="1.2" stroke-linejoin="round"/></svg>`,
+      arquivos: () => `<svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="dka1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fef08a"/><stop offset=".45" stop-color="#facc15"/><stop offset="1" stop-color="#d97706"/></linearGradient></defs>
+        <path d="M4 12a3 3 0 0 1 3-3h11l4 4h19a3 3 0 0 1 3 3v22a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3Z" fill="#b45309"/>
+        <rect x="11" y="10" width="25" height="20" rx="2" fill="#fff" transform="rotate(-6 23 20)"/>
+        <rect x="14" y="12" width="25" height="18" rx="2" fill="#e0f2fe"/><path d="M18 17h14M18 21h10" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M3 21a3 3 0 0 1 3-3h36a3 3 0 0 1 3 3.3l-1.9 16.9A3 3 0 0 1 40.1 41H7.9a3 3 0 0 1-3-2.8Z" fill="url(#dka1)" stroke="#92400e" stroke-width="1.6"/>
+        <path d="M8 22h31" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".6"/>
+        <rect x="20" y="27" width="8" height="5" rx="1.5" fill="#92400e" opacity=".35"/></svg>`,
+      mapa: () => `<svg viewBox="0 0 64 50" aria-hidden="true">
+        <g stroke="#0c4a6e" stroke-width="2.2" stroke-linejoin="round">
+          <path d="M4 9 22 4v37L4 46Z" fill="#7dd3fc"/><path d="M22 4l20 5v37l-20-5Z" fill="#38bdf8"/><path d="M42 9l18-5v37l-18 5Z" fill="#7dd3fc"/></g>
+        <g fill="#4ade80" stroke="#15803d" stroke-width="1.4" stroke-linejoin="round">
+          <path d="M8 14c4-2 9-1 10 3s-3 5-2 9-4 6-6 3-5-12-2-15Z"/><path d="M26 11c5 0 9 3 8 7s-6 2-7 6-4 3-5-1 0-12 4-12Z"/>
+          <path d="M30 30c3-1 7 1 6 5s-5 6-8 4 0-8 2-9Z"/><path d="M45 14c5-2 11 0 11 5s-6 4-6 8-5 4-6 0-3-11 1-13Z"/></g>
+        <path d="M13 36c6-3 10 1 16-2s10-9 17-8" fill="none" stroke="#ef4444" stroke-width="2" stroke-dasharray="3 3" stroke-linecap="round"/>
+        <path d="M50 8c-4 0-6.5 3-6.5 6.3 0 4.5 6.5 10.7 6.5 10.7s6.5-6.2 6.5-10.7C56.5 11 54 8 50 8Z" fill="#ef4444" stroke="#7f1d1d" stroke-width="1.6"/><circle cx="50" cy="14.4" r="2.4" fill="#fff"/>
+        <path d="M6 10 21 6" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".6"/></svg>`,
+      ajustes: () => `<svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="dkg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5eead4"/><stop offset=".55" stop-color="#14b8a6"/><stop offset="1" stop-color="#0f766e"/></linearGradient></defs>
+        <path d="${engrenagem()}" fill="url(#dkg1)" stroke="#134e4a" stroke-width="1.8" stroke-linejoin="round"/>
+        <circle cx="24" cy="24" r="8" fill="#134e4a"/><circle cx="24" cy="24" r="4.6" fill="#99f6e4"/>
+        <path d="M14 15a13 13 0 0 1 9-5" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none" opacity=".6"/></svg>`,
+      pers: () => {
+        const p = window.HC_loja?.equipped?.('personagem');
+        return p ? `<span class="dk-av" style="--h1:${p.cores[0]};--h2:${p.cores[1]}"><i style="background-image:url('${p.img}')"></i></span><b class="dk-star">${ico('star')}</b>`
+          : `<svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="dkp1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0abfc"/><stop offset="1" stop-color="#a21caf"/></linearGradient></defs>
+            <circle cx="24" cy="24" r="20" fill="url(#dkp1)" stroke="#701a75" stroke-width="1.8"/><circle cx="24" cy="19" r="7" fill="#fff"/><path d="M11 37c2-7 7-10 13-10s11 3 13 10a18 18 0 0 1-26 0Z" fill="#fff"/></svg>`;
+      },
+    };
+    const DOCK = [['historia', 'História'], ['arquivos', 'Arquivos'], ['mapa', 'Mapa do sistema'], ['pers', 'Personagens'], ['ajustes', 'Ajustes']];
+    const dockHTML = (ativo = 'mapa') => `<nav class="cd-dock" aria-label="Menu do mapa">${DOCK.map(([k, t]) => `<button type="button" class="dk-b${k === 'mapa' ? ' main' : ''}${k === ativo ? ' on' : ''}" data-d="${k}"><span class="dk-ic">${DOCK_ICO[k]()}</span><span class="dk-t">${t}</span>${k === 'historia' || k === 'arquivos' ? '<em class="dk-breve">Em breve</em>' : ''}</button>`).join('')}</nav>`;
+
+    /* "em breve": cartão com o ícone grande e uma prévia do que vem */
+    const BREVE = {
+      historia: ['Modo História', 'O Sistema foi invadido por vírus e worms. Logo você vai seguir a missão zona por zona para salvar o computador.', ['Capítulos em cada zona do mapa', 'Conversas com os personagens', 'Um chefão no fim de cada área']],
+      arquivos: ['Arquivos Secretos', 'Cada fase esconde arquivos com segredos da informática. Logo você vai poder colecionar e abrir todos eles aqui.', ['Arquivos raros escondidos nas fases', 'Álbuns de coleção por tema', 'Moedas ao completar uma coleção']],
+    };
+    function emBreve(k) {
+      const [t, txt, itens] = BREVE[k];
+      const { m, fecha } = modal(`
+        <i class="lv-glow" aria-hidden="true"></i>
+        <button type="button" class="cd-x" data-x aria-label="Fechar">${ico('x')}</button>
+        <span class="eb-ic eb-${k}">${DOCK_ICO[k]()}</span>
+        <span class="eb-tag">${ico('rel')}Em breve</span>
+        <h3 class="eb-t">${esc(t)}</h3>
+        <p class="eb-txt">${esc(txt)}</p>
+        <ul class="eb-lista">${itens.map((x, i) => `<li style="--k:${i}"><i>${ico('lock')}</i>${esc(x)}</li>`).join('')}</ul>
+        <button type="button" class="cd-btn big oc-play" data-a="ok"><span class="oc-play-t">QUE LEGAL!</span></button>`, 'cd-pre cd-breve2');
+      m.querySelector('.cd-sheet').style.setProperty('--zc', k === 'historia' ? '249, 115, 22' : '250, 204, 21');
+      m.querySelector('[data-x]').addEventListener('click', fecha);
+      m.querySelector('[data-a="ok"]').addEventListener('click', fecha);
+    }
+
+    /* barra de baixo: o mesmo comportamento no mapa e na tela de personagens */
+    function ligaDock(s, acoes = {}) {
+      s.querySelectorAll('.cd-dock [data-d]').forEach((b) => b.addEventListener('click', () => {
+        const k = b.dataset.d;
+        b.classList.remove('tap'); void b.offsetWidth; b.classList.add('tap'); vibra(10);
+        if (acoes[k]) return acoes[k]();
+        if (k === 'mapa') { SOM.ui(); return mapa(); }
+        if (k === 'pers') { SOM.ui(); return telaPersonagens(); }
+        if (k === 'ajustes') return somMenu(document.createElement('i'));
+        if (BREVE[k]) emBreve(k);
+      }));
+    }
+
+    /* ---------- tela de personagens ----------
+       Vitrine estilo "seleção de personagem": o escolhido em pé num pedestal de luz, com as cores dele no
+       fundo; embaixo o nome, a habilidade no Overclock Match e o botão de equipar; uma fileira com todos para
+       trocar (ou deslizar o dedo no palco) */
+    /* elementos em volta do personagem na tela de seleção, ligados ao poder de cada um.
+       m: sobe (sai de baixo e sobe), cai (chuva de cima), pulsa (aparece nos lados e some), orb (gira em volta).
+       x: extra de fundo (ondas, scanner, equalizador, matrix...) */
+    const PA_G = {
+      heart: '<svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.8 8 3.4 4 7.2 4c2 0 3.6 1.1 4.8 2.8C13.2 5.1 14.8 4 16.8 4c3.8 0 6.4 4 4.8 7.8C19.5 16.4 12 21 12 21z"/></svg>',
+      note: '<svg viewBox="0 0 24 24"><path d="M9 17.5V5.2l11-2.2v12.5" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="6.5" cy="17.5" r="3"/><circle cx="17.5" cy="15.5" r="3"/></svg>',
+      clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l-3 2"/></svg>',
+      rew: '<svg viewBox="0 0 24 24"><path d="M11 6v12L2 12zM21 6v12l-9-6z"/></svg>',
+      wifi: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19.5" r="1.3" fill="currentColor"/></svg>',
+      ball: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#fff"/><path d="M12 7.5l4 2.9-1.5 4.7h-5L8 10.4z" fill="#111"/><path d="M12 2v5.5M16 10.4l5-1.6M14.5 15.1l3 4.2M9.5 15.1l-3 4.2M8 10.4 3 8.8" stroke="#111" stroke-width="1.3" fill="none"/></svg>',
+      bug: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="7" y="7" width="10" height="13" rx="5" fill="currentColor" fill-opacity=".35"/><path d="M9 7a3 3 0 0 1 6 0M3 13h4M17 13h4M4 8l3 2M20 8l-3 2M4 19l3-2M20 19l-3-2"/></svg>',
+      shield: '<svg viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"/><path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+      rocket: '<svg viewBox="0 0 24 24"><path d="M12 2c3.5 2.5 5 6.5 4.5 11h-9C7 8.5 8.5 4.5 12 2z"/><circle cx="12" cy="9" r="2" fill="#fff"/><path d="M7.5 13 5 17h4zM16.5 13l2.5 4h-4z"/><path d="M10 15h4l-2 6z" fill="#fb923c"/></svg>',
+      ufo: '<svg viewBox="0 0 32 24"><path d="M10 11a6 6 0 0 1 12 0z" fill="#a5f3fc" fill-opacity=".9"/><ellipse cx="16" cy="13" rx="14" ry="4.5"/><circle cx="9" cy="13" r="1.3" fill="#fde047"/><circle cx="16" cy="14" r="1.3" fill="#fde047"/><circle cx="23" cy="13" r="1.3" fill="#fde047"/></svg>',
+      target: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/></svg>',
+      star: '<svg viewBox="0 0 24 24"><path d="M12 1c1 6 5 10 11 11-6 1-10 5-11 11-1-6-5-10-11-11 6-1 10-5 11-11z"/></svg>',
+      orb: '<b class="pa-orbe"></b>', risco: '<b class="pa-risco"></b>', bloco: '<b class="pa-bloco"></b>', pix: '<b class="pa-pix"></b>',
+    };
+    const paT = (t) => `<b class="pa-txt">${t}</b>`;
+    const paK = (t) => `<b class="pa-tecla">${t}</b>`;
+    const AURA = {
+      'p-diretor': { x: 'relogio', it: [['clock', 'orb', 3, 30], ['rew', 'pulsa', 4, 22]] },
+      'p-bia': { x: 'ondas', it: [['wifi', 'pulsa', 5, 28]] },
+      'p-bia-amor': { it: [['heart', 'sobe', 11, 22, '#fb7185'], ['heart', 'pulsa', 3, 30, '#f9a8d4']] },
+      'p-duda': { x: 'ondas', it: [['ball', 'sobe', 4, 26], [paT('GOL!'), 'pulsa', 3, 0, '#fde047']] },
+      'p-davi': { x: 'scan', it: [['bug', 'pulsa', 4, 26, '#f87171'], ['shield', 'pulsa', 2, 32, '#4ade80']] },
+      'p-leo': { it: [['rocket', 'sobe', 5, 26], ['risco', 'sobe', 10, 0], [paT('x3'), 'pulsa', 2, 0, '#fde047']] },
+      'p-lia': { it: [[paK('Ctrl+C'), 'pulsa', 2, 0], [paK('Ctrl+V'), 'pulsa', 2, 0], ['peca', 'pulsa', 4, 34]] },
+      'p-kai': { x: 'eq', it: [['note', 'sobe', 9, 24]] },
+      'p-theo': { it: [['ufo', 'orb', 3, 42], ['star', 'pulsa', 5, 16, '#fff']] },
+      'p-glitch': { x: 'glitch', it: [['target', 'pulsa', 3, 34], ['orb', 'sobe', 6, 18]] },
+      'p-nova': { it: [['pix', 'cai', 16, 14, 'arco'], ['star', 'pulsa', 3, 18, '#fff']] },
+      'p-kai-lenda': { it: [['bloco', 'cai', 11, 24, 'arco'], [paT('x3'), 'pulsa', 2, 0, '#fde047']] },
+      'p-mel': { it: [['moeda', 'cai', 11, 28], [paT('777'), 'pulsa', 2, 0, '#fde047']] },
+      'p-renan': { x: 'matrix', it: [[paT('&lt;/&gt;'), 'pulsa', 2, 0], [paT('root#'), 'pulsa', 2, 0], ['wifi', 'pulsa', 1, 26]] },
+    };
+    const ARCO = ['#f87171', '#fb923c', '#facc15', '#4ade80', '#38bdf8', '#a78bfa', '#f472b6'];
+    function auraHTML(p) {
+      const A = AURA[p.id]; if (!A) return '';
+      const r = (a, b) => a + Math.random() * (b - a);
+      const lado = (k) => (k % 2 ? r(72, 92) : r(3, 22)); // pulsa e sobe ficam nas laterais, sem cobrir o personagem
+      let h = '', k = 0;
+      for (const [g, m, n, tam, cor] of A.it) for (let j = 0; j < n; j++, k++) {
+        const c = cor === 'arco' ? ARCO[(k * 3) % ARCO.length] : cor || '';
+        const glifo = g === 'peca' ? `<img src="${IMG3D(j % 5)}" alt="">` : g === 'moeda' ? `<img src="${COIN}" alt="">` : PA_G[g] || g;
+        const st = [`--s:${tam ? Math.round(tam * r(.8, 1.2)) : 0}px`, c && `--c:${c}`];
+        if (m === 'sobe') st.push(`--x:${g === 'risco' ? r(2, 98) : lado(k)}%`, `--t:${r(3.2, 5.2).toFixed(2)}s`, `--d:-${r(0, 5).toFixed(2)}s`, `--w:${r(-18, 18).toFixed(0)}px`);
+        if (m === 'cai') st.push(`--x:${r(2, 98)}%`, `--t:${r(3, 5).toFixed(2)}s`, `--d:-${r(0, 5).toFixed(2)}s`, `--g:${r(-200, 200).toFixed(0)}deg`);
+        if (m === 'pulsa') st.push(`--x:${lado(k)}%`, `--y:${r(6, 70)}%`, `--t:${r(2.6, 4).toFixed(2)}s`, `--d:-${r(0, 4).toFixed(2)}s`);
+        if (m === 'orb') st.push(`--t:${(7 + j).toFixed(0)}s`, `--d:-${(j * (7 + j) / n).toFixed(2)}s`, `--oy:${r(22, 46)}%`);
+        h += m === 'orb' ? `<i class="pa orb" style="${st.filter(Boolean).join(';')}"><i class="pa-oy">${glifo}</i></i>` : `<i class="pa ${m}${tam ? '' : ' txt'}" style="${st.filter(Boolean).join(';')}">${glifo}</i>`;
+      }
+      const X = {
+        ondas: '<i class="px-ondas"><i></i><i></i><i></i></i>',
+        relogio: '<i class="px-relogio"><i></i><i></i></i>',
+        scan: '<i class="px-scan"></i>',
+        eq: `<i class="px-eq">${Array.from({ length: 13 }, (_, i) => `<i style="--d:-${(i * .23 % 1).toFixed(2)}s;--t:${(.5 + (i % 4) * .12).toFixed(2)}s"></i>`).join('')}</i>`,
+        glitch: `<i class="px-glitch">${Array.from({ length: 5 }, (_, i) => `<i style="--y:${10 + i * 17}%;--d:-${(i * .7).toFixed(1)}s"></i>`).join('')}</i>`,
+        matrix: `<i class="px-matrix">${Array.from({ length: 11 }, (_, i) => `<i style="--x:${4 + i * 9}%;--t:${r(2.4, 4.4).toFixed(2)}s;--d:-${r(0, 4).toFixed(2)}s">${Array.from({ length: 14 }, () => (Math.random() < .5 ? '0' : '1')).join('')}</i>`).join('')}</i>`,
+      };
+      return (X[A.x] || '') + h;
+    }
+    const PG_RAR = { raro: 'Raro', epico: 'Épico', lenda: 'Lendário' };
+    const PG_TIPO = { pecas: 'Mexe nas peças', pontos: 'Mais pontos', jogadas: 'Mais jogadas', saldo: 'Rende moedas HC' };
+    function telaPersonagens() {
+      const L = window.HC_loja; if (!L) return;
+      const eqId = () => L.equipped('personagem')?.id || null;
+      const todos = L.CATALOGO.personagens.filter((p) => p.match).sort((a, b) => (eqId() === b.id) - (eqId() === a.id) || L.owns(b.id) - L.owns(a.id) || a.preco - b.preco);
+      let i = 0, troca = 0;
+      const meus = () => todos.filter((p) => L.owns(p.id)).length;
+      const s = tela(`
+        <div class="cd-bg pg-bg"><i class="pg-cor"></i><i class="pg-raios"></i><i class="pg-grade"></i></div>${flutuantes(6)}
+        <header class="cd-top pg-topo"><button type="button" class="cd-ib" data-a="voltar" aria-label="Voltar ao mapa">${ico('back')}</button>
+          <span class="cd-top-t">Personagens<small id="pg-conta"></small></span>
+          <span class="cd-wallet-s"><img src="${COIN}" alt="">${fmtC(saldo())}</span></header>
+        <div class="pg-main">
+          <div class="pg-palco" id="pg-palco">
+            <div class="pg-aura" id="pg-aura" aria-hidden="true"></div>
+            <i class="pg-base" aria-hidden="true"><i></i></i>
+            <div class="pg-fig" id="pg-fig"></div>
+            <button type="button" class="pg-seta l" data-v="-1" aria-label="Anterior">${ico('back')}</button>
+            <button type="button" class="pg-seta r" data-v="1" aria-label="Próximo">${ico('back')}</button>
+          </div>
+          <div class="pg-info" id="pg-info"></div>
+        </div>
+        <div class="pg-tira" id="pg-tira">${todos.map((p, k) => `<button type="button" class="pg-th" data-k="${k}" style="--h1:${p.cores[0]};--h2:${p.cores[1]}" aria-label="${esc(p.nome)}"><i style="background-image:url('${p.img}')"></i></button>`).join('')}</div>
+        ${dockHTML('pers')}`, 'cd-s-pers');
+      musicaToca('mapa', 1.2);
+      const fig = s.querySelector('#pg-fig'), info = s.querySelector('#pg-info'), tira = s.querySelector('#pg-tira');
+      function pinta(dir = 0) {
+        const p = todos[i], tem = L.owns(p.id), eq = eqId() === p.id, h = p.match;
+        s.style.setProperty('--h1', p.cores[0]); s.style.setProperty('--h2', p.cores[1]);
+        s.querySelector('#pg-conta').textContent = `${meus()} de ${todos.length} são seus`;
+        // personagem: o velho sai para o lado e o novo entra do outro
+        const velho = fig.querySelector('img');
+        if (velho && dir) { velho.classList.add(dir > 0 ? 'sai-l' : 'sai-r'); setTimeout(() => velho.remove(), 350); } else if (velho) velho.remove();
+        // elementos do poder: o conjunto velho some e o novo entra
+        const au = s.querySelector('#pg-aura'), auV = au.querySelector('.pa-set');
+        if (auV) { auV.classList.add('sai'); setTimeout(() => auV.remove(), 400); }
+        const set = document.createElement('div'); set.className = 'pa-set' + (tem ? '' : ' lock'); set.innerHTML = auraHTML(p); au.appendChild(set);
+        const im = document.createElement('img'); im.src = p.img; im.alt = p.nome; im.draggable = false;
+        im.className = (tem ? '' : 'lock ') + (dir > 0 ? 'vem-r' : dir < 0 ? 'vem-l' : 'vem');
+        fig.appendChild(im);
+        info.innerHTML = `
+          <div class="pg-id"><span class="pg-rar ${p.raridade}">${PG_RAR[p.raridade] || ''}</span>${eq ? `<span class="pg-campo">${ico('ok')}Em campo</span>` : ''}</div>
+          <h2 class="pg-nome"><span class="s">${esc(p.nome)}</span><span class="f">${esc(p.nome)}</span></h2>
+          <div class="pg-hab">
+            <small>No Overclock Match</small>
+            <b>${esc(h.nome)}</b>
+            <p>${esc(h.desc)}</p>
+            <span class="pg-chips"><i>Carrega com ${h.carga} ${h.pecas.map((t) => `<img src="${IMG3D(t)}" alt="">`).join('')}</i><i>${ico('star')}${PG_TIPO[h.tipo] || ''}</i></span>
+          </div>
+          ${tem ? (eq ? `<button type="button" class="cd-btn big pg-bt em" data-a="tirar"><span class="oc-play-ic">${ico('ok')}</span><span class="oc-play-t">EM CAMPO</span></button><small class="pg-dica">Toque para jogar sem personagem</small>`
+            : `<button type="button" class="cd-btn big oc-play pg-bt" data-a="equipar"><span class="oc-play-t">EQUIPAR</span></button>`)
+            : `<div class="pg-preco">${ico('lock')}<span>Disponível na <b>Loja de itens</b> do curso</span><em><img src="${COIN}" alt="">${fmtC(p.preco)}</em></div>`}`;
+        info.classList.remove('in'); void info.offsetWidth; info.classList.add('in');
+        tira.querySelectorAll('.pg-th').forEach((b, k) => { const x = todos[k]; b.classList.toggle('on', k === i); b.classList.toggle('lock', !L.owns(x.id)); b.classList.toggle('eq', eqId() === x.id); });
+        tira.querySelector('.pg-th.on')?.scrollIntoView({ behavior: dir ? 'smooth' : 'auto', inline: 'center', block: 'nearest' });
+        const bt = info.querySelector('[data-a]');
+        bt?.addEventListener('click', () => {
+          if (!L.equip('personagem', bt.dataset.a === 'equipar' ? p.id : null)) return;
+          SOM.moeda(); vibra(25);
+          const d = s.querySelector('.cd-dock [data-d="pers"] .dk-ic'); if (d) d.innerHTML = DOCK_ICO.pers();
+          if (bt.dataset.a === 'equipar') { fig.classList.remove('festa'); void fig.offsetWidth; fig.classList.add('festa'); }
+          pinta();
+        });
+      }
+      const vai = (k) => { const n = todos.length, novo = ((k % n) + n) % n; if (novo === i) return; const dir = k > i ? 1 : -1; i = novo; SOM.troca(); pinta(dir); };
+      s.querySelectorAll('.pg-seta').forEach((b) => b.addEventListener('click', () => vai(i + +b.dataset.v)));
+      tira.querySelectorAll('.pg-th').forEach((b) => b.addEventListener('click', () => { const k = +b.dataset.k; if (k !== i) { const dir = k > i ? 1 : -1; i = k; SOM.troca(); pinta(dir); } }));
+      // deslizar o dedo no palco troca de personagem
+      const palco = s.querySelector('#pg-palco');
+      palco.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; troca = e.clientX; });
+      palco.addEventListener('pointerup', (e) => { if (!troca) return; const dx = e.clientX - troca; troca = 0; if (Math.abs(dx) > 40) vai(i + (dx < 0 ? 1 : -1)); });
+      palco.addEventListener('pointercancel', () => { troca = 0; });
+      s.querySelector('[data-a="voltar"]').addEventListener('click', () => mapa());
+      ligaDock(s);
+      pinta();
+    }
+
     /* ---------- 3. mapa das fases ---------- */
     function mapa(foco, entrada) {
       const f = prog(), lib = liberada(), N = FASES.length, GAP = 118, TOPO = 400, CHAO = 250, H = TOPO + (N - 1) * GAP + CHAO;
@@ -929,7 +1171,8 @@
         <header class="cd-top cd-top-map"><button type="button" class="cd-ib" data-a="menu" aria-label="Menu">${ico('back')}</button>
           <span class="cd-top-t">Mapa<small>${zAtual + 1}. ${esc(ZONAS[zAtual].nome)}</small></span>
           ${vidasChip()}<span class="cd-chip">${ico('star')}${totalEstrelas()}</span><span class="cd-wallet-s"><img src="${COIN}" alt="">${fmtC(saldo())}</span></header>
-        <div class="cd-map" id="cd-map"><div class="cd-map-in" id="cd-map-in" style="height:${H}px"></div></div>`, 'cd-s-map' + (entrada ? ' cd-entra' : ''));
+        <div class="cd-map" id="cd-map"><div class="cd-map-in" id="cd-map-in" style="height:${H}px"></div></div>
+        ${dockHTML()}`, 'cd-s-map' + (entrada ? ' cd-entra' : ''));
       if (entrada) SOM.mapaEntra();
       musicaToca('mapa', entrada ? 2.2 : 1.4); // na entrada animada, chega devagar depois da parada de fita da tela inicial
       const alvoI = (foco || lib) - 1;
@@ -1066,6 +1309,8 @@
       box.addEventListener('click', fechaPop);
       s.querySelector('[data-a="menu"]').addEventListener('click', menu);
       s.querySelector('[data-a="vidas"]').addEventListener('click', () => loja('vidas'));
+      // barra de baixo: no mapa, o botão do mapa rola até a fase atual
+      ligaDock(s, { mapa: () => { SOM.ui(); const a = s.querySelector(`[data-f="${lib}"]`); if (a) box.scrollTo({ top: a.offsetTop - box.clientHeight * .55, behavior: 'smooth' }); } });
       s.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => { SOM.nivel(); antes(+b.dataset.f); }));
       const alvo = s.querySelector(`[data-f="${foco || lib}"]`);
       requestAnimationFrame(() => {
@@ -1196,6 +1441,17 @@
       O.itens(0);
       let raw = 0, piso = 0, ganhoFase = 0, saldoTela = saldo(), mov = lv.mov, limpas = 0, xpFase = 0, ocupado = false, acabou = false, modo = '', sel = null, ociosoT = 0;
       const pts13 = () => Math.max(piso, Math.round((raw * PTS_MAX) / (lv.teto * FACIL))); // passa de 13.000 à vontade (as conquistas vão até o Megastar)
+      /* personagem equipado na loja: o topo vira o banner dele (jogadas, objetivos e a barra da habilidade) */
+      const PERS = window.HC_loja?.equipped?.('personagem'), HAB = PERS?.match?.pecas ? PERS.match : null;
+      const heroiHTML = () => `<i class="och-bg" aria-hidden="true"><i class="och-glow"></i><i class="och-ray"></i><i class="och-dots"></i></i>
+              <div class="och-l"><div class="cd-mov och-mov"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="t" cx="32" cy="32" r="28"/><circle class="a" id="och-arc" cx="32" cy="32" r="28" pathLength="100"/></svg><b id="cd-mov">${mov}</b><small>jogadas</small></div>
+                <span class="och-fase">Fase ${n} · ${esc(z.nome)}</span></div>
+              <div class="och-m"><small class="och-k">Objetivos</small><div class="cd-objs" id="cd-objs"></div>
+                <div class="och-carga"><span class="och-pcs">${HAB.pecas.map((t) => `<img src="${IMG3D(t)}" alt="">`).join('')}</span><i class="och-trk"><i class="och-fill" id="och-fill"></i></i><b class="och-n" id="och-n">0/${HAB.carga}</b></div></div>
+              <span class="och-buff" id="och-buff" hidden></span>
+              <span class="och-char"><img src="${PERS.img}" alt="${esc(PERS.nome)}" draggable="false"></span>
+              <span class="och-pronto">Toque para usar</span>
+              <div class="och-act" aria-hidden="true"><small>Habilidade</small><b><span class="s">${esc(HAB.nome)}</span><span class="f">${esc(HAB.nome)}</span></b></div>`;
       const s = tela(`
         <div class="cd-zone z${lv.zona} cd-gamebg" style="--zc:${z.cor}"></div>
         <svg class="cd-gterrain" style="--zc:${z.cor}" viewBox="0 0 400 160" preserveAspectRatio="none" aria-hidden="true">
@@ -1207,7 +1463,7 @@
         </svg>
         ${[[6, 8, 0], [38, 6, 3.6], [-10, 18, 7.1]].map(([x, y, dl], k) => `<i class="cd-shoot" style="left:${x}%;top:${y}%;--dl:${dl}s;--t:${9 + k * 2.5}s"></i>`).join('')}
         <div class="cd-score">
-          ${swapHTML(true, `<div class="cd-mov"><b id="cd-mov">${mov}</b><small>jogadas</small></div><div class="oc-info-fase"><small>Fase</small><b>${n}</b><em>${lv.zona + 1}. ${esc(z.nome)}</em></div><div class="oc-info-obj"><small>Objetivo</small><div class="cd-objs" id="cd-objs"></div></div>`, true)}
+          ${HAB ? swapHTML(true, heroiHTML(), true, 'oc-hero') : swapHTML(true, `<div class="cd-mov"><b id="cd-mov">${mov}</b><small>jogadas</small></div><div class="oc-info-fase"><small>Fase</small><b>${n}</b><em>${lv.zona + 1}. ${esc(z.nome)}</em></div><div class="oc-info-obj"><small>Objetivo</small><div class="cd-objs" id="cd-objs"></div></div>`, true)}
           <div class="cd-lin" id="cd-arc">
             <div class="cd-lin-top">
               <div class="cd-pts"><b id="cd-pts">0</b><small>pontos</small></div>
@@ -1226,7 +1482,9 @@
 
         <div class="cd-banner" id="cd-banner"></div>`, 'cd-s-game');
       const board = s.querySelector('#cd-board'), fx = s.querySelector('#cd-fx'), stage = s.querySelector('#cd-stage');
-      const swap = s.querySelector('.oc-swap') ? ligaSwap(s.querySelector('.oc-swap'), false) : null; // jogadas/objetivos → distintivo → saldo (só com toque)
+      // jogadas/objetivos (ou o banner do personagem) → distintivo → saldo, só com toque; depois de 10 s volta sozinho
+      const swap = s.querySelector('.oc-swap') ? ligaSwap(s.querySelector('.oc-swap'), false, { volta: 10000, antes: (f) => f === 0 && !!heroi?.tenta() }) : null;
+      if (HAB) { s.classList.add('com-heroi'); s.style.setProperty('--h1', PERS.cores[0]); s.style.setProperty('--h2', PERS.cores[1]); }
       s.style.setProperty('--zc', z.cor); // o tabuleiro usa a cor da zona para se destacar do fundo
       const els = new Map();
       let cell = 40;
@@ -1286,6 +1544,7 @@
       function hud() {
         s.querySelector('#cd-mov').textContent = mov;
         s.querySelector('.cd-mov').classList.toggle('low', mov <= 5);
+        const arc = s.querySelector('#och-arc'); if (arc) arc.style.strokeDasharray = `${Math.max(0, Math.min(100, (mov / lv.mov) * 100)).toFixed(1)} 100`;
         s.querySelector('#cd-objs').innerHTML = objHTML(lv, M, O, pts13());
         objPagina(false);
         const p = pts13();
@@ -1433,7 +1692,9 @@
       /* ---------- animações de um evento do motor ---------- */
       const PAL = ['Bom!', 'Ótimo!', 'Incrível!', 'Turbo!', 'Lendário!'];
       async function mostra(ev, mult, rapido = false) {
+        const bx = heroi?.mult(mult) || 1; if (bx > 1) ev.pts = Math.round(ev.pts * bx); // bônus de pontos de uma habilidade
         raw += ev.pts; O.soma(ev); limpas += ev.clears.length;
+        heroi?.carrega(ev);
         // a tecla precisa de tempo para saltar até o alvo antes das peças sumirem
         if (ev.beams.length) { ev.beams.forEach(raio); await sleep(ev.beams.some((b) => b.k === 'k' && b.to) ? (rapido ? 620 : 860) : rapido ? 90 : 170); }
         const cores = COR_PECA;
@@ -1521,7 +1782,7 @@
         // elogio: pelas cascatas (Bom! → Lendário!) ou por uma jogada que limpou muitas peças de uma vez
         const nivel = mult >= 4 ? Math.min(PAL.length - 1, mult - 4) : limpas >= 10 ? 0 : -1;
         if (!hack && nivel >= 0) frase(PAL[nivel], nivel, mult - 1);
-        hud();
+        heroi?.fimJogada(); hud();
         await depois();
       }
       /* worm: se a jogada não destruiu nenhum, um worm estica até a casa vizinha e engole a peça dela */
@@ -1740,7 +2001,7 @@
         const mult = await cascata(2);
         const nivel = mult >= 4 ? Math.min(PAL.length - 1, mult - 4) : limpas >= 10 ? 0 : -1;
         if (nivel >= 0) frase(PAL[nivel], nivel, mult - 1);
-        hud();
+        heroi?.fimJogada(); hud();
         await depois();
       }
       board.addEventListener('pointerup', () => {
@@ -1824,6 +2085,288 @@
       }));
       const offLoja = window.HC_loja?.onChange?.(pinta);
 
+      /* ---------- personagem: barra da habilidade e efeitos ----------
+         A barra enche com as peças do personagem (HAB.pecas). Cheia, o banner brilha; um toque nele ativa:
+         o personagem vai para a esquerda, o nome da habilidade entra à direita e o efeito acontece no tabuleiro.
+         Usar não gasta jogada. Depois a barra zera e recomeça a encher. */
+      const heroi = HAB ? criaHeroi() : null;
+      function criaHeroi() {
+        const el = s.querySelector('.oc-hero'), fill = el.querySelector('#och-fill'), num = el.querySelector('#och-n'), buffEl = el.querySelector('#och-buff');
+        let carga = 0, usando = false, buff = null;
+        const cheio = () => carga >= HAB.carga;
+        function desenha() {
+          fill.style.width = `${Math.min(100, (carga / HAB.carga) * 100).toFixed(1)}%`;
+          num.textContent = cheio() ? 'Pronta!' : `${carga}/${HAB.carga}`;
+          el.classList.toggle('pronto', cheio() && !usando && !acabou);
+          buffEl.hidden = !buff;
+          if (buff) buffEl.innerHTML = `×${buff.x}<small>${buff.cascata ? 'cascatas · ' : ''}${buff.jog} ${buff.jog > 1 ? 'jogadas' : 'jogada'}</small>`;
+        }
+        desenha();
+
+        /* ---- ajudantes dos efeitos ---- */
+        const fxAdd = (cls, css = '', ms = 1000, html = '') => { const e = document.createElement('i'); e.className = cls; if (css) e.style.cssText = css; if (html) e.innerHTML = html; fx.appendChild(e); if (ms) setTimeout(() => e.remove(), ms); return e; };
+        const pEl = (r, c) => els.get(M.pc[r]?.[c]?.id);
+        const sorteia = (arr, k) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, k); };
+        const conta = () => { const k = {}; M.comuns().forEach(([r, c]) => { const t = M.pc[r][c].t; k[t] = (k[t] || 0) + 1; }); return k; };
+        const tiposObj = () => O.itens(pts13()).filter((x) => x.t != null && x.feito < x.alvo).map((x) => x.t); // peças que ainda faltam no objetivo
+        const ordemTipos = () => { const k = conta(), ob = tiposObj(); return Object.keys(k).map(Number).sort((a, b) => (ob.includes(b) - ob.includes(a)) || k[b] - k[a]); };
+        // quanto vale estourar uma casa: vírus, blocos e peças do objetivo valem mais
+        const valor = (r, c, ob) => { const ce = M.cell[r]?.[c]; if (!ce || ce.hole) return 0; const p = M.pc[r][c]; let v = (ce.virus ? 3 : 0) + (ce.block ? 2 : 0); if (p && p.t !== 'f') v += 1 + (ob.includes(p.t) ? 2 : 0) + (p.s ? 1 : 0); return v; };
+        const doTipo = (t) => { const out = []; for (let r = 0; r < M.R; r++) for (let c = 0; c < M.C; c++) { const p = M.pc[r][c]; if (p && p.t === t && p.s !== 'c') out.push([r, c]); } return out; };
+        function refaz(x) { const old = els.get(x.id); if (old) old.remove(); els.delete(x.id); const e = pecaEl(M.pc[x.r][x.c], x.r, x.c); e.classList.add('born'); return e; }
+        async function solta(ev, rapido = false) { await mostra(ev, 1, rapido); await assenta(); await cascata(2); hud(); }
+        const treme = (ms = 420) => { stage.classList.remove('och-shake'); void stage.offsetWidth; stage.classList.add('och-shake'); later(() => stage.classList.remove('och-shake'), ms); };
+        function paga(v) {
+          v = Math.round(v * 100) / 100; if (v <= 0) return;
+          ganhoFase = Math.round((ganhoFase + v) * 100) / 100;
+          window.HC_cash?.add(v, `jogo-${COD}-fase-${n}:hab-${PERS.id}`);
+          chuvaMoedas(board, v);
+        }
+        const HEART = '<svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.8 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.1 5.3 3 1.7-1.9 3.2-3 5.3-3 3.7 0 5.9 3.8 4.3 7.3C19.5 16.4 12 21 12 21Z"/></svg>';
+
+        const EFEITO = {
+          /* Diretor: fita rebobinando (linhas de VHS, "◀◀ REW") e o anel das jogadas volta 3 casas */
+          'p-diretor': async () => {
+            const ov = fxAdd('och-ov och-vhs', '', 0, '<i class="vhs-lines"></i><b class="vhs-t">◀◀ REW</b><i class="vhs-bar"></i>');
+            board.classList.add('och-rew'); SOM.embaralhar(); vibra(20);
+            for (let i = 0; i < HAB.jogadas; i++) {
+              await sleep(420); mov++; hud(); SOM.carga(4 + i * 3); vibra(15);
+              const m = el.querySelector('.och-mov'); m.classList.remove('mais'); void m.offsetWidth; m.classList.add('mais');
+            }
+            await sleep(450); board.classList.remove('och-rew'); ov.classList.add('out'); setTimeout(() => ov.remove(), 400);
+            banner(`<b>+${HAB.jogadas} jogadas!</b>`, 'win', 1100);
+          },
+          /* Yumi: as ondas de Wi-Fi correm pela melhor linha e estouram tudo nela */
+          'p-bia': async () => {
+            const ob = tiposObj(); let best = -1, row = 0;
+            for (let r = 0; r < M.R; r++) { let v = 0; for (let c = 0; c < M.C; c++) v += valor(r, c, ob); if (v > best) { best = v; row = r; } }
+            fxAdd('och-wifi', `top:${(row + .5) * cell}px;--sz:${cell * 1.6}px`, 1500, '<i></i><i></i><i></i><i></i><b><svg viewBox="0 0 24 24"><path d="M2 8.8a15 15 0 0 1 20 0M5 12.6a10 10 0 0 1 14 0M8.5 16.4a5 5 0 0 1 7 0"/><circle cx="12" cy="20" r="1.2"/></svg></b>');
+            SOM.nuvem();
+            for (let c = 0; c < M.C; c++) later(() => pEl(row, c)?.classList.add('och-onda'), 260 + c * 70);
+            await sleep(260 + M.C * 70 + 280);
+            raio({ k: 'h', r: row });
+            await solta(M.limpa(M.area('h', row, 0)));
+          },
+          /* Bia: chuva de corações; alguns caem em peças e viram Varreduras */
+          'p-bia-amor': async () => {
+            for (let i = 0; i < 16; i++) fxAdd('och-heart chuva', `left:${(i * 37 + 11) % 100}%;--d:${1 + (i % 4) * .2}s;--dl:${(i % 7) * .09}s;--s:${.6 + (i % 3) * .3}`, 2400, HEART);
+            SOM.nuvem();
+            const alvos = sorteia(M.comuns(), HAB.n);
+            for (const [k, [r, c]] of alvos.entries()) {
+              await sleep(320);
+              const [x, y] = centro(r, c);
+              fxAdd('och-heart cai', `left:${x}px;top:${y}px;--sz:${cell}px`, 700, HEART);
+              await sleep(380);
+              const [nv] = M.converte([{ r, c, s: k % 2 ? 'v' : 'h' }]); if (nv) refaz(nv);
+              fxAdd('och-hboom', `left:${x}px;top:${y}px;--sz:${cell * 2.4}px`, 700); faisca(r, c, '#fb7185', 12); SOM.esp(); vibra(20);
+            }
+            await sleep(450);
+          },
+          /* Duda: GOOOL! confete e ondas do megafone; as próximas jogadas valem o dobro */
+          'p-duda': async () => {
+            const CF = ['#fde047', '#f472b6', '#60a5fa', '#34d399', '#fb923c'];
+            fxAdd('och-ov och-gol', '', 2200, '<i class="gol-w"></i><i class="gol-w w2"></i><i class="gol-w w3"></i>' + Array.from({ length: 26 }, (_, i) => `<i class="cf" style="left:${(i * 31 + 5) % 100}%;--c:${CF[i % 5]};--d:${1.2 + (i % 4) * .25}s;--dl:${(i % 6) * .07}s;--r:${(i * 53) % 360}deg"></i>`).join(''));
+            frase('GOOOL!', 3); SOM.vitoria(); vibra(50); treme();
+            await sleep(1500);
+            buff = { x: HAB.x, jog: HAB.jogadas }; desenha();
+          },
+          /* Davi: a varredura do antivírus desce pelo tabuleiro, marca as peças de um tipo e apaga todas */
+          'p-davi': async () => {
+            const t = ordemTipos()[0]; if (t == null) return;
+            const cells = doTipo(t);
+            fxAdd('och-scan', `--c:${COR_PECA[t]}`, 1500, '<i></i><b>ANTIVÍRUS</b>');
+            SOM.raio();
+            cells.forEach(([r, c]) => later(() => { pEl(r, c)?.classList.add('och-infect'); SOM.pop(2); }, ((r + .5) / M.R) * 1100));
+            await sleep(1300);
+            stage.classList.add('flash'); later(() => stage.classList.remove('flash'), 600);
+            await solta(M.limpa(cells));
+          },
+          /* Léo: um foguete cruza o tabuleiro com linhas de velocidade; cascatas valem o triplo */
+          'p-leo': async () => {
+            fxAdd('och-ov och-turbo', '', 1700, Array.from({ length: 12 }, (_, i) => `<i class="sl" style="left:${(i * 43 + 9) % 100}%;--d:${.35 + (i % 4) * .1}s;--dl:${(i % 5) * .06}s"></i>`).join('')
+              + '<b class="rk"><svg viewBox="0 0 64 64"><path class="b" d="M32 4c10 8 14 20 13 34l-6 8H25l-6-8C18 24 22 12 32 4Z"/><circle class="w" cx="32" cy="24" r="6"/><path class="f" d="M19 38 9 48l2-14 8-4ZM45 38l10 10-2-14-8-4Z"/><path class="fl" d="M26 47h12l-6 15Z"/></svg></b>');
+            SOM.decola(); frase('Turbo!', 3); vibra(40);
+            await sleep(1500);
+            buff = { x: HAB.x, jog: HAB.jogadas, cascata: true }; desenha();
+          },
+          /* Lia: Ctrl+C numa peça, Ctrl+V em 7 casas: as cópias voam e formam combinações */
+          'p-lia': async () => {
+            const t = ordemTipos()[0]; if (t == null) return;
+            const fonte = sorteia(M.comuns().filter(([r, c]) => M.pc[r][c].t === t), 1)[0]; if (!fonte) return;
+            const alvos = sorteia(M.comuns().filter(([r, c]) => M.pc[r][c].t !== t), HAB.n);
+            const [x0, y0] = centro(...fonte);
+            pEl(...fonte)?.classList.add('och-fonte'); fxAdd('och-tag', `left:${x0}px;top:${y0 - cell * .7}px`, 1100, 'Ctrl+C'); SOM.ui();
+            await sleep(600);
+            for (const [r, c] of alvos) {
+              const [x, y] = centro(r, c), g = fxAdd('och-ghost', `left:${x0}px;top:${y0}px;width:${cell}px;height:${cell}px`, 0, `<img src="${IMG3D(t)}" alt="">`);
+              g.animate([{ transform: 'translate(-50%,-50%) scale(.8)', opacity: .5 }, { transform: `translate(calc(-50% + ${(x - x0) / 2}px), calc(-50% + ${(y - y0) / 2 - cell}px)) scale(1.35)`, opacity: 1, offset: .5 }, { transform: `translate(calc(-50% + ${x - x0}px), calc(-50% + ${y - y0}px)) scale(1)`, opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.4,.1,.3,1)', fill: 'forwards' }).onfinish = () => {
+                g.remove(); const [nv] = M.converte([{ r, c, t }]); if (nv) refaz(nv);
+                fxAdd('och-tag v', `left:${x}px;top:${y - cell * .6}px`, 700, 'Ctrl+V'); faisca(r, c, COR_PECA[t], 6); SOM.esp();
+              };
+              await sleep(130);
+            }
+            await sleep(650);
+            pEl(...fonte)?.classList.remove('och-fonte');
+            await cascata(1); hud();
+          },
+          /* Kai: o grave do fone pulsa em ondas, 8 peças dançam no ritmo e estouram em moedas */
+          'p-kai': async () => {
+            const alvos = sorteia(M.comuns(), HAB.n);
+            const ov = fxAdd('och-ov och-eq', '', 0, Array.from({ length: 16 }, (_, i) => `<i style="--i:${i};--h:${30 + ((i * 37) % 60)}%"></i>`).join(''));
+            for (let i = 0; i < 4; i++) later(() => { fxAdd('och-pulse', `--sz:${Math.max(M.R, M.C) * cell * 1.3}px`, 900); SOM.martelo(); vibra(15); }, i * 300);
+            alvos.forEach(([r, c], i) => later(() => pEl(r, c)?.classList.add('och-beat'), 150 + i * 110));
+            await sleep(150 + alvos.length * 110 + 450);
+            ov.classList.add('out'); setTimeout(() => ov.remove(), 400);
+            alvos.forEach(([r, c]) => { const [x, y] = centro(r, c); fxAdd('och-coinpop', `left:${x}px;top:${y}px;--sz:${cell * .8}px`, 1000, `<img src="${COIN}" alt="">`); });
+            SOM.moeda();
+            await solta(M.limpa(alvos));
+            paga(alvos.length * HAB.moedas);
+          },
+          /* Theo: o disco voador passa pelo tabuleiro e puxa 12 peças com o raio trator */
+          'p-theo': async () => {
+            const ob = tiposObj(), pool = M.comuns();
+            const pref = sorteia(pool.filter(([r, c]) => ob.includes(M.pc[r][c].t)), HAB.n);
+            const alvos = pref.concat(sorteia(pool.filter(([r, c]) => !ob.includes(M.pc[r][c].t)), HAB.n - pref.length));
+            alvos.sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+            const ufo = fxAdd('och-ufo', `left:-15%;--w:${cell * 2.3}px`, 0, '<i class="och-feixe"></i><svg viewBox="0 0 80 40"><ellipse class="d" cx="40" cy="16" rx="14" ry="12"/><ellipse class="c" cx="40" cy="25" rx="36" ry="10"/><ellipse class="r" cx="40" cy="22" rx="22" ry="4"/><circle class="l" cx="16" cy="27" r="2.6"/><circle class="l" cx="32" cy="30" r="2.6"/><circle class="l" cx="48" cy="30" r="2.6"/><circle class="l" cx="64" cy="27" r="2.6"/></svg>');
+            SOM.decola(); await sleep(60);
+            for (const [r, c] of alvos) {
+              const [x, y] = centro(r, c);
+              ufo.style.left = x + 'px'; await sleep(200);
+              ufo.style.setProperty('--fh', `${y + cell * .3}px`); ufo.classList.add('puxa');
+              const e = pEl(r, c); if (e) { e.style.setProperty('--uy', `${-y}px`); e.classList.add('och-abduz'); }
+              SOM.esp(); vibra(10);
+              await sleep(190); ufo.classList.remove('puxa');
+            }
+            ufo.style.left = '118%'; setTimeout(() => ufo.remove(), 800);
+            await solta(M.limpa(alvos), true);
+          },
+          /* Glitch: mira, rajada de plasma saindo do personagem e explosão 3×3, três vezes */
+          'p-glitch': async () => {
+            const ob = tiposObj(), feitos = [];
+            for (let k = 0; k < HAB.tiros; k++) {
+              let best = -1, alvo = null;
+              for (let r = 0; r < M.R; r++) for (let c = 0; c < M.C; c++) {
+                if (M.cell[r][c].hole || feitos.some(([y, x]) => Math.abs(y - r) < 3 && Math.abs(x - c) < 3)) continue;
+                let v = Math.random() * .5; for (let y = r - 1; y <= r + 1; y++) for (let x = c - 1; x <= c + 1; x++) v += valor(y, x, ob);
+                if (v > best) { best = v; alvo = [r, c]; }
+              }
+              if (alvo) feitos.push(alvo);
+            }
+            const fr = fx.getBoundingClientRect(), cr = el.querySelector('.och-char').getBoundingClientRect();
+            const ox = cr.left + cr.width * .5 - fr.left, oy = cr.top + cr.height * .45 - fr.top;
+            for (const [r, c] of feitos) {
+              const [x, y] = centro(r, c);
+              fxAdd('och-mira', `left:${x}px;top:${y}px;--sz:${cell * 3}px`, 650); SOM.ui();
+              await sleep(380);
+              fxAdd('och-plasma', `left:${ox}px;top:${oy}px;width:${Math.hypot(x - ox, y - oy)}px;rotate:${Math.atan2(y - oy, x - ox)}rad`, 420);
+              SOM.raio(); await sleep(150);
+              raio({ k: 'b', r, c, raio: 1 }); treme(); faisca(r, c, '#5eead4', 14);
+              await mostra(M.limpa(M.area('b', r, c, 1)), 1, true);
+            }
+            await assenta(); await cascata(2); hud();
+          },
+          /* Nova: onda arco-íris; um tipo de peça vira outro e todas desse tipo estouram juntas */
+          'p-nova': async () => {
+            const [b, a] = ordemTipos(); if (b == null) return;
+            fxAdd('och-ov och-rainbow', '', 1700, '<i></i>');
+            SOM.nuvem();
+            if (a != null) M.comuns().filter(([r, c]) => M.pc[r][c].t === a).forEach(([r, c]) => later(() => { const [nv] = M.converte([{ r, c, t: b }]); if (nv) refaz(nv).classList.add('och-pixel'); }, 120 + (c / M.C) * 700));
+            await sleep(1000);
+            const todas = doTipo(b);
+            todas.forEach(([r, c]) => pEl(r, c)?.classList.add('och-brilha'));
+            await sleep(500);
+            stage.classList.add('flash'); later(() => stage.classList.remove('flash'), 600); SOM.nuvem(); vibra(40);
+            await solta(M.limpa(todas));
+          },
+          /* Beto: blocos gigantes despencam nas 2 linhas de baixo; a próxima jogada vale o triplo */
+          'p-kai-lenda': async () => {
+            const rows = []; for (let r = M.R - 1; r >= 0 && rows.length < HAB.linhas; r--) if (M.cell[r].some((ce) => !ce.hole)) rows.push(r);
+            const CB = ['#ef4444', '#facc15', '#22c55e', '#3b82f6', '#a855f7'], cells = [];
+            rows.forEach((r, i) => { for (let c = 0; c < M.C; c++) if (!M.cell[r][c].hole) { cells.push([r, c]); fxAdd('och-brick', `left:${c * cell}px;top:${r * cell}px;width:${cell}px;height:${cell}px;--dl:${(i * .16 + (c % 3) * .05).toFixed(2)}s;--c:${CB[(c + i * 2) % CB.length]};--dy:${-(r + 3) * cell}px`, 1500); } });
+            SOM.decola();
+            await sleep(650 + rows.length * 160);
+            SOM.boom(); vibra(60); treme(520);
+            await solta(M.limpa(cells));
+            buff = { x: HAB.x, jog: 1 }; desenha();
+          },
+          /* Mel: caça-níquel gira e para no JACKPOT; 10 peças viram ouro e estouram em moedas */
+          'p-mel': async () => {
+            const K = lv.cores, h = Math.round(cell * 1.3);
+            const slot = fxAdd('och-ov och-slot', `--rh:${h}px`, 0, `<div class="och-maq"><div class="och-reels">${[0, 1, 2].map((i) => `<span class="och-reel"><span class="och-strip" style="--i:${i};--n:14">${Array.from({ length: 15 }, (_, k) => `<img src="${k === 14 ? COIN : IMG3D((k + i * 2) % K)}" alt="">`).join('')}</span></span>`).join('')}</div><b class="och-jack">JACKPOT!</b></div>`);
+            SOM.embaralhar();
+            [0, 1, 2].forEach((i) => later(() => { SOM.moeda(); vibra(15); }, 1000 + i * 280));
+            await sleep(1700);
+            slot.classList.add('win'); SOM.vitoria(); vibra(50);
+            const alvos = sorteia(M.comuns(), HAB.n);
+            alvos.forEach(([r, c], i) => later(() => pEl(r, c)?.classList.add('och-ouro'), 200 + i * 60));
+            await sleep(1000);
+            slot.classList.add('out'); setTimeout(() => slot.remove(), 400);
+            alvos.forEach(([r, c]) => { const [x, y] = centro(r, c); fxAdd('och-coinpop', `left:${x}px;top:${y}px;--sz:${cell * .8}px`, 1000, `<img src="${COIN}" alt="">`); });
+            SOM.moeda();
+            await solta(M.limpa(alvos));
+            paga(alvos.length * HAB.moedas);
+            buff = { x: HAB.x, jog: 1 }; desenha();
+          },
+          /* Renan Cyber (exclusiva): chuva de código verde e um terminal digitando; com o acesso root ele acerta
+             todos os vírus e blocos, transforma 5 peças em especiais (2 Varreduras, 2 Sobrecargas e 1 Nuvem)
+             e detona tudo de uma vez, em cadeia */
+          'p-renan': async () => {
+            const COLS = Math.max(10, M.C * 2), CH = '01{}<>/$#*01';
+            const ov = fxAdd('och-ov och-matrix', '', 0, Array.from({ length: COLS }, (_, i) => `<i style="left:${((i + .2) / COLS) * 100}%;--d:${(1.1 + ((i * 37) % 10) / 12).toFixed(2)}s;--dl:${(-((i * 53) % 10) / 10).toFixed(1)}s">${Array.from({ length: 16 }, (_, k) => CH[(i * 7 + k * 5) % CH.length]).join('<br>')}</i>`).join('') + '<b class="mx-term"><span></span><i></i></b>');
+            const term = ov.querySelector('.mx-term span');
+            SOM.raio(); vibra(20);
+            for (const l of ['> sudo invadir_sistema', '> ACESSO ROOT LIBERADO']) {
+              for (let k = 1; k <= l.length; k++) { term.textContent = l.slice(0, k); if (k % 4 === 0) SOM.ui(); await sleep(26); }
+              await sleep(280);
+            }
+            ov.classList.add('root');
+            const alvos = []; for (let r = 0; r < M.R; r++) for (let c = 0; c < M.C; c++) { const ce = M.cell[r][c]; if (!ce.hole && (ce.virus || ce.block)) alvos.push([r, c]); }
+            alvos.forEach(([r, c]) => { pEl(r, c)?.classList.add('och-hack'); const b = board.querySelector(`[data-bk="${r}-${c}"]`); b?.classList.add('och-hackb'); });
+            const ESP = ['h', 'v', 'b', 'b', 'c'].slice(0, HAB.especiais), novas = sorteia(M.comuns(), ESP.length);
+            for (const [k, [r, c]] of novas.entries()) {
+              const [nv] = M.converte([{ r, c, s: ESP[k] }]);
+              if (nv) { refaz(nv).classList.add('och-hack'); faisca(r, c, '#4ade80', 10); fxAdd('och-tag hk', `left:${centro(r, c)[0]}px;top:${centro(r, c)[1] - cell * .6}px`, 800, '0x' + (k * 37 + 160).toString(16).toUpperCase()); SOM.esp(); vibra(12); }
+              await sleep(200);
+            }
+            await sleep(450);
+            ov.classList.add('out'); setTimeout(() => ov.remove(), 400);
+            stage.classList.add('flash'); later(() => stage.classList.remove('flash'), 600); treme(520); SOM.boom(); vibra(60);
+            await solta(M.limpa(alvos.concat(novas)));
+          },
+        };
+
+        async function usar() {
+          sairModo(); usando = true; ocupado = true; dica(false); sel = null; marca(); limpas = 0;
+          carga = 0; desenha();
+          el.classList.remove('ativa'); void el.offsetWidth; el.classList.add('ativa');
+          SOM.poder(); vibra(40);
+          await sleep(1300); // o personagem desliza para a esquerda e o nome da habilidade entra
+          if (!vivo) return;
+          try { await EFEITO[PERS.id]?.(); } catch (e) { console.error(e); }
+          if (!vivo) return;
+          await sleep(250);
+          el.classList.remove('ativa'); usando = false; desenha(); hud();
+          if (fim()) return;
+          if (!M.temJogada()) { banner('Sem jogadas: embaralhando…'); await sleep(700); SOM.embaralhar(); M.embaralhar(); await reposiciona(); }
+          ocupado = false; ocioso();
+        }
+        return {
+          /* toque no banner: com a barra cheia usa a habilidade (e não gira a placa) */
+          tenta() { if (!cheio() || usando) return false; if (!ocupado && !acabou) usar(); return true; },
+          carrega(ev) {
+            if (usando || acabou) return;
+            const k = ev.clears.filter((x) => HAB.pecas.includes(x.t)).length; if (!k) return;
+            const antes = cheio(); carga = Math.min(HAB.carga, carga + k); desenha();
+            el.classList.remove('ganha'); void el.offsetWidth; el.classList.add('ganha');
+            if (!antes && cheio()) { SOM.carga(12); vibra(30); swap?.inicio(); }
+          },
+          mult: (m) => (!buff || acabou || usando || (buff.cascata && m < 2) ? 1 : buff.x),
+          fimJogada() { if (buff && --buff.jog <= 0) buff = null; desenha(); },
+          enche() { carga = HAB.carga; desenha(); }, // para testes
+        };
+      }
+
       /* ---------- pausa ---------- */
       s.querySelector('[data-a="pausa"]').addEventListener('click', () => {
         SOM.pausa();
@@ -1873,7 +2416,7 @@
       later(() => { board.classList.remove('intro'); s.classList.remove('monta'); explica.then(() => { if (!vivo) return; ocupado = false; ocioso(); }); }, 2100);
       explica.then(() => vivo && banner(`<span class="bn-kick">${esc(z.nome)}</span><b class="bn-big"><span class="s">FASE ${n}</span><span class="f">FASE ${n}</span></b><div class="bn-objs">${objHTML(lv, M, O, 0)}</div><small>${O.itens(0).map(objTxt).join(' · ')}</small>`, 'fase', 2300));
       ocioso();
-      jogo = { stop: () => { ro.disconnect(); roNomes.disconnect(); clearTimeout(ociosoT); offLoja?.(); }, M, jogada, livre: () => !ocupado && !acabou }; // M/jogada: para testes
+      jogo = { stop: () => { ro.disconnect(); roNomes.disconnect(); clearTimeout(ociosoT); offLoja?.(); }, M, jogada, heroi, livre: () => !ocupado && !acabou }; // M/jogada/heroi: para testes
       atual = jogo;
       return jogo;
     }

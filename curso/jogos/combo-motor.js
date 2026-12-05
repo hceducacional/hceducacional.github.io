@@ -352,6 +352,16 @@
     }
     function martelo(r, c) { if (!jogavel(r, c) || !pc[r][c] || pc[r][c].t === 'f') return null; return dispara(r, c); }
 
+    /* habilidades dos personagens: limpa uma lista de casas (com reação dos especiais e dano em blocos) */
+    function limpa(cells, mult = 1) { const ev = evNovo(); processa(cells.map(([r, c]) => [r, c, false]), ev, mult); return ev; }
+    /* troca o tipo e/ou o especial de peças comuns: [{ r, c, t?, s? }] → as que mudaram, com o id */
+    function converte(lista) {
+      const out = [];
+      lista.forEach(({ r, c, t, s }) => { const p = pc[r]?.[c]; if (!combina(p)) return; if (t != null) p.t = t; if (s !== undefined) p.s = s; out.push({ r, c, id: p.id, t: p.t, s: p.s }); });
+      return out;
+    }
+    /* peças comuns (sem especial) na mesa */
+    const comuns = () => { const ok = []; for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) if (combina(pc[r][c]) && !pc[r][c].s) ok.push([r, c]); return ok; };
     const contar = () => { let virus = 0, blocos = 0, worms = 0; for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) { const ce = cell[r][c]; virus += ce.virus; if (ce.worm) worms++; else blocos += ce.block; } return { virus, blocos, worms }; };
 
     /* worm: chamado no fim de cada jogada do jogador. Se nenhum worm foi destruído nela, um worm sorteado
@@ -376,7 +386,7 @@
     }
 
     encher();
-    return { st, R, C, cell, pc, jogavel, podeTrocar, trocar, combo, passo, queda, baixar, jogadas, temJogada, embaralhar, turbo, dispara, martelo, pulso, contar, espalhar };
+    return { st, R, C, cell, pc, jogavel, podeTrocar, trocar, combo, passo, queda, baixar, jogadas, temJogada, embaralhar, turbo, dispara, martelo, pulso, contar, espalhar, limpa, converte, comuns, area };
   }
 
   /* jogada inteira sem animação (robô de calibragem). Devolve os pontos brutos ou null se a troca não vale */

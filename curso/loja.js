@@ -20,6 +20,7 @@
     pulso: '<path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12z"/><path d="M2 12h2M20 12h2"/>',
     back: '<path d="M15 18l-6-6 6-6"/>',
     shield: '<path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3Z"/><path d="M9 12l2 2 4-4"/>',
+    code: '<path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>',
     wand: '<path d="M15 4V2M15 10V8M11 6h2M17 6h2M4 20 14 10"/><path d="M19 13l1 1M19 1l1 1M11 1l-1 1"/>',
     bolt: '<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>',
     storm: '<path d="M7 16a5 5 0 1 1 1.6-9.7A6 6 0 0 1 20 9a4 4 0 0 1-1 7.9"/><path d="M13 12l-3 5h4l-3 5"/>',
@@ -40,6 +41,16 @@
     home: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-5h4v5"/>',
     star: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
     arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+    /* habilidades do Overclock Match */
+    wifi: '<path d="M2 8.8a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1.2" fill="currentColor"/>',
+    bug: '<rect x="8" y="7" width="8" height="13" rx="4"/><path d="M12 7V4M9 4.5l1.5 2.5M15 4.5 13.5 7M8 11H4M8 15H4M16 11h4M16 15h4M5 7l3 2M19 7l-3 2M5 20l3-2M19 20l-3-2"/>',
+    rocket: '<path d="M12 2c3 2 5 6 5 10l-2 4H9l-2-4c0-4 2-8 5-10Z"/><circle cx="12" cy="10" r="2"/><path d="M9 16l-3 3 1-5M15 16l3 3-1-5M10.5 19.5 12 22l1.5-2.5"/>',
+    copy: '<rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15V5.5A2.5 2.5 0 0 1 7.5 3H15"/>',
+    music: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4.5" height="7" rx="2"/><rect x="16.5" y="14" width="4.5" height="7" rx="2"/>',
+    ufo: '<path d="M8 10a4 4 0 0 1 8 0"/><ellipse cx="12" cy="12" rx="10" ry="3.5"/><path d="M8 16l-2 5M16 16l2 5M12 16v6"/>',
+    target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/>',
+    blocks: '<rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/><rect x="8" y="3" width="8" height="8" rx="1.5"/>',
+    coins: '<ellipse cx="9" cy="7" rx="6" ry="3"/><path d="M3 7v4c0 1.7 2.7 3 6 3s6-1.3 6-3V7"/><path d="M9 14v3c0 1.7 2.7 3 6 3s6-1.3 6-3v-4c0-1.7-2.7-3-6-3"/>',
   };
   const svg = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k] || ''}</svg>`;
   const COIN = 'assets/moeda/moeda.webp';
@@ -56,8 +67,8 @@
      destaque: o cartão grande da esquerda; poderes/avatares/parabens: os cartões menores. */
   const VITRINE = {
     hero: { tag: 'Chegaram agora', t: 'Novos personagens', d: 'Seis amigos novos, cada um com um poder para as lições',
-      ids: ['p-bia', 'p-glitch', 'p-lia', 'p-theo', 'p-mel'], novo: 'p-mel' },
-    destaque: 'p-glitch',
+      ids: ['p-bia', 'p-glitch', 'p-renan', 'p-theo', 'p-mel'], novo: 'p-renan' },
+    destaque: 'p-renan',
     poderes: ['pw-martelo', 'pw-pulso', 'pw-embaralhar'],
     avatares: 6, // quantos avatares lendários mostrar
     parabens: 'pb-neon',
@@ -76,6 +87,9 @@
   const FILTROS = [{ k: 'todos', nome: 'Todos' }, { k: 'pessoas', nome: 'Pessoas' }, { k: 'bichos', nome: 'Bichos e criaturas' }, { k: 'estilo', nome: 'Estilosos' }, { k: 'lenda', nome: 'Lendários' }];
   /* tipos de poder dos personagens (tipo em PODERES, curso/loja-itens.js): filtros da aba Personagens */
   const PTIPO = { tempo: 'Tempo', protecao: 'Proteção', xp: 'XP', moedas: 'Moedas' };
+  /* tipo da habilidade do Overclock Match (HABILIDADES_MATCH em curso/loja-itens.js) */
+  const MPECA = ['Cartão', 'Cursor', 'Chip', 'Pendrive', 'Disquete', 'Monitor'];
+  const MTIPO = { pecas: 'mexe nas peças', pontos: 'mais pontos', jogadas: 'mais jogadas', saldo: 'rende moedas HC' };
   const FILTROS_P = [{ k: 'todos', nome: 'Todos' }, ...Object.entries(PTIPO).map(([k, nome]) => ({ k, nome })), { k: 'lenda', nome: 'Lendários' }];
   const WORD = 'Parabéns!';
   const letters = (w) => [...w].map((c, n) => `<span class="lr-ch" style="--n:${n}">${c}</span>`).join('');
@@ -151,8 +165,10 @@
         <div class="lj-tags"><span class="lj-rar" style="--rc:${r.c};--rs:${r.s}"><i></i>${r.nome}</span><span class="lj-kind">${it.lenda ? 'Avatar lendário' : t.tipo}</span>${it.grupo ? `<span class="lj-grp">${GRUPO[it.grupo] || ''}</span>` : ''}${pd?.tipo ? `<span class="lj-grp">Poder de ${PTIPO[pd.tipo]}</span>` : ''}</div>
         <h2 class="lj-name">${esc(it.nome)}</h2>
         ${it.frase ? `<p class="lj-frase">${esc(it.frase)}</p>` : nota ? `<p class="lj-frase">${nota}</p>` : ''}
-        ${pd ? `<div class="lj-power" style="--c1:${it.cores[0]};--c2:${it.cores[1]}"><span class="lj-pw-ico">${svg(pd.ico)}</span><div><b>${esc(pd.nome)}</b><p>${esc(pd.desc)}</p>
+        ${pd ? `<div class="lj-power" style="--c1:${it.cores[0]};--c2:${it.cores[1]}"><span class="lj-pw-ico">${svg(pd.ico)}</span><div><small class="lj-pw-onde">Nas lições</small><b>${esc(pd.nome)}</b><p>${esc(pd.desc)}</p>
           <span class="lj-chips">${it.dur ? `<i>${svg('timer')}${it.dur} s de poder</i>` : `<i>${svg('bolt')}age na hora</i>`}<i>${svg('refresh')}recarrega em ${it.recarga} s</i></span></div></div>` : ''}
+        ${it.match ? `<div class="lj-power lj-match"><span class="lj-pw-ico">${svg(it.match.ico)}</span><div><small class="lj-pw-onde">No Overclock Match</small><b>${esc(it.match.nome)}</b><p>${esc(it.match.desc)}</p>
+          <span class="lj-chips"><i class="lj-mcarga">${svg('refresh')}carrega com ${it.match.carga} ${(it.match.pecas || []).map((t) => `<img src="assets/jogos/combo/p${t}.webp" alt="${MPECA[t]}" title="${MPECA[t]}">`).join('')}</i><i>${svg('bolt')}${MTIPO[it.match.tipo] || ''}</i></span></div></div>` : ''}
         <dl class="lj-specs">
           <div><dt>Raridade</dt><dd style="color:${r.c}">${r.nome}</dd></div>
           <div><dt>Tipo</dt><dd>${pd?.tipo ? PTIPO[pd.tipo] : { avatares: 'Avatar', parabens: 'Parabéns', poderes: 'Poder' }[it.cat] || t.nome}</dd></div>
