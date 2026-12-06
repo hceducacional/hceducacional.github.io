@@ -689,3 +689,17 @@
 .pa-modo-d { font-size: 13.5px; line-height: 1.45; opacity: .9; }
 .pa-modo-op.docs .pa-modo-d { color: #64748b; opacity: 1; }
 @media (max-width: 560px) { .pa-modo-g { grid-template-columns: 1fr; } }
+
+/* Modo Guiado: selo no card e no banner "Em breve" */
+.pa-card-guiado { position: absolute; left: 14px; top: 14px; z-index: 2; display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px 6px 9px; border-radius: 99px;
+  background: linear-gradient(135deg, #38bdf8, #6366f1); color: #fff; font-size: 12px; font-weight: 800; letter-spacing: .01em; box-shadow: 0 8px 18px -10px #4f46e5; }
+.pa-card-guiado svg { width: 14px; height: 14px; }
+.pa-soon-chips span.guiado { background: linear-gradient(135deg, #38bdf8, #6366f1); box-shadow: none; color: #fff; }
+.pa-soon-chips span.guiado svg { color: #fff; animation: none; }
+/* a setinha sai de baixo, vai até o card novo do guindaste e clica */
+.pa-soon-cur { animation: pa-cur 5s ease-in-out infinite; }
+.pa-soon-cur-in { transform-box: fill-box; transform-origin: 0 0; animation: pa-cur-clique 5s ease-in-out infinite; }
+.pa-soon-cur-onda { transform-box: fill-box; transform-origin: center; opacity: 0; animation: pa-cur-onda 5s ease-out infinite; }
+@keyframes pa-cur { 0% { transform: translate(36px, 206px); opacity: 0; } 10% { opacity: 1; } 42%, 74% { transform: translate(150px, 104px); opacity: 1; } 90%, 100% { transform: translate(150px, 104px); opacity: 0; } }
+@keyframes pa-cur-clique { 0%, 46% { transform: none; } 50% { transform: scale(.82); } 55%, 100% { transform: none; } }
+@keyframes pa-cur-onda { 0%, 47% { opacity: 0; transform: scale(.3); } 52% { opacity: 1; } 68%, 100% { opacity: 0; transform: scale(1.8); } }

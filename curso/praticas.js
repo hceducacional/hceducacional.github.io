@@ -83,8 +83,8 @@
   const TEMAS = ['Lençóis Maranhenses', 'Bumba Meu Boi', 'Sistema Solar', 'Animais da Amazônia', 'Segurança na internet', 'Inteligência Artificial', 'História dos videogames'];
   const ATIVIDADES = [
     {
-      cod: 'AP-01', titulo: 'Pesquisa e Resumo no Google Docs', curto: 'Pesquisa e Resumo', sub: 'Pesquisar, resumir e organizar textos',
-      txt: 'Pesquise um tema na internet, escreva um resumo com as suas palavras e monte um documento caprichado no Google Docs.',
+      cod: 'AP-01', titulo: 'Pesquisa e Resumo', curto: 'Pesquisa e Resumo', sub: 'Pesquisar, resumir e organizar textos',
+      txt: 'Pesquise um tema, escreva um resumo com as suas palavras e monte um documento caprichado aqui mesmo, com um instrutor mostrando cada passo.',
       moedas: 1000, c: '37, 99, 235', professor: 'José Mateus de Sousa', guiado: true,
     },
   ];
@@ -166,6 +166,29 @@
       .then(({ error }) => { if (error) console.info('Atividade salva só neste aparelho:', error.message); });
     if (agora) go(); else timers[cod] = setTimeout(go, 1200);
   }
+  /* progresso do Modo Guiado (curso/guiado.js grava em "pratica-<cód>-guiado"): é ele que o card mostra */
+  const gKey = (cod) => `hc:info:${uid()}:pratica-${cod}-guiado`;
+  const gCache = {};
+  async function carregarGuiado(cod) {
+    let a = null; try { a = JSON.parse(localStorage.getItem(gKey(cod)) || 'null'); } catch {}
+    if (online()) {
+      try {
+        const res = await Promise.race([
+          sb.from('informatica_progresso').select('dados').eq('user_id', auth.user.id).eq('licao', `pratica-${cod}-guiado`).maybeSingle(),
+          new Promise((ok) => setTimeout(() => ok({ data: null }), 2500)),
+        ]);
+        const b = res?.data?.dados || null;
+        if ((+b?.savedAt || 0) > (+a?.savedAt || 0)) a = b;
+      } catch {}
+    }
+    return (gCache[cod] = a || {});
+  }
+  const CHECK_N = 9;
+  const resumoGuiado = (cod) => {
+    const g = gCache[cod] || {};
+    const feitas = g.finalizada || g.liberado ? CHECK_N : Object.values(g.marcas || {}).filter(Boolean).length;
+    return { fe: !!(g.finalizada || g.liberado), feitas, total: CHECK_N, comecou: !!g.passo, falta: !g.liberado && g.passo === 'concluir' };
+  };
   const resumo = (cod) => {
     const st = prog(cod), total = TELAS.length;
     return { st, total, feitas: st.concluida ? total : Math.min(st.max, total - 1), comecou: st.max > 0 || st.tela > 0 };
@@ -174,6 +197,7 @@
   /* ---------- seção na tela do curso ---------- */
   const ARROW = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
   function cardHTML(a, i) {
+    if (a.guiado) return cardGuiado(a, i);
     const r = resumo(a.cod), fe = r.st.concluida;
     const fase = FASES.find(([f]) => f === TELAS[Math.min(r.st.tela, TELAS.length - 1)].fase)[1];
     return `
@@ -191,6 +215,30 @@
             <span class="pf-lesson-av">${fe ? I.check : I.doc}</span>
             <span class="pf-lesson-who"><strong>${fe ? 'Concluída' : '8 passos'}</strong><small>${fe ? 'Moedas com o professor' : 'Guiados, por partes'}</small></span>
             <span class="pf-lesson-go">${fe ? 'Rever' : r.comecou ? 'Continuar' : `${I.play}Começar`}</span>
+          </div>
+        </div>
+      </article>`;
+  }
+  /* card da atividade no Modo Guiado */
+  function cardGuiado(a, i) {
+    const r = resumoGuiado(a.cod), fe = r.fe;
+    const estado = fe ? 'Concluída' : r.falta ? 'Falta o professor' : r.comecou ? `${r.feitas} de ${r.total} itens` : 'Nova';
+    return `
+      <article class="pf-lesson pf-modcard pf-ccard pf-mjcard pa-card${fe ? ' done' : ''}" style="--i:${i};--tint:${a.c}" data-pa="${a.cod}" tabindex="0" role="button" aria-label="${esc(a.titulo)}: ${fe ? 'concluída' : r.comecou ? 'continuar' : 'começar'}">
+        <div class="pf-lesson-img pf-mj-img pa-card-img">${ART.capa}
+          <span class="pa-card-coin"><img src="${MOEDA}" alt="" draggable="false"><b>${fmt(a.moedas)}</b><small>moedas HC</small></span>
+          <span class="pa-card-guiado">${SVG('<path d="M4 4l7.07 17 2.51-7.39L21 11.07z"/>', 2.2)}Modo Guiado</span></div>
+        <div class="pf-lesson-app">
+          <div class="pf-lesson-text">
+            <span class="pf-lesson-tag">Atividade prática · ${a.cod.replace('AP-', 'Nº ')}</span>
+            <h3>${esc(a.titulo)}</h3>
+            <p>${esc(a.txt)}</p>
+            <div class="pf-jc-prog pa-card-prog"><b><i style="width:${(r.feitas / r.total) * 100}%"></i></b><span>${estado}</span></div>
+          </div>
+          <div class="pf-lesson-bar">
+            <span class="pf-lesson-av">${fe ? I.check : SVG('<path d="M4 4l7.07 17 2.51-7.39L21 11.07z"/>', 2.2)}</span>
+            <span class="pf-lesson-who"><strong>${fe ? 'Concluída' : '8 etapas'}</strong><small>${fe ? 'Moedas recebidas' : 'Com um instrutor guiando'}</small></span>
+            <span class="pf-lesson-go">${fe ? 'Ver resultado' : r.comecou ? 'Continuar' : `${I.play}Começar`}</span>
           </div>
         </div>
       </article>`;
@@ -225,6 +273,11 @@
             ${[[24, 40, '#38bdf8'], [52, 62, '#818cf8'], [80, 86, '#c084fc'], [108, 112, '#f472b6']].map(([x, h, c], i) => `<rect class="pa-soon-bar" style="--i:${i}" x="${x}" y="${196 - h}" width="20" height="${h}" rx="5" fill="${c}"/>`).join('')}
             <path class="pa-soon-trend" d="M30 160l28-22 28-24 30-26" fill="none" stroke="#4ade80" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
             <path class="pa-soon-trend" d="M104 84l14 2-2 14" fill="none" stroke="#4ade80" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- o cursor do Modo Guiado indo até o card novo e clicando -->
+            <g class="pa-soon-cur"><g class="pa-soon-cur-in">
+              <circle class="pa-soon-cur-onda" cx="2" cy="2" r="10" fill="none" stroke="#7dd3fc" stroke-width="2.4"/>
+              <path d="M0 0l7.5 18 2.6-7.6 7.6-2.6z" fill="#fff" stroke="#0f172a" stroke-width="1.6" stroke-linejoin="round"/>
+            </g></g>
             <!-- cone e chão -->
             <path d="M10 197h264" stroke="rgba(255,255,255,.2)" stroke-width="2" stroke-dasharray="6 6"/>
             <g class="pa-soon-cone"><path d="M172 196l12-38h6l12 38z" fill="#f97316"/><path d="M178 178h18l2 7h-22zM182 165h10l1.5 5h-13z" fill="#fff"/><rect x="166" y="194" width="42" height="5" rx="2" fill="#ea580c"/></g>
@@ -232,18 +285,19 @@
         </div>
         <div class="pa-soon-txt">
           <span class="pa-soon-tag">${SVG('<path d="M2 18h20M4 18a8 8 0 0 1 16 0M12 6v4M9 7.5 10 10M15 7.5 14 10"/>', 2.2)}Em obras · novidades chegando</span>
-          <h3>Em breve, mais atividades práticas <em>para você produzir em sala</em></h3>
-          <p>A plataforma recebe atualizações com conteúdos novos toda semana. Nosso acervo não para de crescer!</p>
+          <h3>Em breve, mais atividades práticas <em>todas com Modo Guiado</em></h3>
+          <p>Um instrutor e um cursor mostram cada passo, com mini-aulas e ajuda na hora, e você faz tudo aqui na plataforma. E o acervo recebe conteúdos novos toda semana!</p>
           <div class="pa-soon-chips">
+            <span class="guiado">${SVG('<path d="M4 4l7.07 17 2.51-7.39L21 11.07z"/>', 2.2)}Modo Guiado</span>
             <span>${SVG('<path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5"/>', 2.2)}Toda semana</span>
             <span>${SVG('<path d="M12 5v14M5 12h14"/>', 2.4)}Conteúdos novos</span>
-            <span>${SVG('<path d="m3 17 6-6 4 4 8-8M15 7h6v6"/>', 2.2)}Acervo crescendo</span>
+
           </div>
         </div>
       </aside>`;
   const sectionHTML = () => `
       <div class="pf-mods-head">
-        <h2 class="pf-st-title">Atividades práticas <span>Siga o passo a passo, crie no computador e ganhe moedas HC</span></h2>
+        <h2 class="pf-st-title">Atividades práticas <span>Agora com Modo Guiado: um instrutor mostra cada passo e você faz tudo aqui na plataforma, ganhando moedas HC</span></h2>
         ${ATIVIDADES.length > 3 ? `<div class="ap-paddles pf-mod-paddles">
           <button class="ap-paddle" data-padir="-1" aria-label="Atividades anteriores">${ARROW('m15 18-6-6 6-6')}</button>
           <button class="ap-paddle" data-padir="1" aria-label="Próximas atividades">${ARROW('m9 18 6-6-6-6')}</button>
@@ -254,14 +308,14 @@
   async function section(box, onRow) {
     if (!box) return;
     box.innerHTML = sectionHTML();
-    await Promise.all(ATIVIDADES.map((a) => carregar(a.cod)));
+    await Promise.all(ATIVIDADES.map((a) => (a.guiado ? carregarGuiado(a.cod) : carregar(a.cod))));
     if (!box.isConnected) return;
     box.innerHTML = sectionHTML();
     const row = box.querySelector('#pf-pa-row');
     const abre = async (c) => {
       const a = ativ(c.dataset.pa);
-      const modo = a?.guiado ? await escolheModo(a) : 'docs';
-      if (!modo) return;
+      if (!a) return;
+      const modo = a.guiado ? 'guiado' : 'docs'; /* as atividades com roteiro guiado abrem direto no Modo Guiado */
       const go = () => { location.hash = `#informatica/pratica-${a.cod}${modo === 'guiado' ? '-guiado' : ''}`; };
       if (modo !== 'guiado' || !window.HC_intro || matchMedia('(prefers-reduced-motion: reduce)').matches) return go();
       /* a mesma abertura das lições (faixas brancas e o logo da Plataforma de Informática); com a tela branca,
@@ -276,41 +330,6 @@
     });
     box.querySelectorAll('[data-padir]').forEach((b) => b.addEventListener('click', () => row.scrollBy({ left: +b.dataset.padir * row.clientWidth * .8, behavior: 'smooth' })));
     onRow?.(row);
-  }
-
-  /* Modo Guiado (tudo dentro do site, com o cursor-guia) ou Modo Google Docs (o roteiro de sempre) */
-  function escolheModo(a) {
-    return new Promise((ok) => {
-      document.querySelector('.pa-modo')?.remove();
-      const el = document.createElement('div');
-      el.className = 'pa-modo'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Escolha o modo');
-      el.innerHTML = `
-        <div class="pa-modo-card">
-          <button type="button" class="pa-modo-x" data-m="" aria-label="Fechar">${SVG('<path d="M18 6 6 18M6 6l12 12"/>', 2.4)}</button>
-          <small>Atividade prática</small>
-          <h3>${esc(a.curto || a.titulo)}</h3>
-          <p>Como você quer fazer a atividade?</p>
-          <div class="pa-modo-g">
-            <button type="button" class="pa-modo-op guiado" data-m="guiado">
-              <span class="pa-modo-ic">${SVG('<path d="M4 4l7.07 17 2.51-7.39L21 11.07z"/>', 2.2)}</span>
-              <b>Modo Guiado</b><em>Recomendado</em>
-              <span class="pa-modo-d">Tudo aqui no site. Um cursor mostra cada passo, com mini-aulas e ajuda.</span>
-            </button>
-            <button type="button" class="pa-modo-op docs" data-m="docs">
-              <span class="pa-modo-ic">${SVG('<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M10 9H8M16 13H8M16 17H8"/>', 2.2)}</span>
-              <b>Modo Google Docs</b>
-              <span class="pa-modo-d">O roteiro passo a passo, fazendo o documento no Google Docs.</span>
-            </button>
-          </div>
-        </div>`;
-      document.body.append(el);
-      requestAnimationFrame(() => el.classList.add('in'));
-      const fecha = (m) => { el.classList.remove('in'); setTimeout(() => el.remove(), 250); removeEventListener('keydown', esc_); ok(m || null); };
-      const esc_ = (e) => { if (e.key === 'Escape') fecha(null); };
-      addEventListener('keydown', esc_);
-      el.addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (b) fecha(b.dataset.m); else if (e.target === el) fecha(null); });
-      setTimeout(() => el.querySelector('.guiado')?.focus(), 100);
-    });
   }
 
   /* =========================================================
