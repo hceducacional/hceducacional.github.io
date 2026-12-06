@@ -154,3 +154,21 @@
 /* balão encaixado na página (mini-aulas): fica no fluxo, acima do conteúdo, e nunca cobre nada */
 .gd-balao.encaixado { position: relative; left: auto; top: auto; transform: none !important; max-width: min(760px, 100%); width: fit-content; margin: 0 auto; }
 .gd-balao.encaixado .gd-balao-in { box-shadow: 0 14px 30px -18px rgba(15, 23, 42, .45), 0 0 0 1px rgba(15, 23, 42, .06); }
+
+/* "Repetir explicação": o anel abaixo fica preso à borda do botão (o overflow corta a metade de fora do traço) */
+.gd-b-btn[data-gd="repetir"] { position: relative; overflow: hidden; isolation: isolate; }
+
+/* anel que se preenche em volta do "Repetir explicação" até a explicação voltar sozinha (15 s parado) */
+.gd-b-btn svg.gd-anel { position: absolute; inset: 0; width: 100%; height: 100%; color: inherit; flex: none; overflow: visible; pointer-events: none; opacity: 0; transition: opacity .3s; }
+.gd-b-btn svg.gd-anel.on { opacity: 1; }
+.gd-anel rect { fill: none; stroke: url(#gd-anel-g); stroke-width: 6; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: var(--p, 100); transition: stroke-dashoffset 1s linear; }
+.gd-anel.volta rect { transition: none; }
+
+/* "Conferindo…" no balão do instrutor, com um anel que enche até o guia dar o "certo" */
+.gd-conf { display: none; align-items: center; gap: 8px; margin-top: 8px; font-size: 13px; font-weight: 800; letter-spacing: .01em; color: #2563eb; }
+.gd-conf.on { display: inline-flex; animation: gdConfEntra .25s ease both; }
+.gd-conf svg { width: 22px; height: 22px; transform: rotate(-90deg); }
+.gd-conf circle { fill: none; stroke-width: 3; }
+.gd-conf .gd-conf-f { stroke: #dbeafe; }
+.gd-conf .gd-conf-a { stroke: url(#gd-conf-g); stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; }
+@keyframes gdConfEntra { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }

@@ -13,6 +13,48 @@
    ========================================================= */
 (() => {
   if (window.HC_texto) return;
+
+  /* ---------- imagens coladas de fora (Google, outro site, arquivo do computador) ----------
+     Ficam só neste aparelho (IndexedDB do navegador), nunca vão para o servidor do site.
+     No documento entra só a marca "hcimg:<id>"; a imagem aparece daqui, entra no PDF/Word daqui
+     e é apagada quando a atividade é finalizada (ou recomeçada). */
+  const HC_imgLocal = window.HC_imgLocal || (() => {
+    let dbP = null;
+    const db = () => (dbP ||= new Promise((ok, erro) => {
+      const r = indexedDB.open('hc-imagens-coladas', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('img');
+      r.onsuccess = () => ok(r.result); r.onerror = () => erro(r.error);
+    }));
+    const tx = async (modo, f) => { const d = await db(); return new Promise((ok, erro) => { const t = d.transaction('img', modo); const r = f(t.objectStore('img')); t.oncomplete = () => ok(r?.result); t.onerror = () => erro(t.error); }); };
+    const urls = new Map();
+    const ehLocal = (src) => typeof src === 'string' && src.startsWith('hcimg:');
+    return {
+      ehLocal,
+      async guardar(blob) {
+        const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+        await tx('readwrite', (os) => os.put(blob, id));
+        return `hcimg:${id}`;
+      },
+      async blob(src) { return ehLocal(src) ? (await tx('readonly', (os) => os.get(src.slice(6)))) || null : null; },
+      async url(src) {
+        if (urls.has(src)) return urls.get(src);
+        const b = await this.blob(src); if (!b) return '';
+        const u = URL.createObjectURL(b); urls.set(src, u); return u;
+      },
+      async apagar(srcs) { for (const s of srcs.filter(ehLocal)) { try { await tx('readwrite', (os) => os.delete(s.slice(6))); } catch {} const u = urls.get(s); if (u) URL.revokeObjectURL(u); urls.delete(s); } },
+      /* as marcas hcimg: que um documento (JSON do editor) usa */
+      doDoc(doc) { const out = []; const anda = (n) => { if (n?.type === 'figura' && ehLocal(n.attrs?.src)) out.push(n.attrs.src); (n?.content || []).forEach(anda); }; anda(doc); return out; },
+    };
+  })();
+  window.HC_imgLocal = HC_imgLocal;
+  /* imagem colada: no máximo 1600 px, em JPEG (fica leve no aparelho e no PDF/Word) */
+  async function preparaColada(file) {
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+    return new Promise((ok) => c.toBlob((b) => ok(b || file), 'image/jpeg', 0.88));
+  }
   const SVG = (d, w = 2) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   /* ícones Lucide (ISC) */
   const IC = {
@@ -70,7 +112,7 @@
 
     /* imagem com legenda embaixo e alças nos cantos para redimensionar */
     const Figura = Node.create({
-      name: 'figura', group: 'block', content: 'inline*', draggable: true, isolating: true, defining: true,
+      name: 'figura', group: 'block', content: 'inline*', draggable: false, /* arrastável impedia selecionar o texto da legenda */ isolating: true, defining: true,
       addAttributes() {
         return { src: { default: null }, largura: { default: 60 }, titulo: { default: '' }, credito: { default: '' }, link: { default: '' } };
       },
@@ -96,7 +138,11 @@
           const cap = document.createElement('figcaption'); cap.className = 'hc-fig-cap'; cap.dataset.guia = 'legenda';
           dom.append(box, cap);
           const pinta = () => {
-            img.src = atual.attrs.src || ''; dom.style.width = `${atual.attrs.largura}%`;
+            const src = atual.attrs.src || '';
+            if (HC_imgLocal.ehLocal(src)) {
+              if (img.dataset.src !== src) { img.dataset.src = src; img.removeAttribute('src'); HC_imgLocal.url(src).then((u) => { if (img.dataset.src === src) { if (u) img.src = u; else dom.classList.add('sem-img'); } }); }
+            } else { img.dataset.src = src; img.src = src; }
+            dom.style.width = `${atual.attrs.largura}%`;
             cap.classList.toggle('vazia', atual.content.size === 0);
           };
           pinta();
@@ -242,9 +288,16 @@
       content: o.conteudo || '<p></p>',
       editorProps: {
         attributes: { class: 'hc-folha', 'data-guia': 'folha', spellcheck: 'false', 'aria-label': 'Folha do documento' },
-        /* imagem arrastada do painel Pesquisar */
+        /* imagem arrastada do painel Pesquisar, ou um arquivo de imagem arrastado do computador */
         handleDrop(view, ev) {
           const raw = ev.dataTransfer?.getData('application/x-hc-img');
+          const arqs = [...(ev.dataTransfer?.files || [])].filter((f) => f.type.startsWith('image/'));
+          if (!raw && arqs.length) {
+            ev.preventDefault();
+            const p = view.posAtCoords({ left: ev.clientX, top: ev.clientY });
+            colarImagens(arqs, p ? p.pos : null);
+            return true;
+          }
           if (!raw) return false;
           ev.preventDefault();
           let d; try { d = JSON.parse(raw); } catch { return true; }
@@ -253,6 +306,15 @@
           return true;
         },
         handlePaste(view, ev) {
+          /* imagem copiada de outro lugar ("Copiar imagem" no Google, print da tela...) */
+          const arqs = [...(ev.clipboardData?.items || [])].filter((it) => it.kind === 'file' && it.type.startsWith('image/')).map((it) => it.getAsFile()).filter(Boolean);
+          if (arqs.length) { ev.preventDefault(); colarImagens(arqs); return true; }
+          const html = ev.clipboardData?.getData('text/html') || '';
+          if (/<img\b/i.test(html) && !(ev.clipboardData?.getData('text/plain') || '').trim()) {
+            ev.preventDefault();
+            o.aoAviso?.('Para trazer uma imagem de outro site, clique nela com o botão direito, escolha “Copiar imagem” e cole aqui.');
+            return true;
+          }
           const t = ev.clipboardData?.getData('text/plain') || '';
           if (t.trim().length >= 150) setTimeout(() => o.aoColarGrande?.(t), 50);
           return false;
@@ -263,7 +325,7 @@
     });
     const ed = editor;
     /* drop de dado próprio: o navegador só solta se o dragover for aceito */
-    ed.view.dom.addEventListener('dragover', (e) => { if (e.dataTransfer?.types?.includes('application/x-hc-img')) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } });
+    ed.view.dom.addEventListener('dragover', (e) => { const ts = e.dataTransfer?.types || []; if (ts.includes('application/x-hc-img') || ts.includes('Files')) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } });
 
     function avisa() { o.aoMudar?.(api); }
     nomeIn.addEventListener('input', () => { clearTimeout(mudouT); mudouT = setTimeout(avisa, 250); });
@@ -330,6 +392,17 @@
       });
     }
     pintaBarra();
+
+    /* imagens coladas ou arrastadas do computador: ficam só neste aparelho */
+    async function colarImagens(arqs, pos) {
+      for (const f of arqs.slice(0, 3)) {
+        try {
+          const src = await HC_imgLocal.guardar(await preparaColada(f));
+          inserirImagem({ src, titulo: '', credito: 'Imagem da internet, colada pelo aluno', link: '' }, pos);
+          pos = null;
+        } catch (e) { console.error('HC texto: colar imagem', e); o.aoAviso?.('Não consegui colar essa imagem. Tente outra.'); }
+      }
+    }
 
     /* imagem (vinda do painel Pesquisar): entra depois do bloco onde caiu, com legenda vazia */
     function inserirImagem(d, pos) {

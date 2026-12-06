@@ -460,8 +460,16 @@
   const FINAL = [
     {
       id: 'fontes-titulo', etapa: 8,
-      entrar: linhaNova('fontes'),
-      alvo: (c) => linhaDoCursor(c) || '[data-guia="folha"]', acao: 'digitar', balao: 'abaixo',
+      /* sempre a última linha da folha (o cursor pode estar em outro lugar quando o aluno volta à atividade) */
+      entrar: (c) => {
+        linhaNova('fontes')(c);
+        const e = c.ed.editor, d = e.state.doc, ult = d.lastChild;
+        const noFim = sel(c).$from.depth && sel(c).$from.before(1) === d.content.size - ult.nodeSize;
+        if (ult.type.name === 'paragraph' && !noFim) e.chain().setTextSelection(d.content.size - 1).focus().scrollIntoView().run();
+      },
+      alvo: (c) => { const e = c.ed.editor, d = e.state.doc, ult = d.lastChild;
+        return (ult?.type.name === 'paragraph' ? e.view.nodeDOM(d.content.size - ult.nodeSize) : null) || linhaDoCursor(c) || '[data-guia="folha"]'; },
+      acao: 'digitar', balao: 'abaixo',
       mensagem: 'Na última linha, escreva “Fontes:”.',
       exemplo: 'Fontes:',
       validar: (c) => fontesIdx(c) >= 0,

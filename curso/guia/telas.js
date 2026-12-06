@@ -291,6 +291,7 @@
           <button type="button" class="tl-fim-b ver" data-guia="ver-documento">${IC.livro}<span>Ver o meu documento</span></button>
         </div>
         <button type="button" class="tl-fim-libera" data-guia="liberar-moedas">${IC.cadeado}<span>${t.liberado ? 'Moedas liberadas! Ir ao Banco HC' : 'Professor: conferir e liberar as moedas'}</span></button>
+        ${t.liberado ? '' : '<p class="tl-fim-nota">Baixe o PDF ou o Word antes: quando o professor liberar as moedas, o documento sai do site.</p>'}
       </div>`;
     caixa.querySelector('.tl-fim').addEventListener('click', (e) => {
       const b = e.target.closest('[data-guia]'); if (!b) return;

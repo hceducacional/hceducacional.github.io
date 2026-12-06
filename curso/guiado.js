@@ -89,6 +89,62 @@
 
   let guia = null, ed = null;
 
+  /* atividade finalizada (o professor liberou as moedas): o documento sai da conta e do aparelho,
+     fica só o resumo do que o aluno fez. Quem quiser o arquivo baixa o PDF/Word antes. */
+  function finaliza(cod, st, doc) {
+    const locais = window.HC_imgLocal?.doDoc(doc) || [];
+    st.liberado = true; st.finalizada = true; st.concluida = st.concluida || Date.now();
+    st.resumo = { nome: st.nome || 'Documento', tema: st.tema || '', marcas: Object.values(st.marcas || {}).filter(Boolean).length };
+    for (const k of ['doc', 'fontes', 'busca', 'prep', 'paleta', 'releu', 'chamado']) delete st[k];
+    salvar(cod, st);
+    window.HC_imgLocal?.apagar(locais);
+  }
+  async function recomeca(view, cod, load, doc) {
+    clearTimeout(timers[cod]);
+    if (doc) window.HC_imgLocal?.apagar(window.HC_imgLocal.doDoc(doc));
+    /* grava um progresso vazio (mais novo que o antigo) aqui e na conta */
+    const vazio = { savedAt: Date.now() };
+    try { localStorage.setItem(chave(cod), JSON.stringify(vazio)); } catch {}
+    if (online()) { try { await sb.from('informatica_progresso').upsert({ user_id: auth.user.id, licao: linha(cod), dados: vazio, updated_at: new Date().toISOString() }); } catch {} }
+    open(view, cod, load);
+  }
+  /* reabrir depois de finalizada: só o resultado */
+  function resultado(view, cod, load, a, st) {
+    const lista = window.HC_loja?.CATALOGO?.personagens || [];
+    const p = lista.find((x) => x.id === st.instrutor);
+    const r = st.resumo || {};
+    const data = st.concluida ? new Date(st.concluida).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' }) : '';
+    document.body.classList.add('pa-on', 'pg-imersivo');
+    view.innerHTML = `
+      <div class="pa pg pg-final" style="--tint:${a.c}">
+        <div class="pg-fundo" aria-hidden="true"><i></i><i></i><i></i></div>
+        <header class="pa-top">
+          <a class="pa-back" href="#informatica/cursos">${I.back}<span>Atividades práticas</span></a>
+          <div class="pa-top-t"><small>Atividade prática · Modo guiado</small><b>${esc(a.curto || a.titulo)}</b></div>
+        </header>
+        <section class="pg-res">
+          ${p ? `<div class="pg-res-fig" style="--a:${p.cores?.[0] || '#7dd3fc'};--b:${p.cores?.[1] || '#2563eb'}"><img src="${esc(p.img)}" alt="" draggable="false"></div>` : ''}
+          <div class="pg-res-tx">
+            <span class="pg-res-selo">${OK}</span>
+            <small>Atividade concluída${data ? ` em ${esc(data)}` : ''}</small>
+            <h2>${esc(r.nome || 'Pesquisa e Resumo')}</h2>
+            ${r.tema ? `<p class="pg-res-tema">Tema: <b>${esc(r.tema)}</b></p>` : ''}
+            <ul class="pg-res-num">
+              <li><img src="${MOEDA}" alt="" draggable="false"><b>${fmt(a.moedas)}</b><span>Moedas HC recebidas</span></li>
+              <li><i>${OK}</i><b>${r.marcas || CHECK.length} de ${CHECK.length}</b><span>itens do checklist</span></li>
+            </ul>
+            <p class="pg-res-nota">${p ? `${esc(p.nome)} foi o seu instrutor. ` : ''}O documento não fica guardado no site depois de concluído: se você baixou o PDF ou o Word, ele está na pasta Downloads.</p>
+            <div class="pg-res-b"><button type="button" class="pg-res-banco">Ver no Banco HC</button><button type="button" class="pg-res-denovo">${I.redo}<span>Fazer de novo</span></button></div>
+          </div>
+        </section>
+      </div>`;
+    view.querySelector('.pg-res-banco').onclick = () => U.irBanco(a, load);
+    view.querySelector('.pg-res-denovo').onclick = () => { if (confirm('Começar a atividade de novo, do zero? As moedas desta vez já foram recebidas.')) recomeca(view, cod, load); };
+    const hash = location.hash;
+    const sair = () => { if (location.hash === hash) return; document.body.classList.remove('pa-on', 'pg-imersivo'); removeEventListener('hashchange', sair); };
+    addEventListener('hashchange', sair);
+  }
+
   async function open(view, cod, load) {
     const a = U.ativ(cod), R = ROTEIROS[cod];
     if (!a || !R) { location.hash = '#informatica/cursos'; return; }
@@ -102,8 +158,13 @@
     catch { avisaPronto(); view.innerHTML = '<div class="wrap"><p class="me-loading">Não foi possível abrir a atividade. Verifique a internet e tente de novo.</p></div>'; return; }
     if (!view.isConnected || location.hash !== hash) return;
     guia?.parar(); guia = null; ed?.destruir(); ed = null;
-    document.body.classList.add('pa-on', 'pg-imersivo');
     window.scrollTo(0, 0);
+    /* já finalizada: só o resultado (progresso antigo com as moedas liberadas também é finalizado agora) */
+    if (st.liberado) {
+      if (!st.finalizada) finaliza(cod, st, st.doc);
+      resultado(view, cod, load, a, st); avisaPronto(); return;
+    }
+    document.body.classList.add('pa-on', 'pg-imersivo');
 
     view.innerHTML = `
       <div class="pa pg" style="--tint:${a.c}">
@@ -148,7 +209,7 @@
     pintaCheck();
 
     const grava = () => {
-      if (!ed) return;
+      if (!ed || st.finalizada) return;
       st.nome = ed.nome(); st.doc = ed.json(); st.fontes = painel.fontes();
       salvar(cod, st, (t) => ed?.salvo(t));
     };
@@ -175,6 +236,7 @@
       nome: st.nome,
       minhasCores: st.paleta?.cores,
       aoMudar: () => { grava(); guia?.checar(); },
+      aoAviso: (t) => guia?.dizer(t, 'dica'),
       aoColarGrande: () => guia?.dizer('Escreva com as suas palavras! Resumir é diferente de copiar.', 'dica'),
       aoPedirImagem: () => { painel.aba('imagens'); painel.raiz.querySelector('[data-guia="busca"]').focus(); },
       aoInserirImagem: () => guia?.checar(),
@@ -183,14 +245,10 @@
 
     $('[data-reset]').addEventListener('click', async () => {
       if (!confirm('Apagar o documento e começar a atividade do zero?')) return;
-      clearTimeout(timers[cod]);
+      const doc = ed?.json();
       guia?.parar(); guia = null; ed?.destruir(); ed = null;
-      /* grava um progresso vazio (mais novo que o antigo) aqui e na conta */
-      const vazio = { savedAt: Date.now() };
-      try { localStorage.setItem(chave(cod), JSON.stringify(vazio)); } catch {}
-      if (online()) { try { await sb.from('informatica_progresso').upsert({ user_id: auth.user.id, licao: linha(cod), dados: vazio, updated_at: new Date().toISOString() }); } catch {} }
       removeEventListener('hashchange', sair);
-      open(view, cod, load);
+      recomeca(view, cod, load, doc);
     });
 
     /* mini-aulas: cada passo com "tela" mostra a tela animada no lugar do editor */
@@ -211,7 +269,7 @@
         b.classList.add('carregando'); txt.textContent = 'Preparando…';
         try {
           await load('curso/hctexto/exportar.js');
-          await window.HC_exportar[qual === 'baixar-pdf' ? 'pdf' : 'word'](ed.json(), ed.nome());
+          await window.HC_exportar[qual === 'baixar-pdf' ? 'pdf' : 'word'](ed.json(), ed.nome(), { fontes: painel.fontes() });
           typeof toast === 'function' && toast('Arquivo baixado! Veja na pasta Downloads.');
         } catch (e) {
           console.error('HC exportar:', e);
@@ -221,7 +279,10 @@
       }
       if (qual === 'liberar-moedas') {
         if (!st.liberado && !(await pedeSenha())) return;
-        st.liberado = true; st.concluida = st.concluida || Date.now(); grava(); guia?.checar();
+        st.nome = ed?.nome() || st.nome;
+        const doc = ed?.json();
+        finaliza(cod, st, doc);
+        guia?.checar();
         b.querySelector('span').textContent = 'Moedas liberadas! Ir ao Banco HC';
         U.irBanco(a, load);
       }
@@ -272,6 +333,7 @@
       logo: 'assets/icons/logo-hc.webp',
       instrutor,
       margemTopo: 12,
+      rolagem: () => $('.hc-mesa'), /* a folha rola sozinha: o cursor acompanha */
       /* o instrutor fica num lugar só dele: num widget ao lado da tela nas mini-aulas (em cima dela, em tela estreita) e no alto da coluna da direita no editor
          (em tela estreita, a coluna vai para baixo do editor: aí o balão flutua perto do passo) */
       balaoEm: (P) => (P.tela ? $('.pg-inst-fala') : innerWidth > 1100 ? $('.pg-lado-instrutor') : null),

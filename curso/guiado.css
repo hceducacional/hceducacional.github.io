@@ -169,3 +169,49 @@ body.pg-imersivo .pg-grid { grid-template-columns: minmax(0, 1fr) 380px; }
 body.pg-imersivo .pg-lado { top: 16px; height: calc(100vh - 32px); }
 body.pg-imersivo .hc-tb { top: 10px; }
 @media (max-width: 1100px) { body.pg-imersivo .pg-grid { grid-template-columns: 1fr; } body.pg-imersivo .content { padding: 12px 14px 40px; } }
+
+/* tela larga: tudo cabe na tela e só a folha rola (barra de ferramentas e painel ficam parados) */
+@media (min-width: 1101px) {
+  body.pg-imersivo .pg-ed { display: flex; flex-direction: column; height: max(560px, calc(100vh - 176px)); }
+  body.pg-imersivo .pg-lado { height: max(560px, calc(100vh - 176px)); min-height: 0; }
+  body.pg-imersivo .pg-ed .hc-ed { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  body.pg-imersivo .pg-ed .hc-mesa { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+  body.pg-imersivo .pg-ed .hc-tb { position: relative; top: auto; }
+  body.pg-imersivo .content { padding-bottom: 16px; }
+  body.pg-imersivo .pa.pg { padding-bottom: 0; min-height: 0; }
+}
+
+/* tela de conclusão: o professor é chamado pelo próprio cartão da tela, sem o botão da barra */
+.pg[data-passo="concluir"] .gd-barra.inline .gd-b-prof { display: none; }
+
+/* atividade finalizada: só o resultado (o documento não fica guardado) */
+.pg-res { display: grid; grid-template-columns: 320px minmax(0, 1fr); max-width: 1000px; margin: 28px auto 0; border-radius: 32px; overflow: hidden; background: #fff;
+  box-shadow: 0 0 0 1px var(--line) inset, 0 30px 60px -36px rgba(15, 23, 42, .5); }
+.pg-res-fig { position: relative; min-height: 420px; overflow: hidden;
+  background: radial-gradient(120% 80% at 50% 100%, color-mix(in srgb, var(--a) 55%, #fff), transparent 70%), linear-gradient(160deg, color-mix(in srgb, var(--b) 18%, #fff), #fff 75%); }
+.pg-res-fig img { position: absolute; left: 50%; top: 18px; height: 680px; width: auto; max-width: none; transform: translateX(-50%); }
+.pg-res-tx { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 40px 44px; }
+.pg-res-selo { display: grid; place-items: center; width: 58px; height: 58px; border-radius: 50%; background: linear-gradient(135deg, #34d399, #059669); color: #fff; box-shadow: 0 0 0 8px #d1fae5; }
+.pg-res-selo svg { width: 28px; height: 28px; }
+.pg-res-tx small { margin-top: 8px; font-size: 12.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #7c3aed; }
+.pg-res-tx h2 { margin: 0; font-size: clamp(26px, 3vw, 36px); font-weight: 850; letter-spacing: -.03em; color: #0f172a; }
+.pg-res-tema { margin: 0; font-size: 16px; color: #475569; }
+.pg-res-num { display: flex; flex-wrap: wrap; gap: 12px; margin: 10px 0 4px; padding: 0; list-style: none; }
+.pg-res-num li { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 10px; align-items: center; padding: 12px 18px 12px 14px; border-radius: 18px; background: #f8fafc; box-shadow: 0 0 0 1px #e2e8f0 inset; }
+.pg-res-num img, .pg-res-num i { grid-row: span 2; width: 34px; height: 34px; }
+.pg-res-num i { display: grid; place-items: center; border-radius: 50%; background: #dcfce7; color: #16a34a; }
+.pg-res-num i svg { width: 18px; height: 18px; }
+.pg-res-num b { font-size: 20px; font-weight: 850; color: #0f172a; }
+.pg-res-num span { font-size: 12.5px; color: #64748b; }
+.pg-res-nota { margin: 4px 0 0; max-width: 520px; font-size: 14px; line-height: 1.5; color: #64748b; }
+.pg-res-b { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.pg-res-b button { display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 20px; border: 0; border-radius: 99px; font: 700 14.5px/1 Inter, sans-serif; cursor: pointer; }
+.pg-res-banco { background: linear-gradient(135deg, #38bdf8, #2563eb); color: #fff; box-shadow: 0 10px 22px -12px #2563eb; }
+.pg-res-denovo { background: #fff; color: #0f172a; box-shadow: 0 0 0 1px #e2e8f0 inset; }
+.pg-res-denovo svg { width: 16px; height: 16px; }
+@media (max-width: 760px) {
+  .pg-res { grid-template-columns: 1fr; }
+  .pg-res-fig { min-height: 260px; }
+  .pg-res-fig img { height: 520px; }
+  .pg-res-tx { padding: 26px 22px; }
+}

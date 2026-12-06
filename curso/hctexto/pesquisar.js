@@ -13,7 +13,8 @@
 (() => {
   if (window.HC_pesquisar) return;
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const semTags = (h) => { const d = document.createElement('div'); d.innerHTML = String(h || ''); return (d.textContent || '').replace(/\s+/g, ' ').trim(); };
+  /* texto puro de um HTML de fora (DOMParser não carrega imagens nem roda nada) */
+  const semTags = (h) => (new DOMParser().parseFromString(String(h || ''), 'text/html').body.textContent || '').replace(/\s+/g, ' ').trim();
   const SVG = (d, w = 2.2) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const IC = {
     lupa: SVG('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
@@ -36,6 +37,56 @@
       if (!r.ok) throw new Error('http ' + r.status);
       return await r.json();
     } finally { clearTimeout(t); }
+  }
+
+  /* ---------- imagens: mais variadas e mais ligadas ao tema ----------
+     1) as fotos dos artigos da Wikipédia sobre o tema (são as mais certeiras);
+     2) a busca do Commons com o nome do artigo em inglês (quase tudo no Commons é descrito em inglês);
+     3) a busca do Commons com as palavras do aluno.
+     Tudo continua vindo da Wikimedia (licença livre e com crédito do autor). */
+  const RUIM = /(logo|icon|ícone|icone|flag|bandeira|symbol|símbolo|simbolo|commons-|wikipedia|wiki[a-z]*-logo|disambig|question.?book|ambox|padlock|crystal|nuvola|gnome|portal|signature|assinatura|map[_ ]|locator|mapa[_ ]|stub|edit-|emblem|coat[_ ]of[_ ]arms|brasão|brasao|seal[_ ]of)/i;
+  const ehFoto = (t) => /\.(jpe?g|png|webp|tiff?)$/i.test(t) && !RUIM.test(t);
+  function paraImagem(p) {
+    const ii = p.imageinfo?.[0]; if (!ii?.thumburl) return null;
+    if ((ii.width || 999) < 220 || (ii.height || 999) < 160) return null;
+    const m = ii.extmetadata || {};
+    const autor = semTags(m.Artist?.value) || 'Autor desconhecido';
+    const lic = semTags(m.LicenseShortName?.value) || '';
+    const titulo = semTags(m.ObjectName?.value) || p.title.replace(/^(Arquivo|Ficheiro|File):/, '').replace(/\.[a-z0-9]+$/i, '').replace(/_/g, ' ');
+    return { chave: p.title.replace(/^(Arquivo|Ficheiro|File):/, ''), src: ii.thumburl, titulo, autor, credito: `${autor}${lic ? ', ' + lic : ''}, via Wikimedia Commons`, link: ii.descriptionurl };
+  }
+  const II = { prop: 'imageinfo', iiprop: 'url|size|extmetadata', iiurlwidth: 640, iiextmetadatafilter: 'Artist|LicenseShortName|ObjectName' };
+  const doCommons = (q, lim = 18) => pega(COMMONS, { action: 'query', generator: 'search', gsrsearch: `${q} filetype:bitmap`, gsrnamespace: 6, gsrlimit: lim, ...II })
+    .then((j) => Object.values(j.query?.pages || {}).sort((a, b) => a.index - b.index)).catch(() => []);
+  async function imagensDe(q) {
+    /* os artigos sobre o tema (e o nome deles em inglês) */
+    const art = await pega(WIKI, { action: 'query', generator: 'search', gsrsearch: q, gsrlimit: 3, prop: 'langlinks', lllang: 'en', lllimit: 3 })
+      .then((j) => Object.values(j.query?.pages || {}).sort((a, b) => a.index - b.index)).catch(() => []);
+    /* só os artigos que têm a ver com as palavras do aluno (o 1º sempre entra) */
+    const sem = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const palavras = sem(q).split(/\W+/).filter((w) => w.length >= 4);
+    const titulos = art.filter((p, i) => i === 0 || palavras.some((w) => sem(p.title).includes(w))).map((p) => p.title);
+    const ingles = art[0]?.langlinks?.[0]?.['*'];
+    const [doArtigo, emIngles, doAluno] = await Promise.all([
+      titulos.length ? pega(WIKI, { action: 'query', generator: 'images', titles: titulos.join('|'), gimlimit: 60, ...II })
+        .then((j) => Object.values(j.query?.pages || {}).filter((p) => ehFoto(p.title))).catch(() => []) : [],
+      ingles && ingles.toLowerCase() !== q.toLowerCase() ? doCommons(ingles, 16) : [],
+      doCommons(q, 16),
+    ]);
+    /* intercala as três listas (começando pelas fotos dos artigos) e tira as repetidas */
+    const listas = [doArtigo, emIngles, doAluno].map((l) => l.map(paraImagem).filter((x) => x && !RUIM.test(x.chave)));
+    /* no máximo 2 fotos parecidas (mesmo começo de nome, como as fotos de um mesmo evento) */
+    const out = [], visto = new Set(), serie = new Map();
+    const serieDe = (x) => sem(x.chave).replace(/[^a-z]/g, '').slice(0, 18);
+    const poe = (x) => {
+      if (!x || visto.has(x.chave)) return; const k = serieDe(x);
+      if ((serie.get(k) || 0) >= 2) return;
+      visto.add(x.chave); serie.set(k, (serie.get(k) || 0) + 1); out.push(x);
+    };
+    /* as dos artigos e em inglês primeiro; as da busca do aluno completam */
+    for (let k = 0; out.length < 30 && (k < listas[0].length || k < listas[1].length); k++) { poe(listas[0][k]); poe(listas[1][k]); }
+    for (const x of listas[2]) { if (out.length >= 30) break; poe(x); }
+    return out;
   }
 
   function criar(caixa, o = {}) {
@@ -94,20 +145,14 @@
             <ul class="hp-res">${rs.map((r, i) => `<li><button type="button" class="hp-r" data-guia="${i === 0 ? 'resultado' : 'resultado-' + (i + 1)}" data-t="${esc(r.title)}">
               <b>${esc(r.title)}</b><span>${esc(semTags(r.snippet))}…</span>${fontes.some((f) => f.titulo === r.title) ? `<em>${IC.ok}Anotada</em>` : ''}</button></li>`).join('')}</ul>`;
         } else {
-          const j = await pega(COMMONS, { action: 'query', generator: 'search', gsrsearch: `${q} filetype:bitmap`, gsrnamespace: 6, gsrlimit: 16,
-            prop: 'imageinfo', iiprop: 'url|extmetadata', iiurlwidth: 640 });
+          const ps = await imagensDe(q);
           if (n !== req) return;
-          const ps = Object.values(j.query?.pages || {}).sort((a, b) => a.index - b.index).filter((p) => p.imageinfo?.[0]?.thumburl);
           if (!ps.length) return erro(`Nenhuma imagem para “${esc(q)}”. Tente outras palavras.`);
           corpo.innerHTML = `<p class="hp-cont">Arraste uma imagem para a folha ${IC.mao}</p>
-            <div class="hp-imgs">${ps.map((p, i) => {
-              const ii = p.imageinfo[0], m = ii.extmetadata || {};
-              const autor = semTags(m.Artist?.value) || 'Autor desconhecido';
-              const lic = semTags(m.LicenseShortName?.value) || '';
-              const titulo = semTags(m.ObjectName?.value) || p.title.replace(/^Arquivo:|^File:/, '').replace(/\.[a-z0-9]+$/i, '');
-              const d = { src: ii.thumburl, titulo, credito: `${autor}${lic ? ', ' + lic : ''}, via Wikimedia Commons`, link: ii.descriptionurl };
-              return `<button type="button" class="hp-img" draggable="true" data-guia="${i === 0 ? 'imagem' : 'imagem-' + (i + 1)}" data-img="${esc(JSON.stringify(d))}" title="${esc(titulo)} — ${esc(autor)}">
-                <img src="${esc(ii.thumburl)}" alt="${esc(titulo)}" loading="lazy" decoding="async" draggable="false"></button>`;
+            <div class="hp-imgs">${ps.map((x, i) => {
+              const d = { src: x.src, titulo: x.titulo, credito: x.credito, link: x.link };
+              return `<button type="button" class="hp-img" draggable="true" data-guia="${i === 0 ? 'imagem' : 'imagem-' + (i + 1)}" data-img="${esc(JSON.stringify(d))}" title="${esc(x.titulo)} — ${esc(x.autor)}">
+                <img src="${esc(x.src)}" alt="${esc(x.titulo)}" loading="lazy" decoding="async" draggable="false"></button>`;
             }).join('')}</div>`;
         }
         if (aba === 'textos') listaTextos = corpo.innerHTML;

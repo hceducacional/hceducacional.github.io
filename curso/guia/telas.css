@@ -209,3 +209,4 @@
   .tl-caixas, .tl-mont, .tl-cores-g { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { .tl *, .tl-in .tl > * { animation-duration: .01ms !important; animation-delay: 0ms !important; } }
+.tl-fim-nota { margin: 12px auto 0; max-width: 460px; font-size: 13px; line-height: 1.45; color: #64748b; text-align: center; }

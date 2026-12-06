@@ -1,6 +1,7 @@
 /* =========================================================
    HC TEXTO — BAIXAR O DOCUMENTO (Word .docx e PDF)
-   HC_exportar.word(doc, nome) e HC_exportar.pdf(doc, nome)
+   HC_exportar.word(doc, nome, { fontes }) e HC_exportar.pdf(doc, nome, { fontes })
+     fontes = as fontes anotadas no painel Pesquisar: o que não estiver na folha entra no fim, com os créditos das imagens
      doc  = ed.json() (o documento do editor HC Texto)
      nome = nome do arquivo (sem extensão), o mesmo do documento
    As bibliotecas só são baixadas quando o aluno clica (import dinâmico):
@@ -41,9 +42,14 @@
 
   /* imagem → JPEG (pdfmake não lê WebP; o Word aceita JPEG em qualquer versão) */
   async function imagem(src) {
-    const r = await fetch(src, { mode: 'cors' });
-    if (!r.ok) throw new Error('imagem');
-    const bmp = await createImageBitmap(await r.blob());
+    /* imagem colada pelo aluno: vem do próprio aparelho (HC_imgLocal) */
+    let blob = window.HC_imgLocal?.ehLocal(src) ? await window.HC_imgLocal.blob(src) : null;
+    if (!blob) {
+      const r = await fetch(src, { mode: 'cors' });
+      if (!r.ok) throw new Error('imagem');
+      blob = await r.blob();
+    }
+    const bmp = await createImageBitmap(blob);
     const max = 1200, k = Math.min(1, max / Math.max(bmp.width, bmp.height));
     const c = document.createElement('canvas');
     c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
@@ -61,6 +67,28 @@
     return mapa;
   }
 
+  /* créditos automáticos: tudo o que foi usado (fontes anotadas e autores das imagens) precisa estar no arquivo.
+     O que o aluno já pôs na folha (passo "Inserir minhas fontes") fica como está; o que faltar entra no fim. */
+  const legivel = (u) => { try { return decodeURI(u || ''); } catch { return u || ''; } };
+  const textoDe = (n) => (n.text || '') + (n.content || []).map(textoDe).join(' ');
+  function comCreditos(doc, fontes = []) {
+    const todo = textoDe(doc).replace(/\s+/g, ' ');
+    const tem = (t) => !!t && todo.includes(String(t).replace(/\s+/g, ' ').trim());
+    const imgs = (doc.content || []).filter((n) => n.type === 'figura' && (n.attrs?.credito || n.attrs?.link)).map((n) => n.attrs);
+    const itens = [
+      ...fontes.filter((f) => f?.url && !tem(legivel(f.url))).map((f) => `${f.titulo} (Wikipédia): ${legivel(f.url)}`),
+      ...imgs.map((a, i) => (tem(a.credito) || tem(legivel(a.link)) ? null : `Imagem ${i + 1}${a.titulo ? ' – ' + a.titulo : ''}: ${a.credito}${a.link ? ' – ' + legivel(a.link) : ''}`)).filter(Boolean),
+    ];
+    if (!itens.length) return doc;
+    const jaTemFontes = (doc.content || []).some((n) => /^\s*fontes\s*:?\s*$/i.test(textoDe(n)));
+    const t = (texto, marks = []) => ({ type: 'text', text: texto, marks });
+    return { ...doc, content: [...(doc.content || []),
+      { type: 'paragraph', content: [] },
+      { type: 'paragraph', content: [t(jaTemFontes ? 'Outros créditos:' : 'Fontes e créditos:', [{ type: 'bold' }])] },
+      { type: 'bulletList', content: itens.map((x) => ({ type: 'listItem', content: [{ type: 'paragraph', content: [t(x, [{ type: 'textStyle', attrs: { fontSize: '10pt' } }])] }] })) },
+    ] };
+  }
+
   function baixa(blob, nome) {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = nome;
@@ -69,7 +97,8 @@
   }
 
   /* ================= WORD ================= */
-  async function word(doc, nome) {
+  async function word(doc, nome, o = {}) {
+    doc = comCreditos(doc, o.fontes);
     const [D, imgs] = await Promise.all([carrega('docx'), imagens(doc)]);
     const AL = { left: D.AlignmentType.LEFT, center: D.AlignmentType.CENTER, right: D.AlignmentType.RIGHT, justify: D.AlignmentType.JUSTIFIED };
     const LARG = 605; /* largura útil da página A4 com margens de 2,5 cm, em pixels (96 ppp) */
@@ -118,7 +147,8 @@
   }
 
   /* ================= PDF ================= */
-  async function pdf(doc, nome) {
+  async function pdf(doc, nome, o = {}) {
+    doc = comCreditos(doc, o.fontes);
     const [M, imgs] = await Promise.all([carrega('pdfmake'), imagens(doc)]);
     const pdfMake = M.default || M;
     const LARG = 483; /* A4 (595 pt) menos as margens de 56 pt */
@@ -156,5 +186,5 @@
     });
   }
 
-  window.HC_exportar = { word, pdf };
+  window.HC_exportar = { word, pdf, comCreditos };
 })();

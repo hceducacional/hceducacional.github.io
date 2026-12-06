@@ -107,18 +107,48 @@
     lay.className = 'gd-layer';
     /* .gd-mundo: tudo que aponta para a página (cursor, cliques, marcas, digitação, item arrastado) fica em
        coordenadas da página e anda junto quando o aluno rola a tela */
-    lay.innerHTML = `<div class="gd-spot"></div><div class="gd-mundo"><div class="gd-sel"></div><div class="gd-cursor">${SETA}${MAO}</div></div>
+    /* opts.rolagem: uma parte da página que rola sozinha (a folha do editor). O que aponta para dentro dela
+       fica numa segunda camada (.gd-doc) que anda junto com essa rolagem; o cursor muda de camada conforme o alvo */
+    lay.innerHTML = `<div class="gd-spot"></div><div class="gd-mundo"><div class="gd-sel"></div></div><div class="gd-mundo gd-doc"><div class="gd-sel"></div></div>
+      <div class="gd-mundo gd-curw"><div class="gd-cursor">${SETA}${MAO}</div></div>
       <div class="gd-balao${opts.instrutor ? ' com-instrutor' : ''}" role="status" aria-live="polite"><div class="gd-balao-in">${opts.instrutor
         ? `<span class="gd-balao-av" style="--a:${opts.instrutor.cores?.[0] || '#7dd3fc'};--b:${opts.instrutor.cores?.[1] || '#2563eb'}${opts.instrutor.rosto ? `;--y:${opts.instrutor.rosto[0]}%;--w:${opts.instrutor.rosto[1]}%${opts.instrutor.rosto[2] != null ? `;--x:${opts.instrutor.rosto[2]}%` : ''}` : ''}"><img src="${opts.instrutor.img}" alt="" draggable="false"></span>`
         : `<span class="gd-balao-ic${opts.logo ? ' logo' : ''}">${opts.logo ? `<img src="${opts.logo}" alt="" draggable="false">` : 'HC'}</span>`}
-        <div class="gd-balao-tx">${opts.instrutor ? `<b class="gd-balao-nome"></b>` : ''}<p><span class="gd-v"></span><i class="gd-car"></i><span class="gd-r"></span></p></div></div></div>`;
-    const spot = lay.querySelector('.gd-spot'), selBox = lay.querySelector('.gd-sel'), mundo = lay.querySelector('.gd-mundo');
-    const segue = () => { mundo.style.transform = `translate3d(${-scrollX}px,${-scrollY}px,0)`; };
+        <div class="gd-balao-tx">${opts.instrutor ? `<b class="gd-balao-nome"></b>` : ''}<p><span class="gd-v"></span><i class="gd-car"></i><span class="gd-r"></span></p>
+        <span class="gd-conf" aria-hidden="true"><svg viewBox="0 0 22 22"><defs><linearGradient id="gd-conf-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset=".55" stop-color="#3b82f6"/><stop offset="1" stop-color="#6366f1"/></linearGradient></defs><circle class="gd-conf-f" cx="11" cy="11" r="8.5"/><circle class="gd-conf-a" cx="11" cy="11" r="8.5" pathLength="100"/></svg><b>Conferindo…</b></span></div></div></div>`;
+    const spot = lay.querySelector('.gd-spot');
+    const [mundo, mundoDoc, curW] = lay.querySelectorAll('.gd-mundo');
+    const SEL = { win: mundo.querySelector('.gd-sel'), doc: mundoDoc.querySelector('.gd-sel') };
+    const sc = () => (typeof opts.rolagem === 'function' ? opts.rolagem() : opts.rolagem) || null;
+    /* em que camada fica um elemento: 'doc' (dentro da parte que rola sozinha) ou 'win' (o resto da página) */
+    const fr = (el) => { const s = sc(); return s && el && s !== el && s.contains(el) ? 'doc' : 'win'; };
+    const desl = (f) => { const s = f === 'doc' ? sc() : null; return { x: scrollX + (s ? s.scrollLeft : 0), y: scrollY + (s ? s.scrollTop : 0) }; };
+    const camada = (f) => (f === 'doc' ? mundoDoc : mundo);
+    let curFr = 'win';
+    const segue = () => {
+      for (const [el, f] of [[mundo, 'win'], [mundoDoc, 'doc'], [curW, curFr]]) { const o = desl(f); el.style.transform = `translate3d(${-o.x}px,${-o.y}px,0)`; }
+    };
     segue();
-    addEventListener('scroll', segue, { passive: true });
+    addEventListener('scroll', segue, { passive: true, capture: true });
+    /* o cursor passa para a camada do próximo alvo sem sair do lugar na tela */
+    function paraFr(f) {
+      if (f === curFr) return;
+      const a = desl(curFr), b = desl(f);
+      pos = { x: pos.x - a.x + b.x, y: pos.y - a.y + b.y }; curFr = f; segue();
+      cur.style.transform = tf(pos.x, pos.y);
+    }
     const balao = lay.querySelector('.gd-balao'), balaoTxt = balao.querySelector('p');
     const balaoV = balaoTxt.querySelector('.gd-v'), balaoR = balaoTxt.querySelector('.gd-r');
     if (opts.instrutor) balao.querySelector('.gd-balao-nome').textContent = opts.instrutor.nome;
+    /* "Conferindo…": o passo já está certo, o guia só espera o aluno terminar de digitar; o anel enche nesse tempo */
+    const conf = balao.querySelector('.gd-conf'), confA = conf.querySelector('.gd-conf-a');
+    function conferindo(ms) {
+      if (!(ms > 0)) { conf.classList.remove('on'); return; }
+      confA.style.transition = 'none'; confA.style.strokeDashoffset = '100';
+      void confA.getBoundingClientRect();
+      confA.style.transition = `stroke-dashoffset ${Math.round(ms)}ms linear`; confA.style.strokeDashoffset = '0';
+      conf.classList.add('on');
+    }
     let digT = 0, digFim = null; /* digFim: avisa quando a frase terminar de se digitar */
     const cur = lay.querySelector('.gd-cursor');
 
@@ -128,7 +158,7 @@
     barra.className = 'gd-barra' + (opts.barraEm ? ' inline' : '');
     barra.innerHTML = `
       <div class="gd-b-prog"><span class="gd-b-n"></span><div class="gd-b-tx"><div class="gd-b-txt"><b></b><span></span></div><i class="gd-b-bar"><i></i></i></div></div>
-      <button type="button" class="gd-b-btn" data-gd="repetir">${ICON.repetir}<span>Repetir explicação</span></button>
+      <button type="button" class="gd-b-btn" data-gd="repetir">${ICON.repetir}<span>Repetir explicação</span><svg class="gd-anel" aria-hidden="true"><defs><linearGradient id="gd-anel-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset=".55" stop-color="#3b82f6"/><stop offset="1" stop-color="#6366f1"/></linearGradient></defs><rect width="100%" height="100%" rx="16" pathLength="100"/></svg></button>
       <button type="button" class="gd-b-btn" data-gd="pular">${ICON.pular}<span>Pular demonstração</span></button>
       <button type="button" class="gd-b-btn gd-b-voz" data-gd="voz" aria-label="Ler em voz alta"></button>
       <button type="button" class="gd-b-btn gd-b-prof" data-gd="prof">${ICON.mao}<span>Chamar professor</span></button>`;
@@ -176,21 +206,29 @@
     /* ---------- achar o alvo (espera ele aparecer na tela) ---------- */
     async function achar(alvo, ms = 4000) {
       if (!alvo) return null;
-      if (alvo instanceof Element) return alvo;
       const t0 = Date.now();
       for (;;) {
-        const el = typeof alvo === 'function' ? alvo(ctx) : document.querySelector(alvo);
-        if (el && el.getClientRects().length) return el;
+        const el = alvo instanceof Element ? alvo : typeof alvo === 'function' ? alvo(ctx) : document.querySelector(alvo);
+        if (naTela(el)) return el;
+        if (alvo instanceof Element && !alvo.isConnected) return null;
         if (Date.now() - t0 > ms || !vivo) return null;
         await wait(100);
       }
     }
+    /* o editor redesenha a folha a cada mudança: um elemento guardado pode ter saído da página.
+       Fora da página ele mede 0×0 no canto da tela, e o cursor ia parar lá */
+    const naTela = (el) => !!el && el.isConnected && el.getClientRects().length > 0;
     function visivel(el) {
-      const r = el.getBoundingClientRect();
-      if (r.top < 70 || r.bottom > innerHeight - 10) el.scrollIntoView({ block: 'center' });
+      const r = el.getBoundingClientRect(), s = fr(el) === 'doc' ? sc().getBoundingClientRect() : null;
+      const topo = Math.max(70, s ? s.top + 10 : 0), base = Math.min(innerHeight - 10, s ? s.bottom - 10 : innerHeight);
+      if (r.top < topo || r.bottom > base) el.scrollIntoView({ block: r.height > base - topo ? 'start' : 'center' });
     }
     /* posições em coordenadas da página (tela + rolagem): assim o cursor acompanha quando o aluno rola */
-    const centro = (el, ax = 0.5, ay = 0.5) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width * ax + scrollX, y: r.top + r.height * ay + scrollY }; };
+    const centro = (el, ax = 0.5, ay = 0.5, f = fr(el)) => {
+      if (!naTela(el)) { const a = desl(curFr), b = desl(f); return { x: pos.x - a.x + b.x, y: pos.y - a.y + b.y, f }; }
+      const r = el.getBoundingClientRect(), o = desl(f);
+      return { x: r.left + r.width * ax + o.x, y: r.top + r.height * ay + o.y, f };
+    };
 
     /* ---------- spotlight e balão ---------- */
     function spotEm(el) {
@@ -249,13 +287,13 @@
     const chk = (dg) => { if (dg !== demoGen || !vivo) throw ABORT; };
     function onda(p) {
       const o = document.createElement('div'); o.className = 'gd-onda'; o.style.transform = tf(p.x, p.y);
-      o.innerHTML = '<i></i>'; mundo.append(o);
+      o.innerHTML = '<i></i>'; camada(p === pos ? curFr : p.f).append(o);
       setTimeout(() => o.remove(), 700);
     }
     function marcaOk(el) {
-      const p = el ? centro(el) : { x: innerWidth / 2 + scrollX, y: innerHeight / 2 + scrollY };
+      const p = el ? centro(el) : { x: innerWidth / 2 + scrollX, y: innerHeight / 2 + scrollY, f: 'win' };
       const o = document.createElement('div'); o.className = 'gd-ok'; o.style.transform = tf(p.x, p.y);
-      o.innerHTML = `<i>${ICON.check}</i>`; mundo.append(o);
+      o.innerHTML = `<i>${ICON.check}</i>`; camada(p.f).append(o);
       setTimeout(() => o.remove(), 1000);
     }
     function linhasDe(el) {
@@ -275,10 +313,12 @@
     function acoes(dg) {
       const d = {
         async mover(alvo, ax = 0.5, ay = 0.62) {
-          const el = await achar(alvo); chk(dg); if (!el) return;
+          let el = await achar(alvo); chk(dg); if (!el) return;
           visivel(el); await wait(30);
+          if (!naTela(el)) { el = alvo instanceof Element ? null : await achar(alvo, 1500); chk(dg); if (!el) return; }
           mostraCursor();
-          const b = centro(el, ax, ay), { pts, dur } = curva(pos, b);
+          const b = centro(el, ax, ay); paraFr(b.f);
+          const { pts, dur } = curva(pos, b);
           await anima(cur, pts.map((p) => ({ transform: tf(p.x, p.y) })), dur);
           pos = b; chk(dg);
         },
@@ -291,10 +331,11 @@
         async digitar(alvo, texto) {
           const el = await achar(alvo); chk(dg); if (!el) return;
           await d.clicar(el);
-          const r = el.getBoundingClientRect();
+          if (!naTela(el)) return;
+          const r = el.getBoundingClientRect(), f = fr(el), dl = desl(f);
           const o = document.createElement('div'); o.className = 'gd-digita';
-          Object.assign(o.style, { left: `${r.left + scrollX}px`, top: `${r.top + scrollY}px`, width: `${r.width}px`, height: `${r.height}px` });
-          o.innerHTML = '<span></span><i></i>'; mundo.append(o);
+          Object.assign(o.style, { left: `${r.left + dl.x}px`, top: `${r.top + dl.y}px`, width: `${r.width}px`, height: `${r.height}px` });
+          o.innerHTML = '<span></span><i></i>'; camada(f).append(o);
           const sp = o.firstChild, passo = clamp(1600 / String(texto).length, 35, 90);
           try {
             for (let k = 1; k <= texto.length; k++) { sp.textContent = texto.slice(0, k); await wait(reduz ? 0 : passo); chk(dg); }
@@ -304,16 +345,18 @@
         async selecionar(alvo) {
           const el = await achar(alvo); chk(dg); if (!el) return;
           visivel(el); await wait(30);
-          const ls = linhasDe(el);
+          if (!naTela(el)) return;
+          const ls = linhasDe(el).filter((r) => r.width > 0 && r.height > 0);
           try {
-            const sx = scrollX, sy = scrollY;
+            const f = fr(el), dl = desl(f), sx = dl.x, sy = dl.y;
+            paraFr(f);
             for (const r of ls) {
               const ini = { x: r.left + sx, y: r.top + r.height * 0.6 + sy }, fim = { x: r.left + r.width + sx, y: ini.y };
               mostraCursor();
               const c = curva(pos, ini); await anima(cur, c.pts.map((p) => ({ transform: tf(p.x, p.y) })), c.dur); pos = ini; chk(dg);
               const m = document.createElement('i'); m.className = 'gd-marca';
               Object.assign(m.style, { left: `${r.left + sx}px`, top: `${r.top + sy}px`, width: `${r.width}px`, height: `${r.height}px` });
-              selBox.append(m);
+              SEL[f].append(m);
               const dur = reduz ? 120 : clamp(r.width * 2.2, 280, 1100);
               m.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: dur, easing: 'linear', fill: 'forwards' });
               await anima(cur, [{ transform: tf(ini.x, ini.y) }, { transform: tf(fim.x, fim.y) }], dur);
@@ -327,15 +370,18 @@
           if (!a || !b) return;
           await d.mover(a);
           cur.classList.add('mao', 'aperta'); await wait(220); chk(dg);
+          if (!naTela(a)) { cur.classList.remove('mao', 'aperta'); return; }
           const r = a.getBoundingClientRect();
           const f = document.createElement('div'); f.className = 'gd-fantasma';
           Object.assign(f.style, { width: `${r.width}px`, height: `${r.height}px` });
           const cl = a.cloneNode(true); cl.removeAttribute('id'); f.append(cl);
+          paraFr('win');
           const off = { x: pos.x - r.left - scrollX, y: pos.y - r.top - scrollY };
           f.style.transform = tf(r.left + scrollX, r.top + scrollY); mundo.append(f);
+          paraFr('win'); /* o item arrastado e o cursor andam juntos na camada da página */
           try {
             visivel(b); await wait(30);
-            const alvoP = centro(b, 0.5, 0.45), { pts, dur } = curva(pos, alvoP);
+            const alvoP = centro(b, 0.5, 0.45, 'win'), { pts, dur } = curva(pos, alvoP);
             const dd = dur * 1.25;
             await Promise.all([
               anima(cur, pts.map((p) => ({ transform: tf(p.x, p.y) })), dd),
@@ -350,7 +396,7 @@
       };
       return d;
     }
-    function limpaSel() { for (const m of selBox.children) m.classList.add('sai'); setTimeout(() => { selBox.textContent = ''; }, 300); }
+    function limpaSel() { for (const b of Object.values(SEL)) { for (const m of b.children) m.classList.add('sai'); setTimeout(() => { b.textContent = ''; }, 300); } }
 
     function demoPadrao(P) {
       const a = P.alvo;
@@ -396,7 +442,7 @@
     async function rodar(k, comDemo = true) {
       const g = ++gen;
       demoGen++; demoAtiva = false;
-      i = k; feito = false;
+      i = k; feito = false; conferindo(0);
       const P = passos[i];
       pintaBarra(); salvar();
       /* opts.antes: a página prepara a tela do passo (ex.: mini-aula ou editor) */
@@ -434,6 +480,7 @@
     }
     async function sucesso(g) {
       if (feito) return;
+      conferindo(0);
       feito = true; demoGen++; demoAtiva = false;
       clearTimeout(dicaTimer);
       const P = passos[i];
@@ -464,11 +511,12 @@
         if (feito || !vivo) return;
         const P = passos[i], e = ultimoEv; ultimoEv = null;
         const r = validar(P);
+        if (r !== true) conferindo(0);
         if (r === true) {
           /* digitando: só conclui quando o aluno para (ou aperta Enter / sai do campo), para terminar com calma */
           const pausa = P.acao === 'digitar' ? (P.esperarDigitar ?? 2000) : 0;
           const falta = pausa - (Date.now() - ultimaDigitacao);
-          if (falta > 0 && !(e && (e.type === 'change' || (e.type === 'keyup' && e.key === 'Enter')))) { ct = setTimeout(() => checar({ type: 'pausa', target: document.activeElement }), falta + 60); return; }
+          if (falta > 0 && !(e && (e.type === 'change' || (e.type === 'keyup' && e.key === 'Enter')))) { conferindo(falta + 60); ct = setTimeout(() => checar({ type: 'pausa', target: document.activeElement }), falta + 60); return; }
           return sucesso(gen);
         }
         if (!e) return;
@@ -495,8 +543,20 @@
     const sel = () => { if (!feito && passos[i]?.acao === 'selecionar') checar({ type: 'selectionchange', target: document.activeElement }); };
     document.addEventListener('selectionchange', sel);
 
-    /* parado 15 s: demonstra de novo */
+    /* parado 15 s: demonstra de novo. O anel azul em volta do "Repetir explicação" vai se preenchendo até lá */
+    const anel = barra.querySelector('.gd-anel');
+    let anelP = -1;
+    const pintaAnel = () => {
+      if (!anel) return;
+      const ativo = vivo && !feito && !demoAtiva;
+      const p = ativo ? Math.min(100, ((Date.now() - ultimoToque) / 15000) * 100) : 0;
+      anel.classList.toggle('on', ativo);
+      anel.classList.toggle('volta', p < anelP); /* voltou a zero (o aluno mexeu): sem animar para trás */
+      anel.style.setProperty('--p', (100 - p).toFixed(2));
+      anelP = p;
+    };
     const ocioso = setInterval(() => {
+      pintaAnel();
       if (!vivo || feito || demoAtiva || document.hidden) return;
       if (Date.now() - ultimoToque > 15000) { ultimoToque = Date.now(); repetir(false); }
     }, 1000);
@@ -511,7 +571,7 @@
     function pularDemo() {
       demoGen++; demoAtiva = false; barra.classList.remove('demo');
       cur.classList.remove('mao', 'aperta'); cur.classList.add('descansa');
-      lay.querySelectorAll('.gd-fantasma,.gd-digita').forEach((n) => n.remove()); selBox.textContent = '';
+      lay.querySelectorAll('.gd-fantasma,.gd-digita').forEach((n) => n.remove()); SEL.win.textContent = ''; SEL.doc.textContent = '';
       ultimoToque = Date.now();
     }
     function parar() {
@@ -519,7 +579,7 @@
       clearInterval(ocioso); clearTimeout(ct); clearTimeout(dicaTimer);
       EVS.forEach((t) => document.removeEventListener(t, toque, true));
       document.removeEventListener('selectionchange', sel);
-      removeEventListener('scroll', reflow, true); removeEventListener('scroll', segue); removeEventListener('resize', reflow);
+      removeEventListener('scroll', reflow, true); removeEventListener('scroll', segue, { capture: true }); removeEventListener('resize', reflow);
       window.speechSynthesis?.cancel();
       lay.remove(); barra.remove(); aviso.remove();
       document.documentElement.classList.remove('gd-on', 'gd-inline');
