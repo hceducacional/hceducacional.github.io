@@ -15,7 +15,7 @@
   const { esc, fmt, I, MOEDA } = U;
   /* qual roteiro cada atividade usa no Modo Guiado */
   const ROTEIROS = { 'AP-01': { arquivo: 'curso/roteiros/ap01-guiado.js', id: 'ap01-guiado' } };
-  const ARQUIVOS = ['curso/guia/telas.css', 'curso/guia/telas.js', 'curso/hctexto/hctexto.css', 'curso/hctexto/hctexto.js', 'curso/hctexto/pesquisar.css', 'curso/hctexto/pesquisar.js'];
+  const ARQUIVOS = ['curso/guia/telas.css', 'curso/guia/telas.js', 'curso/guia/conferir.js', 'curso/hctexto/hctexto.css', 'curso/hctexto/hctexto.js', 'curso/hctexto/pesquisar.css', 'curso/hctexto/pesquisar.js'];
 
   /* ---------- progresso ---------- */
   const linha = (cod) => `pratica-${cod}-guiado`;
@@ -95,7 +95,8 @@
     const locais = window.HC_imgLocal?.doDoc(doc) || [];
     st.liberado = true; st.finalizada = true; st.concluida = st.concluida || Date.now();
     st.resumo = { nome: st.nome || 'Documento', tema: st.tema || '', marcas: Object.values(st.marcas || {}).filter(Boolean).length };
-    for (const k of ['doc', 'fontes', 'busca', 'prep', 'paleta', 'releu', 'chamado']) delete st[k];
+    if (guia) st.relatorio = guia.relatorio();
+    for (const k of ['doc', 'fontes', 'busca', 'prep', 'paleta', 'releu', 'chamado', 'chamadoEm']) delete st[k];
     salvar(cod, st);
     window.HC_imgLocal?.apagar(locais);
   }
@@ -108,6 +109,17 @@
     if (online()) { try { await sb.from('informatica_progresso').upsert({ user_id: auth.user.id, licao: linha(cod), dados: vazio, updated_at: new Date().toISOString() }); } catch {} }
     open(view, cod, load);
   }
+  /* versão positiva do relatório, para o aluno */
+  function pontoForte(rel) {
+    if (!rel) return '';
+    const it = [];
+    if (rel.forte) it.push(`<li><b>Seu ponto forte</b><span>${esc(rel.forte)}</span></li>`);
+    if (rel.seqMax >= 3) it.push(`<li><b>Melhor sequência</b><span>${rel.seqMax} passos seguidos sem ajuda</span></li>`);
+    if (rel.bonus) it.push(`<li><b>Bônus de sequência</b><span>+${fmt(rel.bonus)} moedas</span></li>`);
+    return it.length ? `<ul class="pg-forte">${it.join('')}</ul>` : '';
+  }
+  const moedasCom = (a, st) => fmt((+a.moedas || 0) + (+st.metricas?.bonus || 0));
+
   /* reabrir depois de finalizada: só o resultado */
   function resultado(view, cod, load, a, st) {
     const lista = window.HC_loja?.CATALOGO?.personagens || [];
@@ -130,15 +142,16 @@
             <h2>${esc(r.nome || 'Pesquisa e Resumo')}</h2>
             ${r.tema ? `<p class="pg-res-tema">Tema: <b>${esc(r.tema)}</b></p>` : ''}
             <ul class="pg-res-num">
-              <li><img src="${MOEDA}" alt="" draggable="false"><b>${fmt(a.moedas)}</b><span>Moedas HC recebidas</span></li>
+              <li><img src="${MOEDA}" alt="" draggable="false"><b>${moedasCom(a, st)}</b><span>Moedas HC recebidas</span></li>
               <li><i>${OK}</i><b>${r.marcas || CHECK.length} de ${CHECK.length}</b><span>itens do checklist</span></li>
             </ul>
+            ${pontoForte(st.relatorio)}
             <p class="pg-res-nota">${p ? `${esc(p.nome)} foi o seu instrutor. ` : ''}O documento não fica guardado no site depois de concluído: se você baixou o PDF ou o Word, ele está na pasta Downloads.</p>
             <div class="pg-res-b"><button type="button" class="pg-res-banco">Ver no Banco HC</button><button type="button" class="pg-res-denovo">${I.redo}<span>Fazer de novo</span></button></div>
           </div>
         </section>
       </div>`;
-    view.querySelector('.pg-res-banco').onclick = () => U.irBanco(a, load);
+    view.querySelector('.pg-res-banco').onclick = () => U.irBanco({ ...a, moedas: (+a.moedas || 0) + (+st.metricas?.bonus || 0) }, load);
     view.querySelector('.pg-res-denovo').onclick = () => { if (confirm('Começar a atividade de novo, do zero? As moedas desta vez já foram recebidas.')) recomeca(view, cod, load); };
     const hash = location.hash;
     const sair = () => { if (location.hash === hash) return; document.body.classList.remove('pa-on', 'pg-imersivo'); removeEventListener('hashchange', sair); };
@@ -154,7 +167,7 @@
     if (view.querySelector('.pa-lock')) avisaPronto(); /* pede a senha do professor: a tela de carregamento sai para mostrar */
     if (!(await lib)) return;
     let st;
-    try { [st] = await Promise.all([carregar(cod), ...ARQUIVOS.map(load), load(R.arquivo), window.HC_loja ? null : load('curso/loja-itens.js').catch(() => {})]); }
+    try { [st] = await Promise.all([carregar(cod), ...ARQUIVOS.map(load), Promise.all([load('curso/guia/conferir.js'), load('curso/guia/telas.js')]).then(() => load(R.arquivo)), window.HC_loja ? null : load('curso/loja-itens.js').catch(() => {})]); }
     catch { avisaPronto(); view.innerHTML = '<div class="wrap"><p class="me-loading">Não foi possível abrir a atividade. Verifique a internet e tente de novo.</p></div>'; return; }
     if (!view.isConnected || location.hash !== hash) return;
     guia?.parar(); guia = null; ed?.destruir(); ed = null;
@@ -284,7 +297,7 @@
         finaliza(cod, st, doc);
         guia?.checar();
         b.querySelector('span').textContent = 'Moedas liberadas! Ir ao Banco HC';
-        U.irBanco(a, load);
+        U.irBanco({ ...a, moedas: (+a.moedas || 0) + (+st.metricas?.bonus || 0) }, load);
       }
     };
     $('.pg-volta-fim').addEventListener('click', () => { raizPg.classList.remove('vendo-doc'); raizPg.classList.add('modo-aula'); window.scrollTo(0, 0); });
@@ -297,10 +310,13 @@
       ed?.folha.classList.toggle('mostrar-alcas', !!P.alcas);
       aula.ok = false;
       if (!temTela) { aulaBox.textContent = ''; return; }
-      const tela = P.tela.tipo === 'temas' ? { ...P.tela, atual: st.tema } : P.tela.tipo === 'fim' ? { ...P.tela, liberado: st.liberado } : P.tela;
+      const tela = P.tela.tipo === 'temas' ? { ...P.tela, atual: st.tema }
+        : P.tela.tipo === 'fim' ? { ...P.tela, liberado: st.liberado, relatorio: guia?.relatorio(), moedas: moedasCom(a, st), bonus: +st.metricas?.bonus || 0 }
+        : P.tela;
       HC_telas.mostrar(aulaBox, tela, {
         pronto: () => { aula.ok = true; guia?.checar(); },
         dica: (t) => guia?.dizer(t, 'dica'),
+        erro: (t) => (guia?.erro ? guia.erro(t) : guia?.dizer(t, 'dica')),
         valor,
         acao: acaoFim,
       });
@@ -323,6 +339,12 @@
         <div class="pg-inst-id"><small>Seu instrutor${RAR[instrutor.raridade] ? ` · ${RAR[instrutor.raridade]}` : ''}</small><b></b></div>`;
       fig.querySelector('b').textContent = instrutor.nome;
     }
+    const humorFig = (m, pose) => {
+      const fig = $('.pg-inst-fig'); if (!fig) return;
+      fig.dataset.humor = m;
+      const img = fig.querySelector('img'); if (img && pose && img.getAttribute('src') !== pose) img.src = pose;
+    };
+    const ultimaVez = +st.savedAt || 0;
     /* o guia: retoma de onde parou */
     guia = HC_guia.iniciar({
       roteiro: R.id,
@@ -340,7 +362,13 @@
       nomeAluno: U.nome().split(/\s+/).slice(0, 2).join(' ') || 'Aluno',
       inicio: st.passo,
       chamado: st.chamado,
-      aoMudar: (g) => { st.passo = g.passo; st.chamado = g.chamado; grava(); },
+      chamadoEm: st.chamadoEm,
+      metricas: st.metricas,
+      ultimaVez,
+      teste: typeof isAdmin === 'function' && isAdmin(),
+      bonusPorSequencia: 10, bonusMax: 100,
+      aoHumor: humorFig,
+      aoMudar: (g) => { st.passo = g.passo; st.chamado = g.chamado; st.chamadoEm = g.chamadoEm; st.metricas = g.metricas; st.relatorio = g.relatorio; grava(); },
       aoMarcar: (k) => { if (st.marcas[k]) return; st.marcas[k] = true; pintaCheck(k); grava(); },
       aoTerminar: () => {},
     });

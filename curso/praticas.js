@@ -222,9 +222,10 @@
   /* card da atividade no Modo Guiado */
   function cardGuiado(a, i) {
     const r = resumoGuiado(a.cod), fe = r.fe;
+    const soPC = !(window.HC_guiadoNoPC?.() ?? true); /* no celular ou tablet: só o aviso de que é feita no computador */
     const estado = fe ? 'Concluída' : r.falta ? 'Falta o professor' : r.comecou ? `${r.feitas} de ${r.total} itens` : 'Nova';
     return `
-      <article class="pf-lesson pf-modcard pf-ccard pf-mjcard pa-card${fe ? ' done' : ''}" style="--i:${i};--tint:${a.c}" data-pa="${a.cod}" tabindex="0" role="button" aria-label="${esc(a.titulo)}: ${fe ? 'concluída' : r.comecou ? 'continuar' : 'começar'}">
+      <article class="pf-lesson pf-modcard pf-ccard pf-mjcard pa-card${fe ? ' done' : ''}" style="--i:${i};--tint:${a.c}" data-pa="${a.cod}" tabindex="0" role="button" aria-label="${esc(a.titulo)}: ${soPC ? 'feita no computador' : fe ? 'concluída' : r.comecou ? 'continuar' : 'começar'}">
         <div class="pf-lesson-img pf-mj-img pa-card-img">${ART.capa}
           <span class="pa-card-coin"><img src="${MOEDA}" alt="" draggable="false"><b>${fmt(a.moedas)}</b><small>moedas HC</small></span>
           <span class="pa-card-guiado">${SVG('<path d="M4 4l7.07 17 2.51-7.39L21 11.07z"/>', 2.2)}Modo Guiado</span></div>
@@ -238,7 +239,7 @@
           <div class="pf-lesson-bar">
             <span class="pf-lesson-av">${fe ? I.check : SVG('<path d="M4 4l7.07 17 2.51-7.39L21 11.07z"/>', 2.2)}</span>
             <span class="pf-lesson-who"><strong>${fe ? 'Concluída' : '8 etapas'}</strong><small>${fe ? 'Moedas recebidas' : 'Com um instrutor guiando'}</small></span>
-            <span class="pf-lesson-go">${fe ? 'Ver resultado' : r.comecou ? 'Continuar' : `${I.play}Começar`}</span>
+            <span class="pf-lesson-go">${soPC ? 'No computador' : fe ? 'Ver resultado' : r.comecou ? 'Continuar' : `${I.play}Começar`}</span>
           </div>
         </div>
       </article>`;
@@ -317,7 +318,8 @@
       if (!a) return;
       const modo = a.guiado ? 'guiado' : 'docs'; /* as atividades com roteiro guiado abrem direto no Modo Guiado */
       const go = () => { location.hash = `#informatica/pratica-${a.cod}${modo === 'guiado' ? '-guiado' : ''}`; };
-      if (modo !== 'guiado' || !window.HC_intro || matchMedia('(prefers-reduced-motion: reduce)').matches) return go();
+      /* no celular ou tablet o Modo Guiado só mostra o aviso de que é feito no computador: sem a abertura */
+      if (modo !== 'guiado' || !window.HC_intro || !(window.HC_guiadoNoPC?.() ?? true) || matchMedia('(prefers-reduced-motion: reduce)').matches) return go();
       /* a mesma abertura das lições (faixas brancas e o logo da Plataforma de Informática); com a tela branca,
          a atividade monta por trás e a abertura sai quando ela fica pronta (curso/guiado.js chama HC_intro.end) */
       window.HC_intro.play(0, { titulo: a.curto || a.titulo }, { label: 'Carregando a atividade', min: 4300, loadMs: 2300, cheia: true, cls: 'pfi-cheia',

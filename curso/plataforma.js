@@ -42,6 +42,9 @@ const HC_CURSO = {
 
 /* as lições só rodam no computador (teclado físico e tela grande); no celular e no tablet o aluno vê o progresso */
 window.HC_isComputer = () => innerWidth >= 760 && matchMedia('(any-pointer: fine)').matches;
+/* Modo Guiado: só computador de verdade. Tablet nunca (nem com teclado/mouse): o toque é a entrada principal,
+   e o iPad se apresenta como Mac, então ele é reconhecido pelos toques na tela */
+window.HC_guiadoNoPC = () => window.HC_isComputer() && !matchMedia('(pointer: coarse)').matches && !(navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
 
 /* =========================================================
    XP GERAL E NÍVEL DO ALUNO
@@ -1054,7 +1057,23 @@ window.HC_cashFmt = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR', {
   }
   /* Modo Guiado (curso/guiado.js): a atividade toda dentro do site, com o cursor-guia (curso/guia/) */
   const GUIADO_FILES = ['curso/guia/guia.css', 'curso/guia/guia.js', 'curso/guiado.css', 'curso/guiado.js'];
+  /* o Modo Guiado só é feito no computador: no celular ou tablet aparece só este aviso */
+  function guiadoSoNoPC(view) {
+    window.HC_intro?.end?.();
+    window.scrollTo(0, 0);
+    view.innerHTML = `
+      <div class="wrap pa-sopc">
+        <div class="pa-sopc-card">
+          <span class="pa-sopc-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span>
+          <small>Atividade prática · Modo Guiado</small>
+          <h2>Esta atividade é feita no computador</h2>
+          <p>No Modo Guiado você usa o mouse e o teclado para montar um trabalho de verdade, e isso não dá para fazer no celular ou no tablet. Use os computadores da instituição nos dias de aula.</p>
+          <a class="pa-sopc-b" href="#informatica/cursos">Voltar para a plataforma</a>
+        </div>
+      </div>`;
+  }
   async function openPratica(view, cod, guiado) {
+    if (guiado && !window.HC_guiadoNoPC()) { await load('curso/praticas.css').catch(() => {}); if (view.isConnected) guiadoSoNoPC(view); return; }
     if (!window.HC_praticas || (guiado && !window.HC_guiado)) view.innerHTML = '<div class="wrap"><p class="me-loading">Abrindo a atividade…</p></div>';
     try { await Promise.all(PRATICAS_FILES.map(load)); if (guiado) await Promise.all(GUIADO_FILES.map(load)); }
     catch { view.innerHTML = '<div class="wrap"><p class="me-loading">Não foi possível abrir a atividade. Verifique a internet e tente de novo.</p></div>'; return; }

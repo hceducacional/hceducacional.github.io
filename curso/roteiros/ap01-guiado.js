@@ -8,6 +8,10 @@
 (() => {
   /* ajudantes */
   const AULA = (c) => !!c.aula.ok;
+  /* biblioteca de conferências prontas (curso/guia/conferir.js) */
+  const C = window.HC_conferir;
+  /* telas prontas: pergunta rápida, ligar colunas e ordenar (curso/guia/telas.js) */
+  const T = window.HC_telas;
 
   /* ---------- mini-aulas ---------- */
   const AULAS = [
@@ -210,6 +214,7 @@
     }
     return null;
   };
+  const PAR = (k) => Object.assign((c) => parDe(c, k), { nome: 'o parágrafo' });
   const figs = (c) => B(c).filter((b) => b.tipo === 'figura');
   const cursorEm = (c, b) => { const s = sel(c); return !!b && s.from > b.pos && s.from < b.pos + b.no.nodeSize; };
   const semSel = (msg) => ({ quando: '.hc-tb', se: (c, api, e) => sel(c).empty && !e.target.closest('[data-guia="desfazer"],[data-guia="refazer"]'), mensagem: msg || 'Quase! Primeiro selecione o texto: segure o botão do mouse e arraste por cima dele.' });
@@ -264,14 +269,14 @@
       id: 'titulo-tamanho', etapa: 4,
       alvo: '[data-guia="tamanho"]', acao: 'clicar',
       mensagem: 'Com o título selecionado, escolha o tamanho da letra: 26 ou maior.',
-      validar: (c) => { const b = B(c)[0]; return b.tamMin >= 26 ? true : (b.tamMax > 12 && b.tamMax < 26 ? 'Ainda está pequeno. Escolha 26 ou maior.' : false); },
+      validar: C.tamanho(C.titulo, 26), perde: true,
       erros: [semSel('Quase! Primeiro selecione o título.')],
     },
     {
       id: 'titulo-negrito', etapa: 4,
       alvo: '[data-guia="negrito"]', acao: 'clicar',
       mensagem: 'Agora clique no B para deixar o título em negrito.',
-      validar: (c) => B(c)[0].negrito,
+      validar: C.negrito(C.titulo), perde: true,
       erros: [semSel('Quase! Primeiro selecione o título.')],
     },
     {
@@ -279,14 +284,14 @@
       alvo: '[data-guia="cor"]', acao: 'clicar',
       mensagem: 'Clique no A colorido e escolha uma das suas cores.',
       demonstracao: [{ clicar: '[data-guia="cor"]' }, { mover: '.hc-pop[data-pop="cor"] button' }],
-      validar: (c) => B(c)[0].colorido,
+      validar: C.cor(C.titulo), perde: true,
       erros: [semSel('Quase! Primeiro selecione o título.')],
     },
     {
       id: 'titulo-centro', etapa: 4,
       alvo: '[data-guia="alinhar-centro"]', acao: 'clicar',
       mensagem: 'Para terminar o título, clique em Centralizar.',
-      validar: (c) => B(c)[0].alinhar === 'center',
+      validar: C.alinhado(C.titulo, 'center'), perde: true,
       erros: [{ quando: '[data-guia^="alinhar"]', se: (c) => !cursorEm(c, B(c)[0]), mensagem: 'Quase! Primeiro clique no título.' }],
     },
     {
@@ -302,10 +307,26 @@
       alvo: '[data-guia="tamanho"]', acao: 'clicar',
       mensagem: 'Selecione a linha do seu nome e escolha um tamanho menor que o do título (14, por exemplo).',
       demonstracao: async (d, c) => { await d.selecionar(dom(c, B(c)[1])); await d.clicar('[data-guia="tamanho"]'); },
-      validar: (c) => { const b = B(c); return !!b[1] && b[1].tamMax < b[0].tamMin; },
+      validar: C.menorQue(C.bloco(1, 'a linha do seu nome'), C.titulo), perde: true,
       erros: [semSel('Quase! Primeiro selecione a linha do seu nome.')],
       ok: 'Que título bonito!',
     },
+    T.passo({
+      id: 'titulo-ligar', etapa: 4,
+      mensagem: 'Antes de seguir, ligue cada botão que você usou ao que ele faz.',
+      tela: {
+        tipo: 'ligar', kicker: 'Revisão rápida', titulo: 'O que cada botão faz?',
+        texto: 'Você usou estes botões no seu título. Toque num botão e depois no que ele faz.',
+        pares: [
+          { a: 'Negrito (B)', b: 'Deixa a letra mais grossa' },
+          { a: 'Cor da letra (A)', b: 'Pinta as letras' },
+          { a: 'Centralizar', b: 'Põe o texto no meio da linha' },
+          { a: 'Tamanho', b: 'Deixa a letra maior ou menor' },
+        ],
+        explica: 'Isso! Agora você conhece as ferramentas de um bom título.',
+      },
+      ok: 'Mandou bem! Você sabe o que cada botão faz.',
+    }),
   ];
 
   /* ---------- etapa 5: resumo em 3 partes ---------- */
@@ -352,9 +373,13 @@
       },
       {
         id: `par-${k}-justificar`, etapa: 5, marca: k === 2 ? 'palavras' : undefined,
-        alvo: '[data-guia="alinhar-justificar"]', acao: 'clicar',
-        mensagem: 'Com o cursor no parágrafo, clique em Justificar: o texto fica alinhado dos dois lados.',
-        validar: (c) => parDe(c, k)?.alinhar === 'justify',
+        alvo: '[data-guia="alinhar-justificar"]', acao: k === 2 ? 'procurar' : 'clicar',
+        mensagem: k === 2
+          ? 'Agora sem o cursor-guia: clique no parágrafo e procure sozinho o botão Justificar.'
+          : 'Com o cursor no parágrafo, clique em Justificar: o texto fica alinhado dos dois lados.',
+        /* na 3ª vez o aluno procura sozinho (o cursor só ajuda se ele travar) */
+        ...(k === 2 ? { regiao: '[data-guia="alinhar-centro"]', erraEm: '.hc-tb', dica: 'Fica na barra de cima, junto dos outros botões de alinhar. As linhas do desenho têm todas o mesmo tamanho.' } : {}),
+        validar: C.alinhado(PAR(k), 'justify'), perde: true,
         erros: [{ quando: '[data-guia^="alinhar"]', se: (c) => !cursorEm(c, parDe(c, k)), mensagem: 'Quase! Primeiro clique dentro do parágrafo.' }],
       },
     );
@@ -372,7 +397,7 @@
         alvo: (c) => c.painel.raiz.querySelector(`[data-guia="imagem-${k + 1}"]`) || c.painel.raiz.querySelector('[data-guia="imagem"]'),
         destino: (c) => dom(c, parDe(c, k)) || '[data-guia="folha"]', acao: 'arrastar',
         mensagem: k === 0 ? `Na aba Imagens, escolha uma foto e arraste para a folha, ${LUGAR[k]}.` : `Agora arraste outra imagem, ${LUGAR[k]}.`,
-        validar: (c) => figs(c).length >= k + 1,
+        validar: C.imagens(k + 1),
       },
       {
         id: `legenda-${k}`, etapa: 6,
@@ -380,7 +405,7 @@
         acao: 'digitar', balao: 'abaixo',
         mensagem: 'Escreva a legenda embaixo da imagem: uma frase curta dizendo o que aparece nela.',
         exemplo: 'Dunas de areia branca e lagoas azuis.',
-        validar: (c) => figs(c).filter((f) => f.legenda.length >= 5).length >= k + 1,
+        validar: C.imagens(k + 1, { legenda: 5 }),
       },
     );
     if (k === 0) IMAGENS.push({
@@ -388,20 +413,33 @@
       alvo: '[data-guia="alca"]', acao: 'livre',
       mensagem: 'Puxe a bolinha do canto da imagem para deixar do tamanho que você achar melhor.',
       demonstracao: [{ mover: '[data-guia="alca"]' }, { esperar: 300 }, { mover: '[data-guia="figura"]', ax: 0.35, ay: 0.6 }],
-      validar: (c) => figs(c).some((f) => f.largura !== 60),
+      validar: C.imagemRedimensionada(60),
     });
     IMAGENS.push({
       id: `italico-${k}`, etapa: 6, marca: k === 2 ? 'imgs' : undefined,
-      alvo: '[data-guia="italico"]', acao: 'clicar',
-      mensagem: 'Selecione a legenda e clique no I para deixar em itálico.',
-      demonstracao: async (d, c) => { const f = figs(c).find((x) => x.legenda && !x.italicoLegenda); if (f) await d.selecionar(dom(c, f)?.querySelector('[data-guia="legenda"]')); await d.clicar('[data-guia="italico"]'); },
-      validar: (c) => figs(c).filter((f) => f.legenda.length >= 5 && f.italicoLegenda).length >= k + 1,
+      alvo: '[data-guia="italico"]', acao: k === 2 ? 'procurar' : 'clicar',
+      mensagem: k === 2 ? 'Última legenda! Selecione e procure sozinho o botão do itálico.' : 'Selecione a legenda e clique no I para deixar em itálico.',
+      ...(k === 2 ? { regiao: '[data-guia="negrito"]', erraEm: '.hc-tb', dica: 'Fica na barra de cima, ao lado do B. É uma letra I inclinada.' } : {}),
+      demonstracao: k === 2 ? undefined : async (d, c) => { const f = figs(c).find((x) => x.legenda && !x.italicoLegenda); if (f) await d.selecionar(dom(c, f)?.querySelector('[data-guia="legenda"]')); await d.clicar('[data-guia="italico"]'); },
+      validar: C.imagens(k + 1, { legenda: 5, italico: true }), perde: true,
       erros: [semSel('Quase! Primeiro selecione a legenda.')],
     });
   }
 
+  IMAGENS.push(T.passo({
+    id: 'imagens-ordem', etapa: 6,
+    mensagem: 'Para fechar a etapa: ponha na ordem o que você fez para cada imagem.',
+    tela: {
+      tipo: 'ordenar', kicker: 'Revisão rápida', titulo: 'Qual é a ordem?',
+      texto: 'Toque nos passos na ordem em que você fez.',
+      itens: ['Procurar a imagem na aba Imagens', 'Arrastar a imagem para a folha', 'Escrever a legenda', 'Deixar a legenda em itálico'],
+      dicas: ['Primeiro é preciso achar a imagem.', 'Achou a imagem. E agora, como ela vai para o trabalho?', 'A imagem já está na folha. O que vai embaixo dela?', 'Falta só arrumar a letra da legenda.'],
+      explica: 'Isso! Imagem, legenda e itálico: assim fica com cara de trabalho caprichado.',
+    },
+    ok: 'Perfeito! Você sabe colocar imagens num trabalho.',
+  }));
+
   /* ---------- etapa 7: destaque e organização ---------- */
-  const AMARELO = '#fef08a';
   const ultimo = (c, tipo) => { const bs = B(c).filter((b) => b.tipo === tipo); return bs[bs.length - 1] || null; };
   const ORGANIZA = [
     {
@@ -415,43 +453,54 @@
       alvo: '[data-guia="realce"]', acao: 'clicar',
       mensagem: 'Clique no marca-texto e escolha o amarelo.',
       demonstracao: [{ clicar: '[data-guia="realce"]' }, { mover: '[data-guia="realce-amarelo"]' }],
-      validar: (c) => { const bs = B(c).slice(2); if (bs.some((b) => b.realces.includes(AMARELO))) return true; return bs.some((b) => b.realces.length) ? 'Quase! Use o amarelo.' : false; },
+      validar: C.realce('amarelo'), perde: true,
       erros: [semSel('Quase! Primeiro selecione a frase.')],
     },
+    T.passo({
+      id: 'realce-pergunta', etapa: 7,
+      mensagem: 'Uma pergunta rápida, para ver se ficou claro.',
+      tela: {
+        tipo: 'pergunta', p: 'Para que serve o marca-texto?',
+        opcoes: ['Para apagar uma frase', 'Para destacar a parte mais importante', 'Para mudar o tipo de letra'], certa: 1,
+        dicas: ['Não! Para apagar usamos a tecla ⌫. O marca-texto não tira nada do texto.', null, 'Quase! Quem muda o tipo de letra é a caixa de fonte. O marca-texto pinta o fundo.'],
+        explica: 'Isso! Ele pinta o fundo da frase para chamar a atenção de quem lê.',
+      },
+      ok: 'Isso! Agora você sabe quando usar o marca-texto.',
+    }),
     {
       id: 'lista', etapa: 7,
       entrar: linhaNova('lista'),
       alvo: '[data-guia="lista"]', acao: 'clicar',
       mensagem: 'Vamos fazer uma lista de curiosidades. Deixei uma linha pronta no final: clique no botão de lista.',
-      validar: (c) => !!ultimo(c, 'bulletList'),
+      validar: C.lista(0),
     },
     {
       id: 'lista-itens', etapa: 7,
       alvo: (c) => dom(c, ultimo(c, 'bulletList')), acao: 'digitar', esperarDigitar: 2500, balao: 'abaixo',
       mensagem: 'Escreva 3 curiosidades curtas. Aperte Enter depois de cada uma.',
       exemplo: 'Tem lagoas de água da chuva',
-      validar: (c) => (ultimo(c, 'bulletList')?.itens || 0) >= 3,
+      validar: C.lista(3), perde: true,
     },
     {
       id: 'tabela', etapa: 7,
       entrar: linhaNova('tabela'),
       alvo: '[data-guia="tabela"]', acao: 'clicar',
       mensagem: 'Agora uma tabela de palavras difíceis. Clique no botão de tabela.',
-      validar: (c) => !!ultimo(c, 'table'),
+      validar: C.tabela(),
     },
     {
       id: 'tabela-cabecalho', etapa: 7,
       alvo: (c) => dom(c, ultimo(c, 'table'))?.querySelector('tr'), acao: 'digitar', balao: 'abaixo',
       mensagem: 'Na primeira linha da tabela, escreva “Palavra” e, ao lado, “Significado”.',
       exemplo: 'Palavra',
-      validar: (c) => { const t = ultimo(c, 'table'); return !!t && norm(t.cabecalho[0]) === 'palavra' && norm(t.cabecalho[1]) === 'significado'; },
+      validar: C.tabela({ cabecalho: ['Palavra', 'Significado'] }),
     },
     {
       id: 'tabela-linhas', etapa: 7, marca: 'lista',
       alvo: (c) => dom(c, ultimo(c, 'table')), acao: 'digitar', esperarDigitar: 2500, balao: 'abaixo',
       mensagem: 'Preencha 2 palavras difíceis do seu texto e o que elas significam. Precisa de mais linhas? Use “+ Linha”.',
       exemplo: 'Duna',
-      validar: (c) => (ultimo(c, 'table')?.preenchidas || 0) >= 2,
+      validar: C.tabela({ preenchidas: 2 }), perde: true,
     },
   ];
 
@@ -482,6 +531,17 @@
       validar: (c) => { const bs = B(c), n = fontesIdx(c, bs); return n >= 0 && bs.slice(n + 1).some((b) => b.tipo === 'bulletList' && b.itens >= 3); },
       ok: 'Fontes no lugar certo!',
     },
+    T.passo({
+      id: 'fontes-pergunta', etapa: 8,
+      mensagem: 'Uma última pergunta rápida.',
+      tela: {
+        tipo: 'pergunta', p: 'Por que colocamos as fontes no fim do trabalho?',
+        opcoes: ['Para o trabalho ficar mais comprido', 'Para mostrar de onde veio a informação', 'Para enfeitar a última página'], certa: 1,
+        dicas: ['Não é isso! O tamanho do trabalho não importa aqui.', null, 'Quase! As fontes não são enfeite: elas têm uma função importante.'],
+        explica: 'Isso! Assim quem lê pode conferir, e você mostra que pesquisou em lugares de confiança.',
+      },
+      ok: 'Muito bem! Quem cita as fontes faz um trabalho honesto.',
+    }),
     {
       id: 'reler', etapa: 8,
       alvo: '.pg-reli', acao: 'clicar', balao: 'acima',
@@ -506,5 +566,36 @@
     titulo: 'Pesquisa e Resumo',
     etapas: ['Escolha o seu tema', 'Pesquise em 3 fontes', 'Dê nome ao documento', 'Faça um título chamativo', 'Escreva o resumo em 3 partes', 'Coloque 3 imagens com legenda', 'Destaque e organize', 'Finalize com as fontes'],
     passos: [...AULAS, ...TEMA, ...FONTES, ...NOME, ...TITULO, ...RESUMO, ...IMAGENS, ...ORGANIZA, ...FINAL],
+    /* cartão "Etapa concluída" entre uma etapa e outra: o que o aluno aprendeu */
+    resumos: {
+      'Mini-aula': { titulo: 'Mini-aulas concluídas!', aprendeu: 'por que pesquisar bem, como achar sites confiáveis, palavras-chave e a diferença entre resumir e copiar' },
+      1: { titulo: 'Tema escolhido!', aprendeu: 'a escolher um tema para a sua pesquisa' },
+      2: { titulo: 'Pesquisa feita!', aprendeu: 'a buscar, ler com atenção e anotar 3 fontes' },
+      3: { titulo: 'Documento com nome!', aprendeu: 'a dar um nome ao arquivo para achar ele depois' },
+      4: { titulo: 'Que título bonito!', aprendeu: 'tamanho da letra, negrito, cor e centralizar' },
+      5: { titulo: 'Resumo escrito!', aprendeu: 'subtítulos, escrever com as suas palavras e justificar o texto' },
+      6: { titulo: 'Imagens no lugar!', aprendeu: 'arrastar imagens, mudar o tamanho, escrever legendas e usar o itálico' },
+      7: { titulo: 'Trabalho organizado!', aprendeu: 'marca-texto, lista com marcadores e tabela' },
+    },
+    /* pergunta rápida no cartão: confere se entendeu, e não só clicou
+       (a etapa 4 já tem o "ligar colunas", a 6 o "ordenar" e a 7 a pergunta do marca-texto: aqui vão outros pontos) */
+    perguntas: {
+      'Mini-aula': { p: 'Qual destes sites costuma ser mais confiável?', opcoes: ['Um blog sem autor e cheio de anúncios', 'Um site do governo ou de uma universidade', 'Uma postagem com título em letras maiúsculas'], certa: 1,
+        explica: 'Isso! Sites do governo (.gov.br) e de universidades dizem quem escreveu e de onde tiraram a informação.', dica: 'Quase! Pense em qual deles diz quem escreveu e de onde veio a informação.' },
+      2: { p: 'Por que pesquisamos em 3 fontes, e não só em 1?', opcoes: ['Para o trabalho ficar mais comprido', 'Para comparar e conferir se a informação está certa', 'Porque é mais rápido'], certa: 1,
+        explica: 'Isso! Quando várias fontes dizem a mesma coisa, a chance de estar certo é bem maior.', dica: 'Quase! Pense: e se uma das fontes estiver errada?' },
+      3: { p: 'Por que é bom dar um nome ao arquivo?', opcoes: ['Para achar o arquivo depois com facilidade', 'Para o arquivo ficar mais bonito', 'Não faz diferença nenhuma'], certa: 0,
+        explica: 'Isso! Um arquivo chamado “Documento sem título” se perde fácil no meio dos outros.', dica: 'Quase! Imagine procurar o seu trabalho no meio de 20 arquivos.' },
+      4: { p: 'Como o título deve ficar, comparado com o resto do texto?', opcoes: ['Do mesmo tamanho do texto', 'Maior e mais chamativo', 'Menor, para não atrapalhar'], certa: 1,
+        explica: 'Isso! O título é a primeira coisa que o leitor vê: ele precisa se destacar.', dica: 'Quase! Pense no que chama a atenção primeiro numa folha.' },
+      5: { p: 'O que é fazer um resumo?', opcoes: ['Copiar o texto da internet', 'Contar com as suas palavras o que você entendeu', 'Escrever só o título'], certa: 1,
+        explica: 'Isso! Resumir é ler, entender e explicar do seu jeito. Copiar não vale!', dica: 'Quase! Lembre da mini-aula: resumir é diferente de copiar.' },
+      6: { p: 'Para que serve a legenda de uma imagem?', opcoes: ['Para enfeitar a imagem', 'Para explicar o que aparece na imagem', 'Para deixar a imagem maior'], certa: 1,
+        explica: 'Isso! A legenda conta para o leitor o que ele está vendo.', dica: 'Quase! Pense no que você escreveu embaixo de cada imagem.' },
+      7: { p: 'Quando é melhor usar uma tabela?', opcoes: ['Para escrever um parágrafo longo', 'Para organizar informações em linhas e colunas', 'Para colocar uma foto'], certa: 1,
+        explica: 'Isso! Na sua tabela, cada palavra ficou ao lado do significado dela.', dica: 'Quase! Lembre da tabela de palavras difíceis que você fez.' },
+    },
+    /* "Seu ponto forte" e "onde ajudar" no relatório */
+    areas: { 1: 'escolha do tema', 2: 'pesquisa', 3: 'organização de arquivos', 4: 'formatação', 5: 'escrita', 6: 'imagens', 7: 'organização do texto', 8: 'revisão' },
   });
 })();

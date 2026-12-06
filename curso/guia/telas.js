@@ -6,11 +6,16 @@
      escolha   → escolher a melhor opção (ex.: qual busca é melhor)
      montagem  → um documento se montando de cima para baixo, com o nome de cada parte
      cores     → escolher uma combinação de 2 ou 3 cores (fica salva para o resto da atividade)
+     pergunta  → pergunta rápida: { p, opcoes: ['…'], certa: n, explica, dicas: ['por opção'] }
+     ligar     → ligar colunas: { pares: [{ a, b, porque }] } (toca na esquerda e depois no par da direita)
+     ordenar   → pôr em ordem: { itens: ['1º', '2º', '3º'], dicas: ['por posição'] } (toca na ordem certa)
    Uso: HC_telas.mostrar(caixa, tela, aula)
      aula.pronto()      → a tela foi concluída (o guia confere e passa)
      aula.dica(texto)   → mostra uma dica calma no balão
+     aula.erro(texto)   → o aluno errou: conta no relatório e sobe a ajuda (sem ele, vira dica)
      aula.valor(k, v)   → guarda uma escolha (ex.: a paleta de cores)
-   data-guia: aula-seguir · cartao-N · caixa-<id> · opcao-N · opcao-certa · paleta-N
+   Passo pronto para o roteiro: HC_telas.passo({ id, etapa, mensagem, tela }) já traz alvo, demonstração e validar.
+   data-guia: aula-seguir · cartao-N · caixa-<id> · opcao-N · opcao-certa · paleta-N · ligar-a-N / ligar-b-N · ordenar-N
    Só transform e opacity nas animações.
    ========================================================= */
 (() => {
@@ -88,7 +93,7 @@
       const c = lista[+card.dataset.n - 1];
       if (c.c !== cxEl.dataset.cx) {
         card.classList.remove('treme'); void card.offsetWidth; card.classList.add('treme');
-        aula.dica(c.porque || 'Quase! Pense de novo: esse cartão vai na outra caixa.');
+        errou(aula, c.porque || 'Quase! Pense de novo: esse cartão vai na outra caixa.');
         return false;
       }
       card.classList.remove('sel', 'treme'); card.disabled = true; card.classList.add('certo');
@@ -157,7 +162,7 @@
       if (!o.certo) {
         b.classList.remove('errada'); void b.offsetWidth; b.classList.add('errada');
         b.querySelector('em').innerHTML = IC.x;
-        aula.dica(o.porque || 'Quase! Tente a outra opção.');
+        errou(aula, o.porque || 'Quase! Tente a outra opção.');
         return;
       }
       b.classList.add('certa'); b.querySelector('em').innerHTML = IC.check;
@@ -299,7 +304,119 @@
     });
   }
 
-  const TIPOS = { ideia, cartoes, escolha, montagem, cores, temas, fim };
+  /* ---------- pergunta rápida (uma pergunta só, para ver se entendeu e não só clicou) ---------- */
+  function pergunta(caixa, t, aula) {
+    escolha(caixa, {
+      kicker: t.kicker || 'Pergunta rápida', titulo: t.p || t.titulo, texto: t.texto, botao: t.botao || 'Próximo',
+      opcoes: t.opcoes.map((o, i) => (typeof o === 'string'
+        ? { t: o, certo: i === t.certa, porque: i === t.certa ? (t.explica || '') : (t.dicas?.[i] || t.dica || 'Quase! Leia de novo e pense com calma.') }
+        : o)),
+    }, aula);
+    caixa.querySelector('.tl').classList.add('tl-pergunta-q');
+  }
+
+  /* ---------- ligar colunas ---------- */
+  const embaralha = (a) => {
+    const b = [...a];
+    for (let k = b.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [b[k], b[j]] = [b[j], b[k]]; }
+    /* nunca na mesma ordem do certo */
+    if (b.length > 1 && b.every((x, k) => x === a[k])) b.push(b.shift());
+    return b;
+  };
+  function ligar(caixa, t, aula) {
+    const pares = t.pares.map((p, i) => ({ ...p, n: i + 1 }));
+    const dir = embaralha(pares);
+    caixa.innerHTML = `
+      <div class="tl tl-ligar">
+        ${topo(t)}
+        <div class="tl-lg">
+          <svg class="tl-lg-linhas" aria-hidden="true"></svg>
+          <div class="tl-lg-col">${pares.map((p, i) => `<button type="button" class="tl-lg-it a" data-guia="ligar-a-${p.n}" data-n="${p.n}" style="--i:${i}"><span>${esc(p.a)}</span><i></i></button>`).join('')}</div>
+          <div class="tl-lg-col">${dir.map((p, i) => `<button type="button" class="tl-lg-it b" data-guia="ligar-b-${p.n}" data-n="${p.n}" style="--i:${i}"><i></i><span>${esc(p.b)}</span></button>`).join('')}</div>
+        </div>
+        <p class="tl-ajuda">${IC.mao}${esc(t.ajuda || 'Toque num item da esquerda e depois no par dele na direita.')}</p>
+        <p class="tl-porque" aria-live="polite"></p>
+      </div>`;
+    const raiz = caixa.querySelector('.tl'), lg = raiz.querySelector('.tl-lg'), svg = raiz.querySelector('.tl-lg-linhas'), porque = raiz.querySelector('.tl-porque');
+    let sel = null, feitos = 0;
+    const ligados = [];
+    const desenha = () => {
+      const R0 = lg.getBoundingClientRect();
+      svg.setAttribute('viewBox', `0 0 ${R0.width} ${R0.height}`);
+      svg.innerHTML = ligados.map(([a, b, c]) => {
+        const ra = a.querySelector('i').getBoundingClientRect(), rb = b.querySelector('i').getBoundingClientRect();
+        const x1 = ra.left + ra.width / 2 - R0.left, y1 = ra.top + ra.height / 2 - R0.top, x2 = rb.left + rb.width / 2 - R0.left, y2 = rb.top + rb.height / 2 - R0.top;
+        const mx = (x1 + x2) / 2;
+        return `<path d="M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}" stroke="${c}"/>`;
+      }).join('');
+    };
+    const ro = new ResizeObserver(desenha); ro.observe(lg);
+    lg.addEventListener('click', (e) => {
+      const b = e.target.closest('.tl-lg-it'); if (!b || b.classList.contains('ok')) return;
+      if (!sel || sel.classList.contains(b.classList.contains('a') ? 'a' : 'b')) {
+        sel?.classList.remove('sel'); sel = sel === b ? null : b; sel?.classList.add('sel'); return;
+      }
+      const [x, y] = sel.classList.contains('a') ? [sel, b] : [b, sel];
+      sel.classList.remove('sel'); sel = null;
+      if (x.dataset.n !== y.dataset.n) {
+        for (const el of [x, y]) { el.classList.remove('treme'); void el.offsetWidth; el.classList.add('treme'); }
+        const p = pares[+x.dataset.n - 1];
+        return errou(aula, p.dica || t.dica || `Quase! “${p.a}” não combina com isso. Tente outro.`);
+      }
+      const c = CORES[feitos % CORES.length]; feitos++;
+      for (const el of [x, y]) { el.classList.add('ok'); el.style.setProperty('--c', c); }
+      ligados.push([x, y, c]); desenha();
+      const p = pares[+x.dataset.n - 1];
+      if (p.porque) porque.textContent = p.porque;
+      if (feitos === pares.length) { raiz.classList.add('feito'); if (t.explica) porque.textContent = t.explica; aula.pronto(); }
+    });
+  }
+
+  /* ---------- ordenar itens (tocar na ordem certa) ---------- */
+  function ordenar(caixa, t, aula) {
+    const itens = t.itens.map((x, i) => ({ t: x, n: i + 1 }));
+    caixa.innerHTML = `
+      <div class="tl tl-ordenar">
+        ${topo(t)}
+        <ol class="tl-or-fila">${itens.map((x, i) => `<li style="--i:${i}"><span>${i + 1}º</span><div class="tl-or-vaga"></div></li>`).join('')}</ol>
+        <div class="tl-or-monte">${embaralha(itens).map((x, i) => `<button type="button" class="tl-cartao tl-or-it" data-guia="ordenar-${x.n}" data-n="${x.n}" style="--i:${i}"><span>${esc(x.t)}</span></button>`).join('')}</div>
+        <p class="tl-ajuda">${IC.mao}${esc(t.ajuda || 'Toque nos itens na ordem certa: primeiro o 1º, depois o 2º…')}</p>
+        <p class="tl-porque" aria-live="polite"></p>
+      </div>`;
+    const raiz = caixa.querySelector('.tl'), vagas = raiz.querySelectorAll('.tl-or-vaga');
+    let prox = 1;
+    raiz.querySelector('.tl-or-monte').addEventListener('click', (e) => {
+      const b = e.target.closest('.tl-or-it'); if (!b || b.disabled) return;
+      if (+b.dataset.n !== prox) {
+        b.classList.remove('treme'); void b.offsetWidth; b.classList.add('treme');
+        return errou(aula, t.dicas?.[prox - 1] || (prox === 1 ? 'Quase! Pense: o que vem primeiro?' : `Quase! Esse não é o ${prox}º. O que vem depois de “${itens[prox - 2].t}”?`));
+      }
+      b.disabled = true; b.classList.remove('treme'); b.classList.add('certo');
+      vagas[prox - 1].append(b); vagas[prox - 1].parentNode.classList.add('tem');
+      prox++;
+      if (prox > itens.length) { raiz.classList.add('feito'); raiz.querySelector('.tl-porque').textContent = t.explica || ''; aula.pronto(); }
+    });
+  }
+
+  /* o aluno errou numa tela: conta como erro (sobe a ajuda e entra no relatório) */
+  function errou(aula, msg) { (aula.erro || aula.dica)(msg); }
+
+  /* passo pronto para o roteiro: alvo, demonstração e validar de cada tipo de tela */
+  function passo(p) {
+    const t = p.tela, tipo = t.tipo;
+    const acao = { pergunta: 'responder', ligar: 'ligar', ordenar: 'ordenar', escolha: 'escolher_opcao' }[tipo] || 'livre';
+    const base = { acao, validar: (c) => !!c.aula?.ok, ...p };
+    if (p.alvo) return base;
+    /* pergunta: a demonstração só passa pelas opções (lendo), sem entregar a resposta */
+    if (tipo === 'pergunta') return { alvo: '[data-guia~="opcao-1"]', demonstracao: t.opcoes.map((_, k) => ({ mover: `[data-guia~="opcao-${k + 1}"]` })), ...base };
+    if (tipo === 'escolha') return { alvo: '[data-guia~="opcao-certa"]', demonstracao: [{ mover: '[data-guia~="opcao-1"]' }, { mover: '[data-guia~="opcao-certa"]' }], ...base };
+    if (tipo === 'ligar') return { alvo: '[data-guia="ligar-a-1"]', demonstracao: [{ clicar: '[data-guia="ligar-a-1"]' }, { clicar: '[data-guia="ligar-b-1"]' }], ...base };
+    if (tipo === 'ordenar') return { alvo: '[data-guia="ordenar-1"]', demonstracao: [{ clicar: '[data-guia="ordenar-1"]' }, { clicar: '[data-guia="ordenar-2"]' }], ...base };
+    if (tipo === 'cartoes') return { alvo: '[data-guia="cartao-1"]', ...base };
+    return { alvo: '[data-guia="aula-seguir"]', ...base };
+  }
+
+  const TIPOS = { ideia, cartoes, escolha, montagem, cores, temas, fim, pergunta, ligar, ordenar };
   function mostrar(caixa, tela, aula) {
     const f = TIPOS[tela.tipo];
     if (!f) { caixa.innerHTML = ''; return; }
@@ -307,5 +424,5 @@
     f(caixa, tela, aula);
   }
 
-  window.HC_telas = { mostrar, tipos: TIPOS, icones: IC };
+  window.HC_telas = { mostrar, passo, tipos: TIPOS, icones: IC };
 })();
