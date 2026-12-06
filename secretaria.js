@@ -1305,20 +1305,203 @@ function secCadastros(view) {
 }
 
 /* =========================================================
+   GRÁFICOS DOS RELATÓRIOS — rosca, pizza, barras e colunas animados
+   ========================================================= */
+// cores das categorias em ordem fixa (nunca sorteadas); "Outros" sempre cinza
+const SEC_GRAF_COR = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'];
+const SEC_GRAF_OUTROS = '#aeaeb2';
+// conta valores: lista de [rótulo, quantidade] do maior para o menor; o resto vira "Outros"
+function secGrafConta(lista, max = 6) {
+  const g = new Map(); lista.forEach((k) => { const r = k || 'Não informado'; g.set(r, (g.get(r) || 0) + 1); });
+  const ord = [...g.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'pt'));
+  if (ord.length <= max) return ord;
+  const resto = ord.slice(max - 1).reduce((s, [, n]) => s + n, 0);
+  return [...ord.slice(0, max - 1), ['Outros', resto]];
+}
+// meses de uma janela: os n meses que terminam em "fim" (AAAA-MM)
+const secGrafMesMais = (ym, n) => { const [y, m] = ym.split('-').map(Number), t = new Date(y, m - 1 + n, 1); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}`; };
+const secGrafMeses = (fim, n = 12) => Array.from({ length: n }, (_, i) => secGrafMesMais(fim, i - n + 1));
+const secGrafMesCurto = (ym) => `${MESES[+ym.slice(5) - 1].slice(0, 3)}/${ym.slice(2, 4)}`;
+// ícone e cor do cabeçalho pelo assunto do gráfico (mesmo jeito dos quadros do Início)
+function secGrafIco(titulo, tipo) {
+  const t = secFold(titulo);
+  const tab = [['fase', 'calendar', '#6a4ce2'], ['faculdade', 'building', '#0a6cdf'], ['curso', 'cap', '#6a4ce2'], ['avaliacao', 'check', '#1f9d55'], ['situacao', 'report', '#0a6cdf'], ['janela', 'refresh', '#1f9d55'],
+    ['document', 'report', '#c76a00'], ['idade', 'party', '#e0457b'], ['estado', 'map', '#0f9b6c'], ['cidade', 'map', '#0f9b6c'], ['concentra', 'map', '#0f9b6c']];
+  const [, ico, cor] = tab.find(([k]) => t.includes(k)) || ['', tipo === 'barras' ? 'report' : 'report', '#0a6cdf'];
+  return { ico, cor };
+}
+// rótulo da coluna em duas linhas: "dez/26" → Dez · 2026; "08/2026" → Ago · 2026; "3º Período" → 3º · período
+function secGrafRotCol(l) {
+  const ab = (i) => MESES[i].slice(0, 3);
+  let m = /^(\d{2})\/(\d{4})$/.exec(l); if (m && +m[1] >= 1 && +m[1] <= 12) return [ab(+m[1] - 1), m[2]];
+  m = /^([a-zç]{3})\/(\d{2})$/i.exec(l); if (m) return [m[1], `20${m[2]}`];
+  m = /^(\d+º)\s+(.+)$/.exec(l); if (m) return [m[1], m[2].toLowerCase()];
+  return [l, ''];
+}
+/* um gráfico: { tipo: 'rosca' | 'pizza' | 'barras' | 'colunas', titulo, sub, dados: [[rótulo, n, cor?]], destaque, centro } */
+function secGraf({ tipo, titulo, sub = '', dados, destaque = null, centro = 'total' }) {
+  const fmt = (n) => n.toLocaleString('pt-BR');
+  const total = dados.reduce((s, [, n]) => s + n, 0);
+  const pct = (n) => (total ? Math.round((n / total) * 100) : 0);
+  const cor = (d, i) => d[2] || (d[0] === 'Outros' ? SEC_GRAF_OUTROS : SEC_GRAF_COR[i % SEC_GRAF_COR.length]);
+  const tip = (d) => `${esc(d[0])}: ${fmt(d[1])} (${pct(d[1])}%)`;
+
+  // colunas: cartão escuro igual ao de Vencimentos do Início
+  if (tipo === 'colunas') {
+    const max = Math.max(...dados.map(([, n]) => n), 1), pico = dados.findIndex(([, n]) => n === max && n > 0);
+    return `<article class="rgf-card rgf-escuro"><div class="sw-hero-glow"></div>
+      <p class="rgf-hi">${titulo}</p>
+      <h3 class="rgf-big"><b class="rgf-num" data-n="${total}">${fmt(total)}</b> no total</h3>
+      ${sub ? `<p class="rgf-sum">${sub}</p>` : ''}
+      ${total ? `<div class="rgf-cols" style="--n:${dados.length}">${dados.map((d, i) => {
+        const [top, base] = secGrafRotCol(d[0]), on = destaque != null && d[0] === destaque;
+        return `<div class="rgf-col${on ? ' on' : ''}${i === pico ? ' pico' : ''}" data-tip="${esc(d[0])}: ${fmt(d[1])}">
+          <span class="rgf-colbar" style="--v:${(d[1] / max).toFixed(3)};--i:${i}"><i></i><em>${fmt(d[1])}</em></span>
+          <small>${esc(top)}${base ? `<span>${esc(base)}</span>` : ''}</small></div>`;
+      }).join('')}</div>` : '<p class="rgf-vazio">Sem dados para mostrar.</p>'}
+    </article>`;
+  }
+
+  const { ico, cor: cc } = secGrafIco(titulo, tipo);
+  const cab = `<header class="rgf-cab"><span class="sw-ico"><i data-icon="${ico}"></i></span><div><h3>${titulo}</h3>${sub ? `<p>${sub}</p>` : ''}</div>
+    ${tipo === 'barras' && total ? `<b class="rgf-tot rgf-num" data-n="${total}">${fmt(total)}</b>` : ''}</header>`;
+  if (!total) return `<article class="rgf-card" style="--c:${cc}">${cab}<p class="rgf-vazio">Sem dados para mostrar.</p></article>`;
+
+  if (tipo === 'rosca' || tipo === 'pizza') {
+    const pizza = tipo === 'pizza', r = pizza ? 26 : 50, w = pizza ? 52 : 15;
+    let acc = 0;
+    const fatias = dados.map((d, i) => {
+      const p = (d[1] / total) * 100, gap = dados.length > 1 && p > 1.5 ? (pizza ? 0.5 : 1.1) : 0, len = Math.max(p - gap, 0.01);
+      const el = `<circle r="${r}" cx="60" cy="60" pathLength="100" style="--c:${cor(d, i)};--i:${i};stroke-width:${w};stroke-dasharray:${len} ${100 - len};stroke-dashoffset:${-acc}" data-k="${i}" data-tip="${tip(d)}"></circle>`;
+      acc += p; return el;
+    }).join('');
+    return `<article class="rgf-card" style="--c:${cc}">${cab}<div class="rgf-rosca${pizza ? ' pizza' : ''}">
+      <div class="rgf-rosca-svg"><svg viewBox="0 0 120 120" role="img" aria-label="${esc(titulo)}">${pizza ? '' : `<circle class="rgf-trilha" r="${r}" cx="60" cy="60" style="stroke-width:${w}"></circle>`}${fatias}</svg>
+        ${pizza ? '' : `<div class="rgf-centro"><b class="rgf-num" data-n="${total}">${fmt(total)}</b><span>${centro}</span></div>`}</div>
+      <ul class="rgf-leg">${dados.map((d, i) => `<li data-k="${i}" style="--i:${i};--c:${cor(d, i)};--p:${(d[1] / total).toFixed(4)}">
+        <span class="rgf-leg-t"><i></i><span>${esc(d[0])}</span></span>
+        <b class="rgf-num" data-n="${d[1]}">${fmt(d[1])}</b><em>${pct(d[1])}%</em>
+        <span class="rgf-leg-bar"><s></s></span></li>`).join('')}</ul>
+    </div></article>`;
+  }
+
+  // barras: linhas com nome, % do total e barra arredondada (como o quadro Cursos do Início)
+  const max = Math.max(...dados.map(([, n]) => n), 1);
+  return `<article class="rgf-card" style="--c:${cc}">${cab}<ul class="rgf-barras">${dados.map((d, i) => `<li class="rgf-barra${d[0] === 'Outros' ? ' outros' : ''}" data-tip="${tip(d)}" style="--i:${i}">
+    <span class="rgf-rot"><b>${esc(d[0])}</b><small>${pct(d[1])}% do total</small></span>
+    <span class="rgf-trilho"><i style="--p:${(d[1] / max).toFixed(3)}"></i></span>
+    <em class="rgf-num" data-n="${d[1]}">${fmt(d[1])}</em></li>`).join('')}</ul></article>`;
+}
+// liga a animação dos números e a dica ao passar o dedo/mouse
+function secGrafAnima(root) {
+  const box = root.querySelector('.rgf-grade'); if (!box) return;
+  const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  box.querySelectorAll('.rgf-num').forEach((el) => {
+    const alvo = +el.dataset.n; if (reduz || alvo < 2) return;
+    const t0 = performance.now(), dur = 900;
+    const passo = (t) => { const k = Math.min(1, (t - t0) / dur), e = 1 - (1 - k) ** 3; el.textContent = Math.round(alvo * e).toLocaleString('pt-BR'); if (k < 1) requestAnimationFrame(passo); };
+    el.textContent = '0'; requestAnimationFrame(passo);
+  });
+  let tip = document.getElementById('rgf-tip');
+  if (!tip) { tip = document.createElement('div'); tip.id = 'rgf-tip'; document.body.append(tip); }
+  const some = () => tip.classList.remove('on');
+  box.addEventListener('pointermove', (e) => {
+    const alvo = e.target.closest('[data-tip]'); if (!alvo) return some();
+    tip.textContent = alvo.dataset.tip; tip.classList.add('on');
+    const x = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8), y = e.clientY - tip.offsetHeight - 12;
+    tip.style.transform = `translate(${x}px, ${y < 8 ? e.clientY + 18 : y}px)`;
+  });
+  box.addEventListener('pointerleave', some);
+  // legenda e fatia acendem juntas
+  box.querySelectorAll('.rgf-rosca').forEach((ro) => {
+    const acende = (k) => { ro.classList.toggle('foco', k != null); ro.querySelectorAll('[data-k]').forEach((el) => el.classList.toggle('on', el.dataset.k === k)); };
+    ro.addEventListener('pointerover', (e) => { const el = e.target.closest('[data-k]'); acende(el ? el.dataset.k : null); });
+    ro.addEventListener('pointerleave', () => acende(null));
+  });
+}
+const secGrafGrade = (lista) => { const g = lista.filter(Boolean); return g.length ? `<section class="rgf-grade${g.length === 1 ? ' um' : ''}">${g.join('')}</section>` : ''; };
+// nome curto da faculdade / curso para os rótulos
+const secGrafFac = (m) => secLNome(secCurso(m?.curso_id)?.faculdade_id) || 'Sem faculdade';
+const secGrafCurso = (m) => secCurso(m?.curso_id)?.nome || 'Sem curso';
+const secGrafStatus = (lista) => Object.entries(SEC_STATUS).map(([k, [t, c]]) => [t, lista.filter((s) => s === k).length, c]).filter(([, n]) => n);
+
+/* gráficos de cada relatório pronto: itens no formato que o relatório usa */
+function secRelGraficos(modo, itens, mes) {
+  const G = secGraf, conta = secGrafConta;
+  if (modo === 'remat') {
+    const fase = { antes: ['Ainda não abriu', '#8e8e93'], aberta: ['Aberta', '#1f9d55'], fechando: ['Fechando', '#c76a00'], atrasada: ['Atrasada', '#d70015'] };
+    return [G({ tipo: 'rosca', titulo: 'Situação da janela', sub: 'Como estão as rematrículas do mês', centro: 'rematrículas',
+      dados: Object.entries(fase).map(([k, [t, c]]) => [t, itens.filter(([, j]) => j.fase === k).length, c]).filter(([, n]) => n) }),
+    G({ tipo: 'barras', titulo: 'Por faculdade', sub: 'Onde estão as rematrículas', dados: conta(itens.map(([m]) => secGrafFac(m))) })];
+  }
+  if (modo === 'aval') {
+    const est = ([m, ini]) => { if (secAtvNa(m, ini).has('avaliacao')) return 'Não exigida'; const v = (m.atividades || {})[ini]?.avaliacao; return v && v !== 'na' ? 'Feita' : 'Pendente'; };
+    const cores = { Feita: '#1f9d55', Pendente: '#c76a00', 'Não exigida': '#8e8e93' };
+    return [G({ tipo: 'rosca', titulo: 'Avaliação presencial', sub: 'Quem já fez a avaliação deste período', centro: 'alunos',
+      dados: ['Feita', 'Pendente', 'Não exigida'].map((t) => [t, itens.filter((x) => est(x) === t).length, cores[t]]).filter(([, n]) => n) }),
+    G({ tipo: 'barras', titulo: 'Por curso', sub: 'Cursos com mais alunos em avaliação', dados: conta(itens.map(([m]) => secGrafCurso(m))) })];
+  }
+  if (modo === 'venc') {
+    const meses = Array.from({ length: 12 }, (_, i) => secGrafMesMais(mes, i - 5));
+    const ativas = SEC.mats.filter((m) => m.status === 'ativo' && m.expiracao);
+    return [G({ tipo: 'colunas', titulo: 'Vencimentos mês a mês', sub: 'Matrículas ativas que vencem em cada mês', destaque: secGrafMesCurto(mes),
+      dados: meses.map((ym) => [secGrafMesCurto(ym), ativas.filter((m) => m.expiracao.slice(0, 7) === ym).length]) }),
+    G({ tipo: 'barras', titulo: 'Por curso', sub: 'Quem vence no mês escolhido', dados: conta(itens.map((m) => secGrafCurso(m))) })];
+  }
+  if (modo === 'novas') {
+    return [G({ tipo: 'colunas', titulo: 'Novas matrículas nos últimos 12 meses', sub: 'Entradas no 1º período, mês a mês', destaque: secGrafMesCurto(mes),
+      dados: secGrafMeses(mes).map((ym) => [secGrafMesCurto(ym), SEC.mats.filter((m) => secEntrada(m) === ym).length]) }),
+    G({ tipo: 'pizza', titulo: 'Por faculdade', sub: `Novas matrículas em ${secMesNome(mes).split(' de')[0]}`, dados: conta(itens.map((m) => secGrafFac(m)), 5) })];
+  }
+  if (['pendente', 'trancado', 'cancelado'].includes(modo)) {
+    const fim = secToday().slice(0, 7), nome = { pendente: 'pendências', trancado: 'trancamentos', cancelado: 'cancelamentos' }[modo];
+    return [G({ tipo: 'colunas', titulo: `Últimos 12 meses`, sub: `Mês da última alteração dessas matrículas (${nome})`, destaque: secGrafMesCurto(fim),
+      dados: secGrafMeses(fim).map((ym) => [secGrafMesCurto(ym), itens.filter((m) => m.updated_at?.slice(0, 7) === ym).length]) }),
+    G({ tipo: 'barras', titulo: 'Por curso', sub: 'Cursos com mais casos', dados: conta(itens.map((m) => secGrafCurso(m))) })];
+  }
+  if (modo === 'niver') {
+    const faixa = (a) => { const id = +mes.slice(0, 4) - +a.nascimento.slice(0, 4); return id < 20 ? 'Até 19 anos' : id < 30 ? '20 a 29 anos' : id < 40 ? '30 a 39 anos' : id < 50 ? '40 a 49 anos' : '50 anos ou mais'; };
+    const ordem = ['Até 19 anos', '20 a 29 anos', '30 a 39 anos', '40 a 49 anos', '50 anos ou mais'];
+    return [G({ tipo: 'colunas', titulo: 'Aniversariantes no ano', sub: 'Quantos fazem aniversário em cada mês', destaque: MESES[+mes.slice(5) - 1].slice(0, 3),
+      dados: MESES.map((n, i) => [n.slice(0, 3), SEC.alunos.filter((a) => +a.nascimento?.slice(5, 7) === i + 1).length]) }),
+    G({ tipo: 'rosca', titulo: 'Idade que vão completar', sub: `Aniversariantes de ${secMesNome(mes).split(' de')[0]}`, centro: 'aniversariantes',
+      dados: ordem.map((t, i) => [t, itens.filter((a) => faixa(a) === t).length, SEC_GRAF_COR[i]]).filter(([, n]) => n) })];
+  }
+  if (modo === 'docs') {
+    const docs = secLista('documento');
+    return [G({ tipo: 'barras', titulo: 'Documentos que mais faltam', sub: 'Em quantas matrículas ativas cada um está pendente',
+      dados: docs.map((d) => [d.nome, itens.filter(([, f]) => f.includes(d)).length]).filter(([, n]) => n).sort((a, b) => b[1] - a[1]).slice(0, 8) }),
+    G({ tipo: 'rosca', titulo: 'Quantos documentos faltam', sub: 'Por matrícula', centro: 'matrículas',
+      dados: [['Falta 1', itens.filter(([, f]) => f.length === 1).length, SEC_GRAF_COR[0]], ['Faltam 2', itens.filter(([, f]) => f.length === 2).length, SEC_GRAF_COR[1]],
+        ['Faltam 3 ou mais', itens.filter(([, f]) => f.length >= 3).length, SEC_GRAF_COR[2]]].filter(([, n]) => n) })];
+  }
+  return [];
+}
+// gráficos da lista com filtros: situação e faculdade dos resultados
+function secRelGraficosLista(rows) {
+  return [secGraf({ tipo: 'rosca', titulo: 'Situação das matrículas', sub: 'Dos alunos que aparecem na lista', centro: 'alunos',
+    dados: [...secGrafStatus(rows.map(({ m }) => m?.status)), ['Sem matrícula', rows.filter(({ m }) => !m).length, '#d1d1d6']].filter(([, n]) => n) }),
+  secGraf({ tipo: 'barras', titulo: 'Por faculdade', sub: 'Alunos da lista com matrícula, em cada faculdade', dados: secGrafConta(rows.filter(({ m }) => m).map(({ m }) => secGrafFac(m))) })];
+}
+
+/* =========================================================
    RELATÓRIOS — filtros, tabela, imprimir e planilha
    ========================================================= */
 const secRel = { docs: '', fac: '', curso: '', tipo: '', status: '', turma: '', periodo: '', instrucao: '', formacao: '', estado: '', cidade: '', conhecimento: '', indicacao: '', campo: 'inclusao', de: '', ate: '', ordem: 'alfa' };
 /* tipos de relatório: a lista com filtros e os relatórios prontos */
 const SEC_REL_MODOS = [
-  ['lista', 'Lista de alunos', 'users'], ['remat', 'Rematrículas do mês', 'refresh'], ['venc', 'Vencimentos do mês', 'clock'], ['novas', 'Novas matrículas', 'userPlus'],
+  ['lista', 'Lista de alunos', 'users'], ['remat', 'Rematrículas do mês', 'refresh'], ['aval', 'Período de avaliação', 'clock'], ['novas', 'Novas matrículas', 'userPlus'],
   ['pendente', 'Pendentes', 'alert'], ['trancado', 'Trancados', 'lock'], ['cancelado', 'Cancelados', 'x'],
   ['fac', 'Por faculdade', 'building'], ['curso', 'Por curso', 'cap'], ['estado', 'Por estado', 'map'], ['cidade', 'Por cidade', 'map'],
   ['turma', 'Por turma', 'users'], ['periodo', 'Por período', 'calendar'], ['niver', 'Aniversariantes do mês', 'party'], ['docs', 'Documentos pendentes', 'report'],
+  ['venc', 'Vencimentos do mês', 'clock', true], // fora dos botões: só pelo gráfico de vencimentos do Início
 ];
 let secRelModo = 'lista';
 const secRelState = { mes: '', atrasadas: '1', ativas: '1' };
 function secRelatorios(view) {
-  const modos = `<div class="sc-chips sc-rel-modos" role="tablist">${SEC_REL_MODOS.map(([k, t, ico]) => `<button type="button" data-rmodo="${k}" class="${secRelModo === k ? 'on' : ''}"><i data-icon="${ico}"></i>${t}</button>`).join('')}</div>`;
+  const modos = `<div class="sc-rel-scroll"><button type="button" class="sc-rel-seta esq" data-rseta="-1" aria-label="Ver relatórios anteriores"><i data-icon="chevron"></i></button>
+    <div class="sc-chips sc-rel-modos" role="tablist">${SEC_REL_MODOS.filter((x) => !x[3]).map(([k, t, ico]) => `<button type="button" data-rmodo="${k}" class="${secRelModo === k ? 'on' : ''}"><i data-icon="${ico}"></i>${t}</button>`).join('')}</div>
+    <button type="button" class="sc-rel-seta dir" data-rseta="1" aria-label="Ver mais relatórios"><i data-icon="chevron"></i></button></div>`;
   if (secRelModo !== 'lista') return secRelPronto(view, modos);
   const l = (t) => secLista(t, true).map((x) => x.nome);
   const sel = (k, label, opts) => secField(label, `<select data-r="${k}">${secOpts(opts, secRel[k], 'Todos')}</select>`);
@@ -1349,19 +1532,23 @@ function secRelatorios(view) {
       <div class="sc-rel-act"><button type="button" class="btn-soft" id="sc-rclear">Limpar filtros</button><span class="sc-grow"></span>
         <button type="button" class="btn-soft" id="sc-rcsv"><i data-icon="report"></i>Exportar planilha</button><button type="button" class="btn-dark" id="sc-rprint"><i data-icon="report"></i>Imprimir / PDF</button></div>
     </section>
+    ${secGrafGrade(secRelGraficosLista(secRelRows()))}
     <p class="sc-result" id="sc-rcount"></p>
     <div class="sc-table-wrap sc-print"><h2 class="sc-print-title">Relatório de alunos · HC Instituto Educacional · ${secDate(secToday())}</h2>
-      <table class="sc-table"><thead><tr><th>Nome</th><th>CPF</th><th>Curso</th><th>Faculdade</th><th>Período</th><th>Turma</th><th>Situação</th><th>Celular</th><th>Cidade</th><th>UF</th><th>Início</th><th>Expiração</th></tr></thead><tbody id="sc-rbody"></tbody></table></div>`;
+      <table class="sc-table"><thead><tr><th>Nome</th><th>CPF</th><th>Curso</th><th>Faculdade</th><th>Período</th><th>Turma</th><th>Situação</th><th>Celular</th><th>Cidade</th><th>UF</th><th>Início</th><th>Expiração</th></tr></thead><tbody id="sc-rbody"></tbody></table></div>
+    <nav class="sc-pager" id="sc-rpager" aria-label="Páginas do relatório"></nav>`;
   secShell(view, 'relatorios', 'Relatórios', 'Escolha os filtros; a lista se atualiza na hora.', body);
+  secGrafAnima(view);
 
   const rows = secRelRows();
-  $('#sc-rcount').textContent = `${rows.length} ${rows.length === 1 ? 'resultado' : 'resultados'}`;
-  $('#sc-rbody').innerHTML = rows.length ? rows.slice(0, 500).map(({ a, m, c }) => `<tr data-a="${a.id}"><td><b>${esc(a.nome)}</b></td><td>${secCpfFmt(a.cpf)}</td><td>${esc(c?.nome || '')}</td><td>${esc(secLNome(c?.faculdade_id))}</td>
+  const nRes = `${rows.length.toLocaleString('pt-BR')} ${rows.length === 1 ? 'resultado' : 'resultados'}`;
+  $('#sc-rcount').textContent = nRes;
+  if (!rows.length) $('#sc-rbody').innerHTML = '<tr><td colspan="12" class="sc-empty">Nenhum aluno com esses filtros.</td></tr>';
+  else secRelPaginar(rows.length, (i) => { const { a, m, c } = rows[i]; return `<tr data-a="${a.id}"><td><b>${esc(a.nome)}</b></td><td>${secCpfFmt(a.cpf)}</td><td>${esc(c?.nome || '')}</td><td>${esc(secLNome(c?.faculdade_id))}</td>
     <td>${m ? esc(secPeriodo(m)?.nome || m.periodo || '') : ''}</td><td>${esc(m?.turma || '')}</td><td>${m ? secStatusPill(m.status) : ''}</td><td>${esc(a.celular || '')}</td>
-    <td>${esc(a.cidade || '')}</td><td>${esc(a.estado || '')}</td><td>${m ? secDate(m.inicio) : ''}</td><td>${m ? secDate(m.expiracao) : ''}</td></tr>`).join('')
-    + (rows.length > 500 ? `<tr><td colspan="12" class="sc-empty">Mostrando 500 de ${rows.length}. A planilha traz todos.</td></tr>` : '')
-    : '<tr><td colspan="12" class="sc-empty">Nenhum aluno com esses filtros.</td></tr>';
-  $('#sc-rbody').querySelectorAll('[data-a]').forEach((tr) => tr.addEventListener('click', () => { location.hash = `#secretaria/aluno/${tr.dataset.a}`; }));
+    <td>${esc(a.cidade || '')}</td><td>${esc(a.estado || '')}</td><td>${m ? secDate(m.inicio) : ''}</td><td>${m ? secDate(m.expiracao) : ''}</td></tr>`; },
+    (corpo) => corpo.querySelectorAll('[data-a]').forEach((tr) => tr.addEventListener('click', () => { location.hash = `#secretaria/aluno/${tr.dataset.a}`; })),
+    (faixa) => { $('#sc-rcount').textContent = faixa ? `${nRes} · mostrando ${faixa}` : nRes; });
 
   view.querySelectorAll('[data-r]').forEach((el) => el.addEventListener(el.tagName === 'INPUT' && el.type !== 'date' ? 'change' : 'change', () => {
     secRel[el.dataset.r] = el.value;
@@ -1371,17 +1558,61 @@ function secRelatorios(view) {
   }));
   secRelModoBind(view);
   $('#sc-rclear').addEventListener('click', () => { Object.keys(secRel).forEach((k) => { secRel[k] = ''; }); secRel.campo = 'inclusao'; secRel.ordem = 'alfa'; secRelatorios(view); });
-  $('#sc-rprint').addEventListener('click', () => { document.body.classList.add('sc-printing'); window.print(); setTimeout(() => document.body.classList.remove('sc-printing'), 500); });
+  $('#sc-rprint').addEventListener('click', secRelPrint);
   $('#sc-rcsv').addEventListener('click', () => secCsv('relatorio-alunos', ['Nome', 'CPF', 'Curso', 'Faculdade', 'Tipo de curso', 'Período', 'Turma', 'Situação', 'Nº da matrícula', 'Início', 'Expiração', 'Documentos pendentes',
     'Celular', 'Telefone', 'E-mail', 'Nascimento', 'Sexo', 'Endereço', 'Nº', 'Bairro', 'Cidade', 'UF', 'CEP', 'Grau de instrução', 'Formação', 'Como conheceu', 'Indicado por', 'Código', 'Cadastrado em'],
     rows.map(({ a, m, c }) => [a.nome, secCpfFmt(a.cpf), c?.nome, secLNome(c?.faculdade_id), secLNome(c?.tipo_id), m ? (secPeriodo(m)?.nome || m.periodo) : '', m?.turma, m ? SEC_STATUS[m.status]?.[0] : '', m?.numero,
       m ? secDate(m.inicio) : '', m ? secDate(m.expiracao) : '', m ? secLista('documento').filter((d) => !(m.documentos || {})[d.id]).map((d) => d.nome).join(', ') : '',
       a.celular, a.telefone, a.email, secDate(a.nascimento), a.sexo, a.endereco, a.numero, a.bairro, a.cidade, a.estado, a.cep, a.instrucao, a.formacao, a.conhecimento, a.indicacao, a.codigo, secDate(a.created_at.slice(0, 10))])));
 }
+let secRelScroll = 0; // posição da faixa de relatórios, mantida quando a tela é redesenhada
 function secRelModoBind(view) {
-  view.querySelectorAll('[data-rmodo]').forEach((b) => b.addEventListener('click', () => { secRelModo = b.dataset.rmodo; secRelatorios(view); }));
+  const faixa = view.querySelector('.sc-rel-modos'), caixa = faixa?.parentElement;
+  view.querySelectorAll('[data-rmodo]').forEach((b) => b.addEventListener('click', () => { secRelScroll = faixa?.scrollLeft || 0; secRelModo = b.dataset.rmodo; secRelatorios(view); }));
+  if (!faixa) return;
+  // setas de rolagem: aparecem só quando há relatório escondido daquele lado
+  const marca = () => {
+    const max = faixa.scrollWidth - faixa.clientWidth;
+    caixa.classList.toggle('tem-esq', faixa.scrollLeft > 4);
+    caixa.classList.toggle('tem-dir', faixa.scrollLeft < max - 4);
+  };
+  faixa.scrollLeft = secRelScroll;
+  const on = faixa.querySelector('button.on');
+  if (on && (on.offsetLeft < faixa.scrollLeft || on.offsetLeft + on.offsetWidth > faixa.scrollLeft + faixa.clientWidth)) faixa.scrollLeft = on.offsetLeft - 40;
+  caixa.querySelectorAll('[data-rseta]').forEach((b) => b.addEventListener('click', () => faixa.scrollBy({ left: +b.dataset.rseta * faixa.clientWidth * 0.7, behavior: 'smooth' })));
+  faixa.addEventListener('scroll', marca, { passive: true });
+  window.addEventListener('resize', marca, { passive: true });
+  marca();
 }
-const secRelPrint = () => { document.body.classList.add('sc-printing'); window.print(); setTimeout(() => document.body.classList.remove('sc-printing'), 500); };
+/* páginas das tabelas de relatório: 25 por vez, com o mesmo paginador da lista de alunos.
+   linha(i) devolve o <tr> da linha i; depois(corpo) religa os toques. Imprimir sempre leva todas as linhas. */
+let secRelTudo = null;
+function secRelPaginar(total, linha, depois, info) {
+  const corpo = $('#sc-rbody'), nav = $('#sc-rpager'), POR = SEC_POR_PAGINA, pages = Math.max(1, Math.ceil(total / POR));
+  const fmt = (n) => n.toLocaleString('pt-BR');
+  const pinta = (de, ate) => { corpo.innerHTML = Array.from({ length: ate - de }, (_, k) => linha(de + k)).join(''); depois?.(corpo); };
+  const go = (n, rolar) => {
+    const pg = Math.min(Math.max(1, n), pages), de = (pg - 1) * POR, ate = Math.min(de + POR, total);
+    pinta(de, ate);
+    info?.(total > POR ? `${fmt(de + 1)}–${fmt(ate)} de ${fmt(total)}` : '');
+    const nums = [...new Set([1, pg - 2, pg - 1, pg, pg + 1, pg + 2, pages])].filter((x) => x >= 1 && x <= pages).sort((a, b) => a - b);
+    const btns = []; nums.forEach((x, i) => { if (i && x - nums[i - 1] > 1) btns.push('<span class="sc-pg-gap">…</span>'); btns.push(`<button type="button" data-pg="${x}" class="${x === pg ? 'on' : ''}"${x === pg ? ' aria-current="page"' : ''}>${x}</button>`); });
+    nav.innerHTML = pages > 1 ? `
+      <button type="button" class="sc-pg-arrow" data-pg="${pg - 1}" ${pg === 1 ? 'disabled' : ''} aria-label="Página anterior"><i data-icon="left"></i></button>
+      ${btns.join('')}
+      <button type="button" class="sc-pg-arrow" data-pg="${pg + 1}" ${pg === pages ? 'disabled' : ''} aria-label="Próxima página"><i data-icon="right"></i></button>` : '';
+    paintIcons(nav);
+    if (rolar) corpo.closest('.sc-table-wrap')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    secRelTudo = () => { pinta(0, total); return () => go(pg); };
+  };
+  nav.addEventListener('click', (e) => { const b = e.target.closest('[data-pg]'); if (b && !b.disabled) go(+b.dataset.pg, true); });
+  go(1);
+}
+const secRelPrint = () => {
+  const desfaz = secRelTudo?.();
+  document.body.classList.add('sc-printing'); window.print();
+  setTimeout(() => { document.body.classList.remove('sc-printing'); desfaz?.(); }, 500);
+};
 // mês de entrada da matrícula: a turma (MM/AAAA) quando ela está no 1º período gravado; como a rematrícula troca
 // a turma e o período, matrícula em período mais adiantado não é nova; sem período, vale o início
 const secEntrada = (m) => {
@@ -1395,9 +1626,9 @@ function secRelPronto(view, modos) {
   const modo = secRelModo, [, titulo] = SEC_REL_MODOS.find(([k]) => k === modo);
   if (!secRelState.mes) secRelState.mes = secToday().slice(0, 7);
   const mes = secRelState.mes, fmt = (n) => n.toLocaleString('pt-BR');
-  const porMes = ['remat', 'venc', 'niver', 'novas'].includes(modo), agrupado = ['fac', 'curso', 'estado', 'cidade', 'turma', 'periodo'].includes(modo);
+  const porMes = ['remat', 'venc', 'aval', 'niver', 'novas'].includes(modo), agrupado = ['fac', 'curso', 'estado', 'cidade', 'turma', 'periodo'].includes(modo);
   const pct = (n, t) => (t ? Math.round((n / t) * 100) : 0);
-  let head = [], rows = [], csvHead = [], csvRows = [], resumo = '', onRow = null, sub = '';
+  let head = [], rows = [], csvHead = [], csvRows = [], resumo = '', onRow = null, sub = '', graf = [];
 
   // cada relatório é uma lista de colunas [título, valor, html opcional]: a tela, a impressão e a planilha
   // saem da mesma lista, com um dado por coluna e sempre começando por Nome · CPF · Curso · Faculdade
@@ -1438,6 +1669,28 @@ function secRelPronto(view, modos) {
       ['Expiração', (m) => secDate(m.expiracao)]];
     idDe = (m) => m.aluno_id;
     resumo = `${fmt(itens.length)} ${itens.length === 1 ? 'matrícula vence' : 'matrículas vencem'} em ${secMesNome(mes).split(' de')[0]}`;
+  } else if (modo === 'aval') {
+    // período de avaliação: matrículas ativas cujo 5º mês do período (6 meses) começa no mês escolhido
+    const fimMes = (() => { const [y, mm] = mes.split('-').map(Number); const d = new Date(y, mm, 0); return `${mes}-${String(d.getDate()).padStart(2, '0')}`; })();
+    itens = SEC.mats.filter((m) => m.status === 'ativo' && m.inicio).map((m) => {
+      const tipo = secTipoDoCurso(secCurso(m.curso_id)), meses = tipo?.meses && tipo.meses < 12 ? tipo.meses : 0; if (meses < 5) return null;
+      let k = 0; while (k < 60 && secAddMonths(m.inicio, meses * (k + 1)) <= fimMes) k++;
+      const ini = k ? secAddMonths(m.inicio, meses * k) : m.inicio, quinto = secAddMonths(ini, 4);
+      return quinto.slice(0, 7) === mes ? [m, ini, quinto, secAddMonths(ini, 5)] : null;
+    }).filter(Boolean).sort(([a], [b]) => secFold(secAluno(a.aluno_id)?.nome).localeCompare(secFold(secAluno(b.aluno_id)?.nome)));
+    const get = ([m]) => ({ a: secAluno(m.aluno_id), c: secCurso(m.curso_id) });
+    const aval = ([m, ini]) => { if (secAtvNa(m, ini).has('avaliacao')) return 'Não exigida'; const v = (m.atividades || {})[ini]?.avaliacao; return v && v !== 'na' ? `Feita ${secDate(v).slice(0, 5)}` : 'Pendente'; };
+    cols = [...base(get),
+      ['Período', ([m]) => secPeriodo(m, fimMes)?.nome || m.periodo || ''],
+      ['Turma', ([m]) => m.turma || ''],
+      ['Celular', (x) => get(x).a?.celular || ''],
+      ['Início do período', ([, ini]) => secDate(ini)],
+      ['5º mês começa', ([, , q]) => secDate(q)],
+      ['Avaliação', aval, (x) => { const t = aval(x); return `<span class="sc-pill" style="--c:${t === 'Pendente' ? '#c76a00' : t === 'Não exigida' ? '#6e6e73' : '#1f9d55'}"><i></i>${t}</span>`; }]];
+    idDe = (x) => x[0].aluno_id;
+    const pend = itens.filter((x) => aval(x) === 'Pendente').length;
+    resumo = `${fmt(itens.length)} ${itens.length === 1 ? 'aluno no 5º mês do período' : 'alunos no 5º mês do período'} em ${secMesNome(mes).split(' de')[0]}${pend ? ` · ${pend} com avaliação pendente` : ''}`;
+    sub = 'Matrículas ativas cujo 5º mês do período cai nesse mês (período de avaliação).';
   } else if (modo === 'novas') {
     // mês de entrada: a turma (MM/AAAA) de quem começou no 1º período; sem turma, o início da matrícula
     itens = SEC.mats.filter((m) => secEntrada(m) === mes).sort((a, b) => secFold(secAluno(a.aluno_id)?.nome).localeCompare(secFold(secAluno(b.aluno_id)?.nome)));
@@ -1491,6 +1744,7 @@ function secRelPronto(view, modos) {
     resumo = docs.length ? `${fmt(itens.length)} ${itens.length === 1 ? 'matrícula ativa com documento pendente' : 'matrículas ativas com documento pendente'}` : 'Nenhum documento exigido cadastrado (aba Cadastros).';
   }
   if (cols.length) {
+    graf = secRelGraficos(modo, itens, mes);
     head = cols.map(([h]) => h);
     rows = itens.map((x) => ({ id: idDe(x), cells: cols.map(([, v, html]) => (html ? html(x) : esc(String(v(x) ?? '')))) }));
     csvHead = head;
@@ -1525,6 +1779,30 @@ function secRelPronto(view, modos) {
     const grupos = [...g.entries()].sort(([ka, a], [kb, b]) => (modo === 'periodo' || modo === 'turma' ? (ka === '' || ka === '~') - (kb === '' || kb === '~') || ka.localeCompare(kb) : b.alunos.size - a.alunos.size || a.label.localeCompare(b.label, 'pt')));
     const st = (e, k) => e.st[k] || 0;
     const max = Math.max(1, ...grupos.map(([, e]) => e.alunos.size));
+    // gráfico do agrupado: pizza nas faculdades, colunas no que tem ordem (turma, período), barras no resto
+    const gd = grupos.map(([, e]) => [e.label, e.alunos.size]);
+    const topo = (n) => (gd.length > n ? [...gd.slice(0, n - 1), ['Outros', gd.slice(n - 1).reduce((t, [, v]) => t + v, 0)]] : gd);
+    const tit = { fac: 'Alunos por faculdade', curso: 'Cursos com mais alunos', estado: 'Alunos por estado', cidade: 'Cidades com mais alunos', turma: 'Alunos por turma', periodo: 'Alunos por período' }[modo];
+    const ordenado = modo === 'turma'
+      ? grupos.filter(([k]) => /^\d{2}\/\d{4}$/.test(k)).sort(([a], [b]) => (a.slice(3) + a.slice(0, 2)).localeCompare(b.slice(3) + b.slice(0, 2))).slice(-12).map(([, e]) => [e.label, e.alunos.size])
+      : gd.filter(([l]) => l !== 'Sem período');
+    graf = [
+      modo === 'fac' ? secGraf({ tipo: 'pizza', titulo: tit, sub: 'Fatia de cada faculdade no total', dados: topo(6) })
+        : ['turma', 'periodo'].includes(modo) ? secGraf({ tipo: 'colunas', titulo: tit, sub: modo === 'turma' ? 'As 12 turmas mais recentes' : 'Do 1º ao último período', dados: ordenado })
+          : secGraf({ tipo: 'barras', titulo: tit, sub: modo === 'curso' ? 'Os que mais têm alunos' : 'Onde estão os alunos', dados: topo(8) }),
+      porMat && soAtivas ? (() => {
+        const ativas = SEC.mats.filter((m) => m.status === 'ativo' && secAluno(m.aluno_id));
+        if (modo !== 'fac') return secGraf({ tipo: 'rosca', titulo: 'Por faculdade', sub: 'Matrículas ativas em cada faculdade', centro: 'matrículas', dados: secGrafConta(ativas.map(secGrafFac), 6) });
+        const fase = (m) => { const n = secPeriodo(m)?.n; return !n ? 'Sem período' : n <= 2 ? 'Início (1º e 2º)' : n <= 4 ? 'Meio (3º e 4º)' : n <= 6 ? 'Avançado (5º e 6º)' : 'Reta final (7º em diante)'; };
+        const ordem = ['Início (1º e 2º)', 'Meio (3º e 4º)', 'Avançado (5º e 6º)', 'Reta final (7º em diante)', 'Sem período'];
+        return secGraf({ tipo: 'rosca', titulo: 'Fase do curso', sub: 'Em que período estão as matrículas ativas', centro: 'matrículas',
+          dados: ordem.map((t, i) => [t, ativas.filter((m) => fase(m) === t).length, t === 'Sem período' ? SEC_GRAF_OUTROS : SEC_GRAF_COR[i]]).filter(([, n]) => n) });
+      })()
+      : porMat ? secGraf({ tipo: 'rosca', titulo: 'Situação das matrículas', sub: 'Todas as matrículas contadas', centro: 'matrículas',
+        dados: Object.entries(SEC_STATUS).map(([k, [t, c]]) => [t, grupos.reduce((sm, [, e]) => sm + st(e, k), 0), c]).filter(([, n]) => n) })
+        : secGraf({ tipo: 'rosca', titulo: 'Concentração', sub: `Os 3 primeiros contra o resto`, centro: 'alunos',
+          dados: [...gd.slice(0, 3).map(([l, n], i) => [l, n, SEC_GRAF_COR[i]]), ['Outros', gd.slice(3).reduce((t, [, v]) => t + v, 0)]].filter(([, n]) => n) }),
+    ];
     const nomeG = { fac: 'Faculdade', curso: 'Curso', estado: 'Estado', cidade: 'Cidade', turma: 'Turma', periodo: 'Período' }[modo];
     const comFac = modo === 'curso';
     head = [nomeG, ...(comFac ? ['Faculdade'] : []), 'Alunos', 'Ativas', 'Concluídas', 'Canceladas / trancadas', '% dos alunos'];
@@ -1546,14 +1824,18 @@ function secRelPronto(view, modos) {
       <span class="sc-grow"></span>
       <button type="button" class="btn-soft" id="sc-rcsv"><i data-icon="report"></i>Exportar planilha</button><button type="button" class="btn-dark" id="sc-rprint"><i data-icon="report"></i>Imprimir / PDF</button>
     </section>
-    <p class="sc-result">${resumo}${sub ? `<span class="sc-faint"> · ${sub}</span>` : ''}${onRow ? '<span class="sc-faint"> · Toque numa linha para ver os alunos.</span>' : ''}</p>
+    ${secGrafGrade(graf)}
+    <p class="sc-result">${resumo}<span class="sc-faint" id="sc-rfaixa"></span>${sub ? `<span class="sc-faint"> · ${sub}</span>` : ''}${onRow ? '<span class="sc-faint"> · Toque numa linha para ver os alunos.</span>' : ''}</p>
     <div class="sc-table-wrap sc-print"><h2 class="sc-print-title">${titulo}${porMes ? ' · ' + secMesNome(mes) : ''} · HC Instituto Educacional · ${secDate(secToday())}</h2>
       <table class="sc-table${agrupado ? ' sc-table-g' : ''}"><thead><tr>${head.map((h, i) => `<th${agrupado && i > nTxt ? ' class="n"' : ''}>${h}</th>`).join('')}</tr></thead>
-      <tbody id="sc-rbody">${rows.length ? rows.map((r, i) => `<tr data-i="${i}"${r.id || r.filtro ? ' class="go"' : ''}>${r.cells.map((c, j) => `<td${agrupado && j > nTxt ? ' class="n"' : ''}>${c}</td>`).join('')}</tr>`).join('')
-        : `<tr><td colspan="${head.length}" class="sc-empty">Nada para mostrar${porMes ? ' nesse mês' : ''}.</td></tr>`}</tbody></table></div>`;
+      <tbody id="sc-rbody">${rows.length ? '' : `<tr><td colspan="${head.length}" class="sc-empty">Nada para mostrar${porMes ? ' nesse mês' : ''}.</td></tr>`}</tbody></table></div>
+    <nav class="sc-pager" id="sc-rpager" aria-label="Páginas do relatório"></nav>`;
   secShell(view, 'relatorios', 'Relatórios', 'Escolha um relatório; dá para imprimir ou baixar a planilha.', body);
+  secGrafAnima(view);
   secRelModoBind(view);
-  $('#sc-rbody').querySelectorAll('tr.go').forEach((tr) => tr.addEventListener('click', () => { const r = rows[+tr.dataset.i]; if (r.filtro) onRow(r.filtro); else location.hash = `#secretaria/aluno/${r.id}`; }));
+  if (rows.length) secRelPaginar(rows.length, (i) => `<tr data-i="${i}"${rows[i].id || rows[i].filtro ? ' class="go"' : ''}>${rows[i].cells.map((c, j) => `<td${agrupado && j > nTxt ? ' class="n"' : ''}>${c}</td>`).join('')}</tr>`,
+    (corpo) => corpo.querySelectorAll('tr.go').forEach((tr) => tr.addEventListener('click', () => { const r = rows[+tr.dataset.i]; if (r.filtro) onRow(r.filtro); else location.hash = `#secretaria/aluno/${r.id}`; })),
+    (faixa) => { $('#sc-rfaixa').textContent = faixa ? ` · mostrando ${faixa}` : ''; });
   $('#sc-rmes')?.addEventListener('change', (e) => { if (e.target.value) { secRelState.mes = e.target.value; secRelatorios(view); } });
   $('#sc-ratr')?.addEventListener('change', (e) => { secRelState.atrasadas = e.target.checked ? '1' : ''; secRelatorios(view); });
   $('#sc-rati')?.addEventListener('change', (e) => { secRelState.ativas = e.target.checked ? '1' : ''; secRelatorios(view); });
