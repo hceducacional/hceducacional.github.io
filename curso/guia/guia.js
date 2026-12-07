@@ -163,7 +163,7 @@
     if (typeof opts.inicio === 'number') i = clamp(opts.inicio, 0, passos.length - 1);
     else if (opts.inicio) i = Math.max(0, passos.findIndex((p) => p.id === opts.inicio));
     let gen = 0, demoGen = 0, demoAtiva = false, feito = false, vivo = true;
-    let alvoEl = null, msgAtual = '', ultimoToque = Date.now(), ultimaDica = 0, dicaTimer = 0, chamado = !!opts.chamado;
+    let alvoEl = null, ultAlvo = null, msgAtual = '', ultimoToque = Date.now(), ultimaDica = 0, dicaTimer = 0, chamado = !!opts.chamado;
     /* ajuda em níveis (por passo): 0 = só a explicação · 1 = dica em texto · 2 = demonstração · 3 = "faço com você" */
     let ajuda = 0, ajudaEm = 0, usouAjuda = false, juntoAtivo = false, vezResolve = null;
     /* parado: toqueReal só muda quando o aluno mexe (as repetições automáticas não contam) */
@@ -338,6 +338,7 @@
       const r = el.getBoundingClientRect(), p = 7;
       Object.assign(spot.style, { left: `${r.left - p}px`, top: `${r.top - p}px`, width: `${r.width + p * 2}px`, height: `${r.height + p * 2}px` });
       spot.classList.add('on');
+      ultAlvo = { el, x: r.left, y: r.top };
     }
     function dizer(txt, tipo = '', voz = true) {
       if (tipo === '') msgAtual = txt;
@@ -407,6 +408,21 @@
     const reflow = () => { if (rf) return; rf = requestAnimationFrame(() => { rf = 0; if (alvoEl?.isConnected) spotEm(alvoEl); posBalao(); }); };
     addEventListener('scroll', reflow, true);
     addEventListener('resize', reflow);
+    /* alvo dentro de uma lista que rola sozinha (ex.: resultados da pesquisa): a seta que está
+       apontando para ele anda junto com a lista */
+
+    const segueLista = (e) => {
+      const s = e.target;
+      if (!(s instanceof Element) || s === sc() || !alvoEl?.isConnected || !s.contains(alvoEl)) return;
+      const r = alvoEl.getBoundingClientRect();
+      if (ultAlvo?.el === alvoEl && cur.classList.contains('on')) {
+        const dx = r.left - ultAlvo.x, dy = r.top - ultAlvo.y, k = cur.getBoundingClientRect(), m = 80;
+        const perto = k.left > ultAlvo.x - m && k.left < ultAlvo.x + r.width + m && k.top > ultAlvo.y - m && k.top < ultAlvo.y + r.height + m;
+        if ((dx || dy) && perto) { pos = { x: pos.x + dx, y: pos.y + dy }; cur.style.transform = tf(pos.x, pos.y); }
+      }
+      ultAlvo = { el: alvoEl, x: r.left, y: r.top };
+    };
+    addEventListener('scroll', segueLista, { passive: true, capture: true });
 
     /* ---------- o cursor ---------- */
     const mostraCursor = () => { cur.classList.add('on'); cur.classList.remove('descansa'); cur.style.transform = tf(pos.x, pos.y); };
@@ -1076,7 +1092,7 @@
       EVS.forEach((t) => document.removeEventListener(t, toque, true));
       document.removeEventListener('selectionchange', sel);
       document.removeEventListener('visibilitychange', visib);
-      removeEventListener('scroll', reflow, true); removeEventListener('scroll', segue, { capture: true }); removeEventListener('resize', reflow);
+      removeEventListener('scroll', reflow, true); removeEventListener('scroll', segue, { capture: true }); removeEventListener('scroll', segueLista, { capture: true }); removeEventListener('resize', reflow);
       window.speechSynthesis?.cancel();
       lay.remove(); barra.remove(); aviso.remove(); teste?.remove(); aberto?.w.remove();
       pausa = false;
