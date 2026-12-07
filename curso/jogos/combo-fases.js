@@ -31,7 +31,7 @@
     // ---------- Placa-mãe ----------
     { mov: 18, cores: 5, mapa: P8, obj: { pontos: 3000 }, dica: 'Arraste uma peça para o lado para juntar 3 iguais.' },
     { mov: 20, cores: 5, mapa: P8, obj: { coletar: { 0: 18, 1: 18 } }, dica: 'Junte cartões de memória e cursores até zerar o contador.' },
-    { mov: 22, cores: 5, mapa: ['........', '........', '..vvvv..', '.vvvvvv.', '.vvvvvv.', '..vvvv..', '........', '........'], obj: { virus: true }, dica: 'Combine peças em cima dos vírus turquesa para limpar o sistema.' },
+    { mov: 22, cores: 5, mapa: ['........', '........', '..vvvv..', '.vvvvvv.', '.vvvvvv.', '..vvvv..', '........', '........'], obj: { virus: true }, dica: 'Combine peças em cima dos vírus laranja para limpar o sistema.' },
     { mov: 20, cores: 5, mapa: P8, obj: { esp: { listras: 3 } }, dica: 'Junte 4 iguais em fila para criar uma Varredura, que limpa a linha ou a coluna inteira.' },
     { mov: 24, cores: 5, mapa: ['........', '........', '........', '..bbbb..', '..bbbb..', '........', '........', '........'], obj: { blocos: true }, dica: 'Os blocos corrompidos quebram quando você combina peças do lado deles.' },
     // ---------- Memória RAM ----------

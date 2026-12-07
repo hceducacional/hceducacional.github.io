@@ -15,7 +15,7 @@
     {
       cod: 'JC-01', nome: 'Overclock Match', c: '190, 24, 93', fases: 30,
       txt: 'Combine peças de informática, crie especiais e vença as fases da placa-mãe ao servidor.',
-      arquivos: ['curso/loja-itens.js', 'curso/jogos/combo.css', 'curso/jogos/combo-motor.js', 'curso/jogos/combo-fases.js', 'curso/jogos/combo-pixi.js', 'curso/jogos/combo.js'],
+      arquivos: ['curso/loja-itens.js', 'curso/jogos/combo.css', 'curso/jogos/combo-motor.js', 'curso/jogos/combo-fases.js', 'curso/jogos/combo-pixi.js', 'curso/jogos/combo-os.js', 'curso/jogos/combo.js'],
       abrir: (view) => window.HC_combo.open(view),
     },
   ];
@@ -130,5 +130,55 @@
     window.HC_intro?.end(); // a abertura sai varrendo e revela o jogo
   }
 
-  window.HC_jogos = { JOGOS, section, open, carregar, progresso, salvar, resumo };
+  /* ---------- Hall da Fama: bytes (armazenamento) e fase infinita sorteada ----------
+     Tudo fica no Supabase (script 42, tabela jogo_hall); quem grava são as funções de lá, que conferem
+     a fase sorteada e o máximo por fase. Aqui fica só uma cópia do último estado, para o mapa abrir
+     na hora (a cópia nunca dá bytes: ela é trocada pela resposta do servidor). ok = o script 42 existe. */
+  const hallKey = (cod) => `hc:hall:${uid()}:${cod}`;
+  const HALL_VAZIO = { ok: false, bytes: 0, fase: null, ultimas: [], visto: false, partidas: 0, posicao: null };
+  const hallLocal = (cod) => { try { return { ...HALL_VAZIO, ...(JSON.parse(localStorage.getItem(hallKey(cod)) || '{}') || {}) }; } catch { return { ...HALL_VAZIO }; } };
+  const hallGuarda = (cod, mud) => { const h = { ...hallLocal(cod), ...mud }; try { localStorage.setItem(hallKey(cod), JSON.stringify(h)); } catch {} return h; };
+  const semScript = (e) => /PGRST202|42883|Could not find the function|does not exist/i.test(`${e?.code || ''} ${e?.message || ''}`);
+  const rpc = (nome, args, ms = 7000) => Promise.race([sb.rpc(nome, args), new Promise((ok) => setTimeout(() => ok({ data: null, error: { message: 'tempo' } }), ms))]);
+  const hall = {
+    local: hallLocal,
+    async estado(cod) {
+      if (!online()) return hallLocal(cod);
+      const { data, error } = await rpc('hall_estado', { cod });
+      if (error) return semScript(error) ? hallGuarda(cod, { ok: false }) : hallLocal(cod);
+      const r = (Array.isArray(data) ? data[0] : data) || {};
+      return hallGuarda(cod, { ok: true, bytes: +r.bytes || 0, fase: r.fase || null, ultimas: r.ultimas || [], visto: !!r.visto, partidas: +r.partidas || 0, posicao: r.posicao || null });
+    },
+    /* fase infinita: a que já está sorteada (sair e voltar não troca) ou uma nova */
+    async sortear(cod, total) {
+      if (!online()) throw new Error('Entre na sua conta para jogar no Hall da Fama.');
+      const { data, error } = await rpc('hall_sortear', { cod, total });
+      if (error) { const h = hallLocal(cod); if (h.fase && error.message === 'tempo') return h.fase; throw new Error(error.message === 'tempo' ? 'Sem conexão. Tente de novo.' : error.message); }
+      hallGuarda(cod, { fase: +data });
+      return +data;
+    },
+    /* resultado: o servidor confere e soma os bytes (5 estrelas ou mais); tenta de novo se a internet falhar */
+    async resultado(cod, fase, estrelas, nivel) {
+      for (let k = 0; k < 3; k++) {
+        const { data, error } = await rpc('hall_resultado', { cod, fase, estrelas, nivel });
+        if (!error) {
+          const r = (Array.isArray(data) ? data[0] : data) || {}, ganho = +r.ganho || 0;
+          const h = hallLocal(cod);
+          hallGuarda(cod, ganho ? { bytes: +r.bytes || 0, fase: null, ultimas: [fase, ...h.ultimas].slice(0, 3), partidas: h.partidas + 1, posicao: r.posicao || null } : { bytes: +r.bytes || h.bytes, posicao: r.posicao || h.posicao });
+          return { bytes: +r.bytes || 0, ganho, posicao: r.posicao || null };
+        }
+        if (error.message !== 'tempo') throw new Error(error.message);
+        await new Promise((ok) => setTimeout(ok, 1500));
+      }
+      throw new Error('Sem conexão: não deu para guardar os bytes.');
+    },
+    visto(cod) { hallGuarda(cod, { visto: true }); if (online()) rpc('hall_visto', { cod }).then(() => {}, () => {}); },
+    async ranking(cod) {
+      if (!online()) return [];
+      const { data, error } = await rpc('hall_ranking', { cod });
+      return error || !Array.isArray(data) ? [] : data.map((r) => ({ ...r, bytes: +r.bytes || 0, name: (r.name || '').trim() || 'Aluno' }));
+    },
+  };
+
+  window.HC_jogos = { JOGOS, section, open, carregar, progresso, salvar, resumo, hall };
 })();

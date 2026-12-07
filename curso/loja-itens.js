@@ -276,8 +276,8 @@
     poderes: [
       { id: 'pw-martelo', nome: 'Caneta Laser', preco: 30, qtd: true, jogo: 'JC-01', cores: ['#c4b5fd', '#6d28d9'], ico: 'martelo', img: 'assets/jogos/combo/poderes/caneta.webp',
         frase: 'Apaga a peça que você escolher, sem gastar jogada. Se for um especial, ele dispara.' },
-      { id: 'pw-embaralhar', nome: 'Loop Infinito', preco: 20, qtd: true, jogo: 'JC-01', cores: ['#7dd3fc', '#1d4ed8'], ico: 'embaralhar', img: 'assets/jogos/combo/poderes/infinito.webp',
-        frase: 'Embaralha todas as peças do tabuleiro quando as jogadas ficam difíceis.' },
+      { id: 'pw-embaralhar', nome: 'Desfragmentador', preco: 20, qtd: true, jogo: 'JC-01', cores: ['#7dd3fc', '#1d4ed8'], ico: 'embaralhar', img: 'assets/jogos/combo/poderes/hd.webp',
+        frase: 'O HD gira e reorganiza todas as peças do tabuleiro. Desfragmentar é como o computador arruma os pedaços de arquivo espalhados no disco.' },
       { id: 'pw-pulso', nome: 'Pulso Elétrico', preco: 45, qtd: true, jogo: 'JC-01', cores: ['#fde68a', '#d97706'], ico: 'pulso', img: 'assets/jogos/combo/poderes/raio.webp',
         frase: 'Toque numa peça: ela solta uma descarga em cruz e limpa a linha e a coluna inteiras.' },
     ],
