@@ -64,7 +64,7 @@ html:has(.pf-stage) { scrollbar-color: #3a3a3c transparent; }
 .pf-slide.seen .pf-hero-text > :nth-child(2) { animation-delay: .35s; } .pf-slide.seen .pf-hero-text > :nth-child(3) { animation-delay: .45s; }
 .pf-slide.seen .pf-hero-text > :nth-child(4) { animation-delay: .55s; } .pf-slide.seen .pf-hero-text > :nth-child(5) { animation-delay: .65s; }
 @keyframes pfUp { from { opacity: 0; transform: translateY(14px); } }
-.pf-hero-logo { display: block; width: min(250px, 70%); height: auto; margin-bottom: 14px; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .35)); }
+.pf-hero-logo { display: block; width: min(440px, 92%); height: auto; margin-bottom: 18px; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .35)); }
 .pf-hero-text h2 { margin: 8px 0 12px; font-size: clamp(30px, 3.4vw, 56px); line-height: 1.04; font-weight: 700; letter-spacing: -.034em; text-shadow: 0 2px 24px rgba(0, 0, 0, .25); }
 .pf-hero-text p { margin: 0; max-width: 520px; font-size: clamp(15px, 1.2vw, 19px); line-height: 1.42; color: rgba(255, 255, 255, .88); }
 .pf-hero .slide-cta { border: 0; cursor: pointer; font-family: inherit; }
@@ -442,7 +442,7 @@ html:has(.pf-stage) { scrollbar-color: #3a3a3c transparent; }
     linear-gradient(to bottom, rgba(0, 0, 0, .4) 0, rgba(0, 0, 0, 0) calc(var(--up) + 40px)),
     linear-gradient(to top, rgba(0, 0, 0, .84) 0, rgba(0, 0, 0, .7) calc(var(--ih, 100%) - var(--sp, 50%)), rgba(0, 0, 0, .35) calc(var(--ih, 100%) - var(--sp, 50%) + var(--th, 200px) * .7), rgba(0, 0, 0, 0) calc(var(--ih, 100%) - var(--sp, 50%) + var(--th, 200px) + 120px)); }
   .pf-hero-text { left: 20px; right: 20px; max-width: none; }
-  .pf-hero-logo { width: 170px; margin-bottom: 8px; }
+  .pf-hero-logo { width: min(260px, 80%); margin-bottom: 10px; }
   .pf-hero-text .pill { font-size: 13px; }
   .pf-hero-text h2 { margin: 4px 0 8px; font-size: 32px; letter-spacing: -.03em; }
   .pf-hero-text p { font-size: 15px; line-height: 1.4; }
