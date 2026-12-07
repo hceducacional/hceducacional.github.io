@@ -549,6 +549,11 @@
        Fase ("solto"): sem moldura, flutuando na tela, e fica parada em jogadas/objetivos; só troca com um toque.
        Cada estrela conquistada gira a placa até o saldo, a animação do dinheiro acontece ali dentro e depois
        ela volta sozinha para jogadas/objetivos */
+    /* na fase, o cartão do saldo mostra os 7 prêmios da partida (5 estrelas, Superstar e Megastar) com o valor de cada um */
+    const trilhaHTML = () => `<span class="ocw-trilha" aria-label="Prêmios da fase">${[0, 1, 2, 3, 4, 'super', 'mega'].map((k) => {
+      const img = k === 'super' ? 'superstar' : k === 'mega' ? 'megastar' : 'amarela', v = k === 'super' ? SUPERSTAR : k === 'mega' ? MEGASTAR : POR_ESTRELA;
+      return `<i class="ocw-pip${typeof k === 'string' ? ' rk' : ''}" data-k="${k}" title="+${fmtC(v)}"><img src="assets/estrelas/estrela-${img}.png" alt=""></i>`;
+    }).join('')}</span>`;
     const swapHTML = (mini, info = '', solto = false, infoCls = '') => {
       const faces = [
         info && { t: 6000, h: `<div class="oc-info${infoCls ? ' ' + infoCls : ''}">${info}</div>` },
@@ -557,7 +562,8 @@
                 <div class="oc-wcard" aria-live="polite"><i class="ocw-shine" aria-hidden="true"></i>
                   <span class="cc-arrows" aria-hidden="true">${Array.from({ length: 7 }, (_, i) => `<i style="--x:${8 + i * 14}%;--dl:${(i * 0.17) % 0.7}s;--s:${0.7 + (i % 3) * 0.2}"><svg viewBox="0 0 24 24"><path d="m5 14 7-7 7 7"/></svg></i>`).join('')}</span>
                   <span class="ocw-coin"><i class="cc-ring"></i><i></i><img src="${COIN}" alt=""></span>
-                  <span class="ocw-t"><small>Saldo HC</small><b class="ocw-v">${fmtC(saldo())}</b>${mini ? '' : '<em>Vença fases para ganhar mais</em>'}</span>
+                  <span class="ocw-t"><small>Saldo HC</small><b class="ocw-v">${fmtC(saldo())}</b>${solto ? trilhaHTML() : mini ? '' : '<em>Vença fases para ganhar mais</em>'}</span>
+                  ${solto ? `<span class="ocw-fase"><small>Nesta fase</small><b class="ocw-fv">+${fmtC(0)}</b><em>máx. ${fmtC(MOEDAS)}</em></span>` : ''}
                   <span class="ocw-gain"><b>+0,00</b><i class="cc-up"><svg viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></i></span>
                 </div>` },
       ].filter(Boolean);
@@ -1678,6 +1684,7 @@
           if (window.HC_xp) { window.HC_xp.add(XP_ESTRELA); xpFase += XP_ESTRELA; xpVoa(m); }
         });
         starsMostradas = st;
+        s.querySelectorAll('.oc-swap .ocw-pip').forEach((e) => { const k = e.dataset.k; e.classList.toggle('on', k === 'super' ? p >= SUPER_AT : k === 'mega' ? p >= MEGA_AT : +k < st); });
         const el = s.querySelector('#cd-pts'), de = ptsMostrado; ptsMostrado = p;
         const t0 = performance.now(); const run = (t) => { const k = Math.min(1, (t - t0) / 400); el.textContent = fmtP(de + (p - de) * k); if (k < 1 && el.isConnected) requestAnimationFrame(run); }; requestAnimationFrame(run);
       }
@@ -1691,6 +1698,9 @@
       }
       let filaMoedas = Promise.resolve();
       function setSaldo(v) { saldoTela = v; const b = s.querySelector('.oc-swap .ocw-v'); if (b) b.textContent = fmtC(v); }
+      // "Nesta fase": o quanto a partida já rendeu (estrelas + habilidade do personagem); sobe junto com as moedinhas
+      let faseTela = 0;
+      function setFase(v) { const b = s.querySelector('.oc-swap .ocw-fv'); if (b && v !== faseTela) { b.textContent = '+' + fmtC(v); b.classList.remove('tick'); void b.offsetWidth; b.classList.add('tick'); } faseTela = v; }
       function chuvaMoedas(de, valor) { filaMoedas = filaMoedas.then(() => vivo && moedasNoArco(de, valor)); }
       /* moedas de uma estrela, dentro do widget do topo:
          1) a placa vira do distintivo para o saldo (o mesmo giro da alternância);
@@ -1699,7 +1709,7 @@
          3) o valor brilha, o "+" some e a placa volta para jogadas/objetivos */
       async function moedasNoArco(de, valor) {
         const card = s.querySelector('.oc-swap .oc-wcard'), alvo = card?.querySelector('.ocw-coin');
-        if (!card || !de.isConnected || !swap) { setSaldo(saldoTela + valor); return; }
+        if (!card || !de.isConnected || !swap) { setSaldo(saldoTela + valor); setFase(ganhoFase); return; }
         const vEl = card.querySelector('.ocw-gain b');
         let ganho = 0; vEl.textContent = '+' + fmtC(0);
         setSaldo(saldoTela);
@@ -1725,7 +1735,7 @@
             ], { duration: 680, delay: i * 95, easing: 'cubic-bezier(.45,.05,.55,1)', fill: 'forwards' }).onfinish = () => {
               c.remove();
               ganho = Math.min(valor, Math.round((ganho + parte) * 100) / 100); vEl.textContent = '+' + fmtC(falta === 1 ? valor : ganho);
-              setSaldo(Math.round((saldoTela + parte) * 100) / 100);
+              setSaldo(Math.round((saldoTela + parte) * 100) / 100); setFase(Math.min(ganhoFase, Math.round((faseTela + parte) * 100) / 100));
               alvo.classList.remove('hit'); void alvo.offsetWidth; alvo.classList.add('hit');
               vEl.classList.remove('tick'); void vEl.offsetWidth; vEl.classList.add('tick');
               if (i % 2 === 0) SOM.moeda();
@@ -1733,7 +1743,7 @@
             };
           }
         });
-        setSaldo(saldo()); // o valor exato da conta
+        setSaldo(saldo()); setFase(ganhoFase); // os valores exatos
         card.classList.add('fin'); // 3) brilho final
         await sleep(1100);
         card.classList.remove('ganha');
