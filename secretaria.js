@@ -1033,11 +1033,12 @@ function secInicioPeriodo(data) {
   if (d <= 10) return `${y}-${String(m).padStart(2, '0')}-01`;
   return data;
 }
-// período que começa na rematrícula: o atual + 1 (ou mais, se ficou mais de um ciclo sem rematricular)
-function secProxPeriodo(m, ini) {
+// período que começa na rematrícula: o atual + 1 (ou mais, se ficou mais de um ciclo sem rematricular);
+// com repetir, o aluno refaz o período em que estava (não avança)
+function secProxPeriodo(m, ini, repetir = false) {
   const p0 = secPerNum(m.periodo), c = secCurso(m.curso_id), tipo = secTipoDoCurso(c); if (!p0 || !tipo?.meses) return null;
   let k = 0; if (m.inicio) while (k < 60 && secAddMonths(m.inicio, tipo.meses * (k + 1)) <= ini) k++;
-  const n = p0 + Math.max(1, k);
+  const n = p0 + Math.max(1, k) - (repetir ? 1 : 0);
   return c?.periodos ? Math.min(n, c.periodos) : n;
 }
 // renovação: o novo período conta a partir da rematrícula (atraso empurra o fim do curso)
@@ -1046,14 +1047,21 @@ function secRenew(m) {
   const a = secAluno(m.aluno_id);
   const { form } = secSheet('Rematrícula', `
     <p class="sc-sheet-sub">${esc(a?.nome || '')} · ${esc(secCurso(m.curso_id)?.nome || '')}</p>
+    <div class="sc-renew-opts" role="radiogroup" aria-label="Tipo de rematrícula">
+      <label class="sc-renew-opt"><input type="radio" name="modo" value="novo" checked><span class="sc-renew-ico"><i data-icon="arrow"></i></span>
+        <span><b>Novo período</b><small id="sc-renew-novo">O aluno avança para o próximo período.</small></span></label>
+      <label class="sc-renew-opt"><input type="radio" name="modo" value="repetir"><span class="sc-renew-ico"><i data-icon="rotate"></i></span>
+        <span><b>Repetir o período</b><small id="sc-renew-rep">O aluno refaz o mesmo período em que está.</small></span></label>
+    </div>
     ${secField('Data da rematrícula', `<input type="date" name="data" value="${secToday()}" required>`)}
     <p class="sc-hint" id="sc-renew-hint"></p>`, {
     saveLabel: 'Rematricular',
     onSave: async (f, say) => {
       const data = f.data.value; if (!data) return say('Informe a data da rematrícula.'), false;
       if (secForaJanela(data)) return say('Fora da janela: a rematrícula só é feita do dia 25 ao dia 10.'), false;
+      const repetir = f.modo.value === 'repetir';
       const ini = secInicioPeriodo(data), row = { inicio: ini, expiracao: secAddMonths(ini, tipo.meses) };
-      const prox = secProxPeriodo(m, ini); if (prox) row.periodo = secPerNome(prox);
+      const prox = secProxPeriodo(m, ini, repetir); if (prox) row.periodo = secPerNome(prox);
       row.turma = secTurmaDe(ini); // a turma passa a ser a do mês em que o novo período começa
       const { error } = await sb.from('sec_matriculas').update(row).eq('id', m.id); if (error) throw error;
       Object.assign(m, row);
@@ -1062,22 +1070,27 @@ function secRenew(m) {
         const { data: nova } = await sb.from('sec_listas').insert({ tipo: 'turma', nome: row.turma, ordem: Math.max(0, ...secLista('turma', true).map((l) => l.ordem || 0)) + 1 }).select().single();
         if (nova) SEC.listas.push(nova);
       }
-      toast(`Rematrícula registrada. Turma ${row.turma}.`); route();
+      toast(repetir ? `Rematrícula registrada repetindo o ${prox ? prox + 'º ' : ''}período. Turma ${row.turma}.` : `Rematrícula registrada. Turma ${row.turma}.`); route();
     },
   });
   const hint = () => {
-    const v = form.data.value, el = $('#sc-renew-hint'), fora = v && secForaJanela(v), ini = v && secInicioPeriodo(v);
+    const v = form.data.value, el = $('#sc-renew-hint'), fora = v && secForaJanela(v), ini = v && secInicioPeriodo(v), repetir = form.modo.value === 'repetir';
+    const iniRef = ini && !fora ? ini : secInicioPeriodo(secToday()), pN = secProxPeriodo(m, iniRef), pR = secProxPeriodo(m, iniRef, true);
+    if (pN) $('#sc-renew-novo').textContent = pR && pN === pR ? `Já está no último período (${pN}º).` : `Passa para o ${pN}º período.`;
+    if (pR) $('#sc-renew-rep').textContent = `Refaz o ${pR}º período, sem avançar.`;
     el.classList.toggle('sc-warn', !!fora);
     el.textContent = !v ? '' : fora ? 'A faculdade só aceita rematrícula do dia 25 ao dia 10. Nos dias 11 a 24 ela fica fechada; aguarde a próxima janela.'
       : `Novo período: ${secDate(ini)} até ${secDate(secAddMonths(ini, tipo.meses))} (${tipo.meses} meses). Turma ${secTurmaDe(ini)}.${(() => {
-        const prox = secProxPeriodo(m, ini), tot = secCurso(m.curso_id)?.periodos, p0 = secPeriodo(m)?.n;
+        const prox = secProxPeriodo(m, ini, repetir), tot = secCurso(m.curso_id)?.periodos, p0 = secPeriodo(m)?.n;
         if (!prox) return '';
+        if (repetir) return ` Repete o ${prox}º período${tot ? ` de ${tot}` : ''}; o fim do curso é adiado em ${tipo.meses} meses.`;
         if (tot && p0 >= tot) return ` O aluno já está no último período (${tot}º); se terminou o curso, marque a matrícula como Concluído.`;
         return ` Passa para o ${prox}º período${tot ? ` de ${tot}${prox === tot ? ' (último)' : ''}` : ''}.`;
       })()}`;
     form.querySelector('[type=submit]').disabled = !!fora;
   };
-  form.data.addEventListener('input', hint); hint();
+  form.data.addEventListener('input', hint);
+  form.querySelectorAll('[name=modo]').forEach((r) => r.addEventListener('change', hint)); hint();
 }
 
 /* ---------- nova matrícula / editar ---------- */
@@ -1496,7 +1509,7 @@ const SEC_REL_MODOS = [
   ['turma', 'Por turma', 'users'], ['periodo', 'Por período', 'calendar'], ['niver', 'Aniversariantes do mês', 'party'], ['docs', 'Documentos pendentes', 'report'],
   ['venc', 'Vencimentos do mês', 'clock', true], // fora dos botões: só pelo gráfico de vencimentos do Início
 ];
-let secRelModo = 'lista';
+let secRelModo = 'lista', secRelAberto = false; // painel de filtros da Lista de alunos começa recolhido
 const secRelState = { mes: '', atrasadas: '1', ativas: '1' };
 function secRelatorios(view) {
   const modos = `<div class="sc-rel-scroll"><button type="button" class="sc-rel-seta esq" data-rseta="-1" aria-label="Ver relatórios anteriores"><i data-icon="chevron"></i></button>
@@ -1506,8 +1519,19 @@ function secRelatorios(view) {
   const l = (t) => secLista(t, true).map((x) => x.nome);
   const sel = (k, label, opts) => secField(label, `<select data-r="${k}">${secOpts(opts, secRel[k], 'Todos')}</select>`);
   const cidades = [...new Set(SEC.alunos.filter((a) => !secRel.estado || a.estado === secRel.estado).map((a) => a.cidade).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt'));
+  const nAtivos = Object.entries(secRel).filter(([k, v]) => v && !(k === 'campo' && v === 'inclusao') && !(k === 'ordem' && v === 'alfa') && !(k === 'campo' && !secRel.de && !secRel.ate)).length;
   const body = `${modos}
-    <section class="sc-card sc-filters">
+    <section class="sc-card sc-filters sc-fold${secRelAberto ? ' open' : ''}">
+      <div class="sc-fold-head">
+        <button type="button" class="sc-fold-btn" id="sc-rfold" aria-expanded="${secRelAberto}" aria-controls="sc-rfold-body">
+          <span class="sc-fold-ico"><i data-icon="settings"></i></span><b>Filtros</b>
+          <span class="sc-fold-n${nAtivos ? ' on' : ''}">${nAtivos ? `${nAtivos} ${nAtivos === 1 ? 'ativo' : 'ativos'}` : 'Nenhum ativo'}</span>
+          <i data-icon="chevron" class="sc-fold-chev"></i></button>
+        <span class="sc-grow"></span>
+        ${nAtivos ? '<button type="button" class="btn-soft" id="sc-rclear">Limpar filtros</button>' : ''}
+        <button type="button" class="btn-soft" id="sc-rcsv"><i data-icon="report"></i>Exportar planilha</button><button type="button" class="btn-dark" id="sc-rprint"><i data-icon="report"></i>Imprimir / PDF</button>
+      </div>
+      <div class="sc-fold-body" id="sc-rfold-body"><div class="sc-fold-in">
       <div class="sc-cols c4">
         ${sel('fac', 'Faculdade', secLista('faculdade', true).map((f) => [f.id, f.nome]))}
         ${sel('tipo', 'Tipo de curso', secLista('tipo_curso', true).map((f) => [f.id, f.nome]))}
@@ -1529,8 +1553,7 @@ function secRelatorios(view) {
         ${secField('Até', `<input type="date" data-r="ate" value="${secRel.ate}">`)}
         ${secField('Ordenar por', `<select data-r="ordem">${[['alfa', 'Nome (A–Z)'], ['codigo', 'Código'], ['cidade', 'Cidade e nome'], ['data', 'Data e nome']].map(([v, t]) => `<option value="${v}"${secRel.ordem === v ? ' selected' : ''}>${t}</option>`).join('')}</select>`)}
       </div>
-      <div class="sc-rel-act"><button type="button" class="btn-soft" id="sc-rclear">Limpar filtros</button><span class="sc-grow"></span>
-        <button type="button" class="btn-soft" id="sc-rcsv"><i data-icon="report"></i>Exportar planilha</button><button type="button" class="btn-dark" id="sc-rprint"><i data-icon="report"></i>Imprimir / PDF</button></div>
+      </div></div>
     </section>
     ${secGrafGrade(secRelGraficosLista(secRelRows()))}
     <p class="sc-result" id="sc-rcount"></p>
@@ -1557,7 +1580,12 @@ function secRelatorios(view) {
     secRelatorios(view);
   }));
   secRelModoBind(view);
-  $('#sc-rclear').addEventListener('click', () => { Object.keys(secRel).forEach((k) => { secRel[k] = ''; }); secRel.campo = 'inclusao'; secRel.ordem = 'alfa'; secRelatorios(view); });
+  $('#sc-rfold').addEventListener('click', (e) => {
+    secRelAberto = !secRelAberto;
+    e.currentTarget.closest('.sc-fold').classList.toggle('open', secRelAberto);
+    e.currentTarget.setAttribute('aria-expanded', secRelAberto);
+  });
+  $('#sc-rclear')?.addEventListener('click', () => { Object.keys(secRel).forEach((k) => { secRel[k] = ''; }); secRel.campo = 'inclusao'; secRel.ordem = 'alfa'; secRelatorios(view); });
   $('#sc-rprint').addEventListener('click', secRelPrint);
   $('#sc-rcsv').addEventListener('click', () => secCsv('relatorio-alunos', ['Nome', 'CPF', 'Curso', 'Faculdade', 'Tipo de curso', 'Período', 'Turma', 'Situação', 'Nº da matrícula', 'Início', 'Expiração', 'Documentos pendentes',
     'Celular', 'Telefone', 'E-mail', 'Nascimento', 'Sexo', 'Endereço', 'Nº', 'Bairro', 'Cidade', 'UF', 'CEP', 'Grau de instrução', 'Formação', 'Como conheceu', 'Indicado por', 'Código', 'Cadastrado em'],
