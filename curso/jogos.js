@@ -15,7 +15,7 @@
     {
       cod: 'JC-01', nome: 'Overclock Match', c: '190, 24, 93', fases: 30,
       txt: 'Combine peças de informática, crie especiais e vença as fases da placa-mãe ao servidor.',
-      arquivos: ['curso/loja-itens.js', 'curso/jogos/combo.css', 'curso/jogos/combo-motor.js', 'curso/jogos/combo-fases.js', 'curso/jogos/combo.js'],
+      arquivos: ['curso/loja-itens.js', 'curso/jogos/combo.css', 'curso/jogos/combo-motor.js', 'curso/jogos/combo-fases.js', 'curso/jogos/combo-pixi.js', 'curso/jogos/combo.js'],
       abrir: (view) => window.HC_combo.open(view),
     },
   ];

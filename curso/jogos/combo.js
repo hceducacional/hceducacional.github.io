@@ -285,7 +285,22 @@
   const musicaPara = (modo = 'fade') => musicaSai(modo, true);
   /* controles deslizantes de volume (música e efeitos), usados na tela inicial e na pausa */
   const volLinha = (k, nome, v) => { const p = Math.round(v * 100); return `<label class="oc-vl"><span class="oc-vl-t"><b>${nome}</b><output>${p}%</output></span><input type="range" min="0" max="100" step="5" value="${p}" data-vol="${k}" aria-label="Volume da ${nome.toLowerCase()}" style="--p:${p}%"></label>`; };
-  const volHTML = () => `<div class="oc-vols">${volLinha('mus', 'Música', volMus)}${volLinha('fx', 'Efeitos', volFx)}</div>`;
+  const volHTML = () => `<div class="oc-vols">${volLinha('mus', 'Música', volMus)}${volLinha('fx', 'Efeitos', volFx)}</div>${qualHTML()}`;
+  /* qualidade dos gráficos do tabuleiro (PixiJS): Automática, Alta ou Baixa (para celulares e computadores fracos) */
+  const QUAL = [['auto', 'Automática'], ['alta', 'Alta'], ['baixa', 'Baixa']];
+  const qualHTML = () => {
+    const G = window.HC_comboPixi; if (!G) return '';
+    const q = G.qualidade(), agora = q === 'auto' ? ` (agora: ${G.baixa() ? 'baixa' : 'alta'})` : '';
+    return `<div class="oc-qual"><span>Gráficos<small>Escolha Baixa se o jogo ficar lento${esc(agora)}</small></span>
+      <div class="oc-qual-op" role="radiogroup" aria-label="Qualidade dos gráficos">${QUAL.map(([k, t]) => `<button type="button" role="radio" aria-checked="${q === k}" data-q="${k}"${q === k ? ' class="on"' : ''}>${t}</button>`).join('')}</div></div>`;
+  };
+  function ligaQual(root) {
+    root.querySelectorAll('[data-q]').forEach((b) => b.addEventListener('click', () => {
+      window.HC_comboPixi?.setQualidade(b.dataset.q);
+      const box = b.closest('.oc-qual'); if (box) box.outerHTML = qualHTML();
+      ligaQual(root);
+    }));
+  }
   function ligaVol(root, aoTestarFx) {
     root.querySelectorAll('[data-vol]').forEach((inp) => {
       const out = inp.parentElement.querySelector('output');
@@ -612,6 +627,12 @@
           .then((buf) => { parte[k] = 1; return (musicaBuf[k] = buf); })
           .catch(() => { parte[k] = 1; musicaLoad[k] = null; return null; });
       });
+      // o desenho do tabuleiro em PixiJS (biblioteca + texturas das peças) também se prepara aqui;
+      // se não der (sem WebGL, sem internet), o jogo usa o desenho em HTML e segue normalmente
+      if (window.HC_comboPixi && !window.HC_comboPixi.pronto()) {
+        parte.gfx = 0; PESO.gfx = 2;
+        window.HC_comboPixi.preparar({ pecas: [0, 1, 2, 3, 4, 5].map(IMG3D), arq: ARQ, nuvem: NUVEM }).finally(() => { parte.gfx = 1; });
+      }
       const baixando = () => Object.values(parte).some((v) => v < 1);
       const t0 = performance.now(), DUR = 1900, LIMITE = 9000;
       const tick = () => {
@@ -696,7 +717,7 @@
         ${volHTML()}
         <button type="button" class="cd-btn big oc-play" data-a="ok"><span class="oc-play-t">PRONTO</span></button>`, 'cd-somcfg');
       m.querySelector('[data-a="ok"]').addEventListener('click', fecha);
-      ligaVol(m, () => SOM.troca());
+      ligaVol(m, () => SOM.troca()); ligaQual(m);
       m.querySelector('[data-a="som"]').addEventListener('click', (e) => {
         somOn = !somOn; try { localStorage.setItem('cd-som', somOn ? '1' : '0'); } catch {}
         e.currentTarget.innerHTML = somTxt(); btn.innerHTML = ico(somOn ? 'som' : 'mudo');
@@ -1486,40 +1507,113 @@
       const swap = s.querySelector('.oc-swap') ? ligaSwap(s.querySelector('.oc-swap'), false, { volta: 10000, antes: (f) => f === 0 && !!heroi?.tenta() }) : null;
       if (HAB) { s.classList.add('com-heroi'); s.style.setProperty('--h1', PERS.cores[0]); s.style.setProperty('--h2', PERS.cores[1]); }
       s.style.setProperty('--zc', z.cor); // o tabuleiro usa a cor da zona para se destacar do fundo
-      const els = new Map();
       let cell = 40;
 
-      /* ---------- desenho do tabuleiro ---------- */
+      /* ---------- desenho do tabuleiro ----------
+         Quem desenha é o "desenhista" B: em PixiJS (WebGL, curso/jogos/combo-pixi.js) quando o aparelho
+         permite, ou o desenho antigo em HTML/CSS (domBoard, logo abaixo) como reserva. Os dois têm a mesma
+         interface; as regras e o resto do jogo não sabem qual está desenhando. */
+      const B = window.HC_comboPixi?.pronto?.() && window.HC_comboPixi.criar({ board, M, lv, zc: z.cor, cores: COR_PECA, teclaDe }) || domBoard();
+      s.classList.toggle('cd-gl-on', !!B.pixi);
       function medir() {
         const w = stage.clientWidth - 8, h = stage.clientHeight - 8;
         cell = Math.max(26, Math.floor(Math.min(w / M.C, h / M.R)));
         stage.style.setProperty('--cell', cell + 'px');
         board.style.width = cell * M.C + 'px'; board.style.height = cell * M.R + 'px';
         fx.style.width = board.style.width; fx.style.height = board.style.height;
+        B.medir(cell);
       }
-      function fundo() {
-        let h = '';
-        for (let r = 0; r < M.R; r++) for (let c = 0; c < M.C; c++) {
-          const ce = M.cell[r][c]; if (ce.hole) continue;
-          h += `<i class="cd-cell${(r + c) % 2 ? ' alt' : ''}${ce.virus ? ' v' + ce.virus : ''}" data-cl="${r}-${c}" style="--x:${c};--y:${r}"></i>`;
-          if (ce.block) h += `<i class="cd-blk b${ce.block}${ce.worm ? ' wm' : ''}" data-bk="${r}-${c}" style="--x:${c};--y:${r}"></i>`;
-        }
-        // saídas dos arquivos (embaixo de cada coluna)
-        if (lv.obj.arquivos) for (let c = 0; c < M.C; c++) { let r = M.R - 1; while (r >= 0 && M.cell[r][c].hole) r--; if (r >= 0) h += `<i class="cd-exit" style="--x:${c};--y:${r + 1}"></i>`; }
-        board.innerHTML = h;
-      }
-      const pos = (el, r, c) => { el.style.setProperty('--x', c); el.style.setProperty('--y', r); };
-      function pecaEl(p, r, c) {
-        const el = document.createElement('div');
-        el.className = `cd-p ${p.t === 'f' ? 'arq' : 't' + p.t}${p.s ? ' s-' + p.s : ''}`;
-        el.innerHTML = `<span class="cd-pi">${pecaSvg(p)}</span>`;
-        pos(el, r, c); board.appendChild(el); els.set(p.id, el);
-        return el;
-      }
-      function pecas() { for (let r = 0; r < M.R; r++) for (let c = 0; c < M.C; c++) { const p = M.pc[r][c]; if (p) pecaEl(p, r, c); } }
+      function pecas() { for (let r = 0; r < M.R; r++) for (let c = 0; c < M.C; c++) { const p = M.pc[r][c]; if (p) B.peca(p, r, c); } }
       function atualizaFundo(ev) {
-        ev.virus?.forEach(({ r, c, v }) => { const el = board.querySelector(`[data-cl="${r}-${c}"]`); if (!el) return; el.classList.remove('v1', 'v2'); if (v) el.classList.add('v' + v); faisca(r, c, '#86efac', 5); });
-        ev.blocks?.forEach(({ r, c, b, w }) => { const el = board.querySelector(`[data-bk="${r}-${c}"]`); if (!el) return; if (!b) { el.classList.add('out'); setTimeout(() => el.remove(), 300); } else { el.className = `cd-blk b${b}${w ? ' wm' : ''} hit`; } faisca(r, c, w ? '#4ade80' : '#fdba74', w ? 9 : 7); });
+        ev.virus?.forEach(({ r, c, v }) => B.virus(r, c, v));
+        ev.blocks?.forEach(({ r, c, b, w }) => B.bloco(r, c, b, w));
+      }
+      /* desenho antigo, em HTML e CSS (reserva para aparelhos sem WebGL) */
+      function domBoard() {
+        const els = new Map();
+        const pos = (el, r, c) => { el.style.setProperty('--x', c); el.style.setProperty('--y', r); };
+        const vista = (el, id) => ({
+          el,
+          mover(r, c) { pos(el, r, c); },
+          troca(r, c) { el.classList.add('swap'); pos(el, r, c); },
+          volta(r, c) { pos(el, r, c); el.classList.add('nope'); },
+          fimTroca() { el.classList.remove('swap', 'nope'); },
+          queda(r, c, ms) { el.classList.remove('new'); el.classList.add('fall'); el.style.transitionDuration = ms + 'ms'; pos(el, r, c); setTimeout(() => { el.classList.remove('fall'); el.style.transitionDuration = ''; }, ms + 20); },
+          embaralha(r, c) { el.classList.add('shuf'); pos(el, r, c); setTimeout(() => el.classList.remove('shuf'), 520); },
+          nasce() { el.classList.add('born'); },
+          sai(i) { els.delete(id); el.style.setProperty('--dl', Math.min(i * 6, 120) + 'ms'); el.classList.add('out'); setTimeout(() => el.remove(), 360); },
+          saiu() { els.delete(id); el.classList.add('saiu'); setTimeout(() => el.remove(), 500); },
+          comida() { els.delete(id); el.classList.add('comida'); setTimeout(() => el.remove(), 380); },
+          esconde() { el.style.opacity = '0'; },
+          ativa() { el.classList.add('ativa'); },
+          sel(on) { el.classList.toggle('sel', on); },
+          dica(on) { el.classList.toggle('hint', on); },
+          fx(nome, on = true) {
+            if (nome === 'abduz') { const [, y] = centro(+el.style.getPropertyValue('--y'), 0); el.style.setProperty('--uy', `${-y}px`); }
+            el.classList.toggle('och-' + nome, on);
+          },
+          remove() { els.delete(id); el.remove(); },
+        });
+        const D = {
+          pixi: false,
+          medir() {},
+          fundo() {
+            let h = '';
+            for (let r = 0; r < M.R; r++) for (let c = 0; c < M.C; c++) {
+              const ce = M.cell[r][c]; if (ce.hole) continue;
+              h += `<i class="cd-cell${(r + c) % 2 ? ' alt' : ''}${ce.virus ? ' v' + ce.virus : ''}" data-cl="${r}-${c}" style="--x:${c};--y:${r}"></i>`;
+              if (ce.block) h += `<i class="cd-blk b${ce.block}${ce.worm ? ' wm' : ''}" data-bk="${r}-${c}" style="--x:${c};--y:${r}"></i>`;
+            }
+            // saídas dos arquivos (embaixo de cada coluna)
+            if (lv.obj.arquivos) for (let c = 0; c < M.C; c++) { let r = M.R - 1; while (r >= 0 && M.cell[r][c].hole) r--; if (r >= 0) h += `<i class="cd-exit" style="--x:${c};--y:${r + 1}"></i>`; }
+            board.innerHTML = h;
+          },
+          peca(p, r, c) {
+            const el = document.createElement('div');
+            el.className = `cd-p ${p.t === 'f' ? 'arq' : 't' + p.t}${p.s ? ' s-' + p.s : ''}`;
+            el.innerHTML = `<span class="cd-pi">${pecaSvg(p)}</span>`;
+            pos(el, r, c); board.appendChild(el);
+            const v = vista(el, p.id); els.set(p.id, v);
+            return v;
+          },
+          get: (id) => els.get(id),
+          tira(id) { const v = els.get(id); els.delete(id); return v; },
+          todas: () => [...els.values()],
+          preparaQueda() { void board.offsetHeight; }, // aplica a posição de partida das novas antes de animar
+          virus(r, c, v) { const el = board.querySelector(`[data-cl="${r}-${c}"]`); if (!el) return; el.classList.remove('v1', 'v2'); if (v) el.classList.add('v' + v); D.faisca(r, c, '#86efac', 5); },
+          bloco(r, c, b, w) { const el = board.querySelector(`[data-bk="${r}-${c}"]`); if (!el) return; if (!b) { el.classList.add('out'); setTimeout(() => el.remove(), 300); } else { el.className = `cd-blk b${b}${w ? ' wm' : ''} hit`; } D.faisca(r, c, w ? '#4ade80' : '#fdba74', w ? 9 : 7); },
+          blocoNasce(r, c) { const b = document.createElement('i'); b.className = 'cd-blk b1 wm nasce'; b.dataset.bk = `${r}-${c}`; pos(b, r, c); board.appendChild(b); setTimeout(() => b.classList.remove('nasce'), 420); },
+          blocoFx(r, c, nome) { board.querySelector(`[data-bk="${r}-${c}"]`)?.classList.add('och-' + nome + 'b'); },
+          faisca(r, c, cor, n = 8) {
+            const [x, y] = centro(r, c);
+            for (let i = 0; i < n; i++) {
+              const e = document.createElement('i'); e.className = 'cd-spark'; e.style.background = cor;
+              e.style.left = x + 'px'; e.style.top = y + 'px'; fx.appendChild(e);
+              const a = Math.random() * Math.PI * 2, d = cell * (.5 + Math.random() * .9);
+              e.animate([{ transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }, { transform: `translate(calc(-50% + ${Math.cos(a) * d}px), calc(-50% + ${Math.sin(a) * d}px)) scale(.2)`, opacity: 0 }], { duration: 420 + Math.random() * 200, easing: 'cubic-bezier(.2,.7,.3,1)' }).onfinish = () => e.remove();
+            }
+          },
+          impacto(r, c, cor) { D.faisca(r, c, cor, 12); },
+          raio(b) {
+            const e = document.createElement('i');
+            if (b.k === 'h') { e.className = 'cd-beam h'; e.style.top = (b.r + .5) * cell + 'px'; }
+            else if (b.k === 'v') { e.className = 'cd-beam v'; e.style.left = (b.c + .5) * cell + 'px'; }
+            else if (b.k === 'b') { const [x, y] = centro(b.r, b.c); e.className = 'cd-boom'; e.style.left = x + 'px'; e.style.top = y + 'px'; e.style.setProperty('--sz', cell * ((b.raio || 1) * 2 + 1.6) + 'px'); }
+            else if (b.k === 'c' || b.k === 'cc') {
+              const [x0, y0] = centro(b.r, b.c);
+              const sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); sv.setAttribute('class', 'cd-zap'); sv.setAttribute('viewBox', `0 0 ${M.C * cell} ${M.R * cell}`);
+              sv.innerHTML = b.cells.map(([r, c]) => { const [x, y] = centro(r, c); return `<line x1="${x0}" y1="${y0}" x2="${x}" y2="${y}"/>`; }).join('') + `<circle cx="${x0}" cy="${y0}" r="${cell * .7}"/>`;
+              fx.appendChild(sv); setTimeout(() => sv.remove(), 700);
+              return;
+            }
+            fx.appendChild(e); setTimeout(() => e.remove(), 650);
+          },
+          intro(on) { board.classList.toggle('intro', on); },
+          rew(on) { board.classList.toggle('och-rew', on); },
+          poderModo() {},
+          destroy() {},
+        };
+        return D;
       }
 
       /* ---------- HUD ---------- */
@@ -1629,15 +1723,7 @@
 
       /* ---------- efeitos ---------- */
       const centro = (r, c) => [(c + .5) * cell, (r + .5) * cell];
-      function faisca(r, c, cor, n = 8) {
-        const [x, y] = centro(r, c);
-        for (let i = 0; i < n; i++) {
-          const e = document.createElement('i'); e.className = 'cd-spark'; e.style.background = cor;
-          e.style.left = x + 'px'; e.style.top = y + 'px'; fx.appendChild(e);
-          const a = Math.random() * Math.PI * 2, d = cell * (.5 + Math.random() * .9);
-          e.animate([{ transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }, { transform: `translate(calc(-50% + ${Math.cos(a) * d}px), calc(-50% + ${Math.sin(a) * d}px)) scale(.2)`, opacity: 0 }], { duration: 420 + Math.random() * 200, easing: 'cubic-bezier(.2,.7,.3,1)' }).onfinish = () => e.remove();
-        }
-      }
+      const faisca = (r, c, cor, n = 8) => B.faisca(r, c, cor, n);
       function texto(r, c, t, cls = '') {
         const [x, y] = centro(r, c), e = document.createElement('b');
         e.className = 'cd-float ' + cls; e.textContent = t; e.style.left = x + 'px'; e.style.top = y + 'px';
@@ -1647,7 +1733,7 @@
          desce sobre o alvo marcado com uma mira e explode só aquela casa, na cor dela */
       function teclaVoa(b) {
         const [x0, y0] = centro(b.r, b.c), [x1, y1] = centro(...b.to), kc = COR_PECA[b.t] || '#22d3ee';
-        const orig = els.get(b.id); if (orig) orig.style.opacity = '0';
+        B.get(b.id)?.esconde();
         const mira = document.createElement('i'); mira.className = 'cd-kmira'; mira.style.cssText = `left:${x1}px;top:${y1}px;--kc:${kc};--sz:${cell * 1.25}px`; fx.appendChild(mira);
         const k = document.createElement('div'); k.className = 'cd-keyfly'; k.style.cssText = `left:${x0}px;top:${y0}px;width:${cell}px;height:${cell}px`;
         k.innerHTML = teclaHTML({ id: b.id, t: b.t }); fx.appendChild(k);
@@ -1663,6 +1749,7 @@
         ], { duration: D, easing: 'cubic-bezier(.45,.05,.4,1)', fill: 'forwards' }).onfinish = () => {
           k.remove(); mira.remove();
           const bo = document.createElement('i'); bo.className = 'cd-kboom'; bo.style.cssText = `left:${x1}px;top:${y1}px;--kc:${kc};--sz:${cell * 1.9}px`; fx.appendChild(bo); setTimeout(() => bo.remove(), 700);
+          if (B.pixi) B.faisca(...b.to, kc, 16);
           SOM.boom(); vibra(30);
         };
         // rastro: faíscas na cor da tecla pelo caminho
@@ -1673,20 +1760,12 @@
       }
       function raio(b) {
         if (b.k === 'k') { if (b.to) teclaVoa(b); return; }
-        const e = document.createElement('i');
-        if (b.k === 'h') { e.className = 'cd-beam h'; e.style.top = (b.r + .5) * cell + 'px'; }
-        else if (b.k === 'v') { e.className = 'cd-beam v'; e.style.left = (b.c + .5) * cell + 'px'; }
-        else if (b.k === 'b') { const [x, y] = centro(b.r, b.c); e.className = 'cd-boom'; e.style.left = x + 'px'; e.style.top = y + 'px'; e.style.setProperty('--sz', cell * ((b.raio || 1) * 2 + 1.6) + 'px'); SOM.boom(); vibra(25); }
+        B.raio(b);
+        if (b.k === 'b') { SOM.boom(); vibra(25); }
         else if (b.k === 'c' || b.k === 'cc') {
-          const [x0, y0] = centro(b.r, b.c);
-          const sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); sv.setAttribute('class', 'cd-zap'); sv.setAttribute('viewBox', `0 0 ${M.C * cell} ${M.R * cell}`);
-          sv.innerHTML = b.cells.map(([r, c]) => { const [x, y] = centro(r, c); return `<line x1="${x0}" y1="${y0}" x2="${x}" y2="${y}"/>`; }).join('') + `<circle cx="${x0}" cy="${y0}" r="${cell * .7}"/>`;
-          fx.appendChild(sv); setTimeout(() => sv.remove(), 700); SOM.nuvem(); vibra(30);
+          SOM.nuvem(); vibra(30);
           if (b.k === 'cc') { stage.classList.add('flash'); setTimeout(() => stage.classList.remove('flash'), 600); }
-          return;
-        }
-        if (b.k === 'h' || b.k === 'v') SOM.raio();
-        fx.appendChild(e); setTimeout(() => e.remove(), 650);
+        } else if (b.k === 'h' || b.k === 'v') SOM.raio();
       }
 
       /* ---------- animações de um evento do motor ---------- */
@@ -1699,15 +1778,13 @@
         if (ev.beams.length) { ev.beams.forEach(raio); await sleep(ev.beams.some((b) => b.k === 'k' && b.to) ? (rapido ? 620 : 860) : rapido ? 90 : 170); }
         const cores = COR_PECA;
         ev.clears.forEach((x, i) => {
-          const el = els.get(x.id); if (!el) return;
-          els.delete(x.id);
-          el.style.setProperty('--dl', Math.min(i * 6, 120) + 'ms');
-          el.classList.add('out'); setTimeout(() => el.remove(), 360);
-          if (i % (ev.clears.length > 14 ? 4 : 2) === 0) faisca(x.r, x.c, cores[x.t] || '#fde047', 3);
+          const v = B.tira(x.id); if (!v) return;
+          v.sai(i); // em PixiJS cada peça explode com as próprias partículas
+          if (!B.pixi && i % (ev.clears.length > 14 ? 4 : 2) === 0) faisca(x.r, x.c, cores[x.t] || '#fde047', 3);
         });
         if (ev.clears.length) { SOM.pop(mult); const m = ev.clears[Math.floor(ev.clears.length / 2)]; texto(m.r, m.c, '+' + fmtP((ev.pts * PTS_MAX) / (lv.teto * FACIL))); }
         atualizaFundo(ev);
-        ev.created.forEach((x) => { const el = pecaEl(x, x.r, x.c); el.classList.add('born'); SOM.esp(); });
+        ev.created.forEach((x) => { B.peca(x, x.r, x.c).nasce(); SOM.esp(); });
         hud();
         await sleep(rapido ? 170 : 290);
       }
@@ -1722,23 +1799,21 @@
             g.moves.forEach((m) => { if (!ini.has(m.id)) ini.set(m.id, m.de); fim.set(m.id, m.para); });
           }
           if (fim.size) {
-            novos.forEach((x) => { const [r, c] = ini.get(x.id); pecaEl(x, r, c).classList.add('new'); });
-            void board.offsetHeight; // aplica a posição de partida das novas antes de animar
+            novos.forEach((x) => { const [r, c] = ini.get(x.id); B.peca(x, r, c).el?.classList.add('new'); });
+            B.preparaQueda();
             let maior = 0;
             for (const [id, [r, c]] of fim) {
-              const el = els.get(id); if (!el) continue;
+              const v = B.get(id); if (!v) continue;
               const dist = Math.max(1, r - (ini.get(id)?.[0] ?? r));
               const ms = Math.min(rapido ? 320 : 480, (rapido ? 110 : 160) + dist * (rapido ? 32 : 50));
               maior = Math.max(maior, ms);
-              el.classList.remove('new'); el.classList.add('fall'); el.style.transitionDuration = ms + 'ms';
-              pos(el, r, c);
+              v.queda(r, c, ms); // em PixiJS: cai acelerando, achata ao bater e dá um pulinho
             }
             await sleep(maior + 20);
-            board.querySelectorAll('.cd-p.fall').forEach((e) => { e.classList.remove('fall'); e.style.transitionDuration = ''; });
           }
           const fs = M.baixar();
           if (fs.length) {
-            fs.forEach(({ r, c, id }) => { const el = els.get(id); els.delete(id); if (el) { el.classList.add('saiu'); setTimeout(() => el.remove(), 500); } texto(r, c, 'Baixado!', 'ok'); faisca(r, c, '#fde047', 10); });
+            fs.forEach(({ r, c, id }) => { B.tira(id)?.saiu(); texto(r, c, 'Baixado!', 'ok'); faisca(r, c, '#fde047', 10); });
             SOM.baixar(); hud(); await sleep(380); continue;
           }
           break;
@@ -1756,9 +1831,9 @@
         if (!M.podeTrocar(a, b)) return;
         ocupado = true; dica(false); sel = null; marca(); limpas = 0;
         let hack = false;
-        const pa = M.pc[a[0]][a[1]], pb = M.pc[b[0]][b[1]], ea = els.get(pa.id), eb = els.get(pb.id);
+        const pa = M.pc[a[0]][a[1]], pb = M.pc[b[0]][b[1]], ea = B.get(pa.id), eb = B.get(pb.id);
         SOM.troca();
-        pos(ea, b[0], b[1]); pos(eb, a[0], a[1]); ea.classList.add('swap'); eb.classList.add('swap');
+        ea.troca(b[0], b[1]); eb.troca(a[0], a[1]);
         await sleep(170);
         let ev = M.combo(a, b), mult = 1;
         if (ev) {
@@ -1770,14 +1845,14 @@
           ev = M.passo([a, b], 1);
           if (!ev) { // não forma nada: volta
             M.trocar(a, b); SOM.erro(); vibra(40);
-            pos(ea, a[0], a[1]); pos(eb, b[0], b[1]); ea.classList.add('nope'); eb.classList.add('nope');
-            await sleep(240); ea.classList.remove('swap', 'nope'); eb.classList.remove('swap', 'nope');
+            ea.volta(a[0], a[1]); eb.volta(b[0], b[1]);
+            await sleep(240); ea.fimTroca(); eb.fimTroca();
             ocupado = false; ocioso(); return;
           }
           mov--;
           await mostra(ev, 1); await assenta(); mult = 2;
         }
-        ea.classList.remove('swap'); eb.classList.remove('swap');
+        ea.fimTroca(); eb.fimTroca();
         mult = await cascata(mult);
         // elogio: pelas cascatas (Bom! → Lendário!) ou por uma jogada que limpou muitas peças de uma vez
         const nivel = mult >= 4 ? Math.min(PAL.length - 1, mult - 4) : limpas >= 10 ? 0 : -1;
@@ -1788,18 +1863,17 @@
       /* worm: se a jogada não destruiu nenhum, um worm estica até a casa vizinha e engole a peça dela */
       async function verme() {
         const w = M.espalhar(); if (!w) return;
-        const el = els.get(w.id); els.delete(w.id);
+        const el = B.tira(w.id);
         const [x0, y0] = centro(...w.de), [x1, y1] = centro(w.r, w.c);
         const ponte = document.createElement('i'); ponte.className = 'cd-wbridge';
         ponte.style.cssText = `left:${x0}px;top:${y0}px;width:${Math.hypot(x1 - x0, y1 - y0)}px;rotate:${Math.atan2(y1 - y0, x1 - x0)}rad`;
         fx.appendChild(ponte); setTimeout(() => ponte.remove(), 700);
         SOM.verme?.();
         await sleep(260);
-        if (el) { el.classList.add('comida'); setTimeout(() => el.remove(), 380); }
-        const b = document.createElement('i'); b.className = 'cd-blk b1 wm nasce'; b.dataset.bk = `${w.r}-${w.c}`; pos(b, w.r, w.c); board.appendChild(b);
+        el?.comida();
+        B.blocoNasce(w.r, w.c);
         texto(w.r, w.c, 'Copiou!', 'wm'); vibra(25); hud();
         await sleep(420);
-        b.classList.remove('nasce');
         if (!M.temJogada()) await reposiciona();
       }
       async function depois() {
@@ -1809,8 +1883,8 @@
         ocupado = false; ocioso();
       }
       async function reposiciona() {
-        for (let r = 0; r < M.R; r++) for (let c = 0; c < M.C; c++) { const p = M.pc[r][c]; if (p) { const el = els.get(p.id); if (el) { el.classList.add('shuf'); pos(el, r, c); } } }
-        await sleep(520); board.querySelectorAll('.cd-p.shuf').forEach((e) => e.classList.remove('shuf'));
+        for (let r = 0; r < M.R; r++) for (let c = 0; c < M.C; c++) { const p = M.pc[r][c]; if (p) B.get(p.id)?.embaralha(r, c); }
+        await sleep(520);
         await cascata(1);
       }
       /* elogio animado: cada nível tem cor e efeito próprios (Bom! verde, Ótimo! azul, Incrível! roxo,
@@ -1883,8 +1957,8 @@
         while (mov > 0 && vivo) {
           const c = M.turbo(); if (!c) break;
           SOM.carga(carga++);
-          const p = M.pc[c[0]][c[1]], el = els.get(p.id);
-          if (el) { el.classList.add('s-' + p.s, 'born'); }
+          const p = M.pc[c[0]][c[1]];
+          if (B.get(p.id)) { B.tira(p.id).remove(); B.peca(p, c[0], c[1]).nasce(); } // a peça vira Varredura
           mov--; raw += 300; hud();
           await sleep(110);
           const ev = M.dispara(c[0], c[1], 1); await mostra(ev, 1, true); await assenta(true); await cascata(2, true);
@@ -1972,7 +2046,8 @@
 
       /* ---------- toque e arraste ---------- */
       const casa = (e) => { const b = board.getBoundingClientRect(); return [Math.floor((e.clientY - b.top) / cell), Math.floor((e.clientX - b.left) / cell)]; };
-      const marca = () => { board.querySelectorAll('.cd-p.sel').forEach((e) => e.classList.remove('sel')); if (sel) { const p = M.pc[sel[0]][sel[1]]; els.get(p?.id)?.classList.add('sel'); } };
+      let marcada = null;
+      const marca = () => { marcada?.sel(false); marcada = null; if (sel) { const p = M.pc[sel[0]][sel[1]]; marcada = B.get(p?.id) || null; marcada?.sel(true); } };
       let toque = null;
       board.addEventListener('pointerdown', (e) => {
         if (ocupado || acabou) return;
@@ -1995,7 +2070,7 @@
         const p = M.pc[r][c]; if (ocupado || acabou || !p?.s || p.t === 'f') return;
         ocupado = true; dica(false); sel = null; marca(); limpas = 0;
         mov--; vibra(25); hud();
-        const el = els.get(p.id); el?.classList.add('ativa');
+        B.get(p.id)?.ativa();
         await sleep(200);
         await mostra(M.dispara(r, c, 1), 1); await assenta();
         const mult = await cascata(2);
@@ -2017,14 +2092,15 @@
       board.addEventListener('pointercancel', () => { toque = null; });
 
       /* ---------- dica: depois de alguns segundos parado, uma jogada balança ---------- */
-      function dica(on) { board.querySelectorAll('.cd-p.hint').forEach((e) => e.classList.remove('hint')); if (!on) clearTimeout(ociosoT); }
+      let dicas = [];
+      function dica(on) { dicas.forEach((v) => v.dica(false)); dicas = []; if (!on) clearTimeout(ociosoT); }
       function ocioso() {
         clearTimeout(ociosoT);
         ociosoT = later(() => {
           if (ocupado || acabou) return;
           const js = M.jogadas(); if (!js.length) return;
           const [a, b] = js[Math.floor(Math.random() * js.length)];
-          [a, b].forEach(([r, c]) => els.get(M.pc[r][c]?.id)?.classList.add('hint'));
+          dicas.forEach((v) => v.dica(false)); dicas = [a, b].map(([r, c]) => B.get(M.pc[r][c]?.id)).filter(Boolean); dicas.forEach((v) => v.dica(true));
         }, n === 1 ? 2500 : 6000);
       }
 
@@ -2032,7 +2108,7 @@
       /* poderes: cada uso gasta 1 do inventário da loja; sem nenhum, mostra o caminho até a loja */
       const pinta = () => PODERES_JOGO.forEach((pw) => { const e = s.querySelector(`[data-n="${pw.id}"]`); if (e) { const n = qtdPw(pw.id); e.textContent = n || '+'; e.closest('.cd-bt').classList.toggle('zero', !n); } });
       pinta();
-      const sairModo = () => { modo = ''; s.classList.remove('hammer', 'pulse'); };
+      const sairModo = () => { modo = ''; s.classList.remove('hammer', 'pulse'); B.poderModo(null); };
       /* poder ativado: o tabuleiro escurece na cor do poder, raios giram, a peça 3D sai voando do botão
          girando até o meio da tela, uma onda de choque e faíscas, e o nome entra no estilo da logo;
          depois tudo some subindo. Devolve uma promessa que termina quando dá para seguir */
@@ -2063,6 +2139,7 @@
         pinta(); ocupado = true; dica(false);
         const ev = tipo === 'pulso' ? M.pulso(r, c) : M.martelo(r, c);
         if (!ev) { ocupado = false; return; }
+        B.impacto(r, c, pw.cor); // brilho do poder na casa tocada
         if (tipo === 'pulso') { SOM.raio(); vibra(30); } else { SOM.martelo(); vibra(30); faisca(r, c, '#fde047', 12); }
         (async () => { await mostra(ev, 1); await assenta(); await cascata(2); hud(); await depois(); })();
       }
@@ -2080,7 +2157,7 @@
         }
         sairModo(); ocupado = true; dica(false);
         await poderFx(pw, btn); if (!vivo) return;
-        ocupado = false; modo = pw.b; s.classList.add(pw.b === 'martelo' ? 'hammer' : 'pulse');
+        ocupado = false; modo = pw.b; s.classList.add(pw.b === 'martelo' ? 'hammer' : 'pulse'); B.poderModo(pw.cor);
         banner(`<b>${esc(pw.nome)}</b><small>${esc(pw.dica)}</small>`);
       }));
       const offLoja = window.HC_loja?.onChange?.(pinta);
@@ -2105,7 +2182,7 @@
 
         /* ---- ajudantes dos efeitos ---- */
         const fxAdd = (cls, css = '', ms = 1000, html = '') => { const e = document.createElement('i'); e.className = cls; if (css) e.style.cssText = css; if (html) e.innerHTML = html; fx.appendChild(e); if (ms) setTimeout(() => e.remove(), ms); return e; };
-        const pEl = (r, c) => els.get(M.pc[r]?.[c]?.id);
+        const pEl = (r, c) => B.get(M.pc[r]?.[c]?.id);
         const sorteia = (arr, k) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, k); };
         const conta = () => { const k = {}; M.comuns().forEach(([r, c]) => { const t = M.pc[r][c].t; k[t] = (k[t] || 0) + 1; }); return k; };
         const tiposObj = () => O.itens(pts13()).filter((x) => x.t != null && x.feito < x.alvo).map((x) => x.t); // peças que ainda faltam no objetivo
@@ -2113,7 +2190,7 @@
         // quanto vale estourar uma casa: vírus, blocos e peças do objetivo valem mais
         const valor = (r, c, ob) => { const ce = M.cell[r]?.[c]; if (!ce || ce.hole) return 0; const p = M.pc[r][c]; let v = (ce.virus ? 3 : 0) + (ce.block ? 2 : 0); if (p && p.t !== 'f') v += 1 + (ob.includes(p.t) ? 2 : 0) + (p.s ? 1 : 0); return v; };
         const doTipo = (t) => { const out = []; for (let r = 0; r < M.R; r++) for (let c = 0; c < M.C; c++) { const p = M.pc[r][c]; if (p && p.t === t && p.s !== 'c') out.push([r, c]); } return out; };
-        function refaz(x) { const old = els.get(x.id); if (old) old.remove(); els.delete(x.id); const e = pecaEl(M.pc[x.r][x.c], x.r, x.c); e.classList.add('born'); return e; }
+        function refaz(x) { B.tira(x.id)?.remove(); const v = B.peca(M.pc[x.r][x.c], x.r, x.c); v.nasce(); return v; }
         async function solta(ev, rapido = false) { await mostra(ev, 1, rapido); await assenta(); await cascata(2); hud(); }
         const treme = (ms = 420) => { stage.classList.remove('och-shake'); void stage.offsetWidth; stage.classList.add('och-shake'); later(() => stage.classList.remove('och-shake'), ms); };
         function paga(v) {
@@ -2128,12 +2205,12 @@
           /* Diretor: fita rebobinando (linhas de VHS, "◀◀ REW") e o anel das jogadas volta 3 casas */
           'p-diretor': async () => {
             const ov = fxAdd('och-ov och-vhs', '', 0, '<i class="vhs-lines"></i><b class="vhs-t">◀◀ REW</b><i class="vhs-bar"></i>');
-            board.classList.add('och-rew'); SOM.embaralhar(); vibra(20);
+            B.rew(true); SOM.embaralhar(); vibra(20);
             for (let i = 0; i < HAB.jogadas; i++) {
               await sleep(420); mov++; hud(); SOM.carga(4 + i * 3); vibra(15);
               const m = el.querySelector('.och-mov'); m.classList.remove('mais'); void m.offsetWidth; m.classList.add('mais');
             }
-            await sleep(450); board.classList.remove('och-rew'); ov.classList.add('out'); setTimeout(() => ov.remove(), 400);
+            await sleep(450); B.rew(false); ov.classList.add('out'); setTimeout(() => ov.remove(), 400);
             banner(`<b>+${HAB.jogadas} jogadas!</b>`, 'win', 1100);
           },
           /* Yumi: as ondas de Wi-Fi correm pela melhor linha e estouram tudo nela */
@@ -2142,7 +2219,7 @@
             for (let r = 0; r < M.R; r++) { let v = 0; for (let c = 0; c < M.C; c++) v += valor(r, c, ob); if (v > best) { best = v; row = r; } }
             fxAdd('och-wifi', `top:${(row + .5) * cell}px;--sz:${cell * 1.6}px`, 1500, '<i></i><i></i><i></i><i></i><b><svg viewBox="0 0 24 24"><path d="M2 8.8a15 15 0 0 1 20 0M5 12.6a10 10 0 0 1 14 0M8.5 16.4a5 5 0 0 1 7 0"/><circle cx="12" cy="20" r="1.2"/></svg></b>');
             SOM.nuvem();
-            for (let c = 0; c < M.C; c++) later(() => pEl(row, c)?.classList.add('och-onda'), 260 + c * 70);
+            for (let c = 0; c < M.C; c++) later(() => pEl(row, c)?.fx('onda'), 260 + c * 70);
             await sleep(260 + M.C * 70 + 280);
             raio({ k: 'h', r: row });
             await solta(M.limpa(M.area('h', row, 0)));
@@ -2176,7 +2253,7 @@
             const cells = doTipo(t);
             fxAdd('och-scan', `--c:${COR_PECA[t]}`, 1500, '<i></i><b>ANTIVÍRUS</b>');
             SOM.raio();
-            cells.forEach(([r, c]) => later(() => { pEl(r, c)?.classList.add('och-infect'); SOM.pop(2); }, ((r + .5) / M.R) * 1100));
+            cells.forEach(([r, c]) => later(() => { pEl(r, c)?.fx('infect'); SOM.pop(2); }, ((r + .5) / M.R) * 1100));
             await sleep(1300);
             stage.classList.add('flash'); later(() => stage.classList.remove('flash'), 600);
             await solta(M.limpa(cells));
@@ -2195,7 +2272,7 @@
             const fonte = sorteia(M.comuns().filter(([r, c]) => M.pc[r][c].t === t), 1)[0]; if (!fonte) return;
             const alvos = sorteia(M.comuns().filter(([r, c]) => M.pc[r][c].t !== t), HAB.n);
             const [x0, y0] = centro(...fonte);
-            pEl(...fonte)?.classList.add('och-fonte'); fxAdd('och-tag', `left:${x0}px;top:${y0 - cell * .7}px`, 1100, 'Ctrl+C'); SOM.ui();
+            pEl(...fonte)?.fx('fonte'); fxAdd('och-tag', `left:${x0}px;top:${y0 - cell * .7}px`, 1100, 'Ctrl+C'); SOM.ui();
             await sleep(600);
             for (const [r, c] of alvos) {
               const [x, y] = centro(r, c), g = fxAdd('och-ghost', `left:${x0}px;top:${y0}px;width:${cell}px;height:${cell}px`, 0, `<img src="${IMG3D(t)}" alt="">`);
@@ -2206,7 +2283,7 @@
               await sleep(130);
             }
             await sleep(650);
-            pEl(...fonte)?.classList.remove('och-fonte');
+            pEl(...fonte)?.fx('fonte', false);
             await cascata(1); hud();
           },
           /* Kai: o grave do fone pulsa em ondas, 8 peças dançam no ritmo e estouram em moedas */
@@ -2214,7 +2291,7 @@
             const alvos = sorteia(M.comuns(), HAB.n);
             const ov = fxAdd('och-ov och-eq', '', 0, Array.from({ length: 16 }, (_, i) => `<i style="--i:${i};--h:${30 + ((i * 37) % 60)}%"></i>`).join(''));
             for (let i = 0; i < 4; i++) later(() => { fxAdd('och-pulse', `--sz:${Math.max(M.R, M.C) * cell * 1.3}px`, 900); SOM.martelo(); vibra(15); }, i * 300);
-            alvos.forEach(([r, c], i) => later(() => pEl(r, c)?.classList.add('och-beat'), 150 + i * 110));
+            alvos.forEach(([r, c], i) => later(() => pEl(r, c)?.fx('beat'), 150 + i * 110));
             await sleep(150 + alvos.length * 110 + 450);
             ov.classList.add('out'); setTimeout(() => ov.remove(), 400);
             alvos.forEach(([r, c]) => { const [x, y] = centro(r, c); fxAdd('och-coinpop', `left:${x}px;top:${y}px;--sz:${cell * .8}px`, 1000, `<img src="${COIN}" alt="">`); });
@@ -2234,7 +2311,7 @@
               const [x, y] = centro(r, c);
               ufo.style.left = x + 'px'; await sleep(200);
               ufo.style.setProperty('--fh', `${y + cell * .3}px`); ufo.classList.add('puxa');
-              const e = pEl(r, c); if (e) { e.style.setProperty('--uy', `${-y}px`); e.classList.add('och-abduz'); }
+              pEl(r, c)?.fx('abduz');
               SOM.esp(); vibra(10);
               await sleep(190); ufo.classList.remove('puxa');
             }
@@ -2271,10 +2348,10 @@
             const [b, a] = ordemTipos(); if (b == null) return;
             fxAdd('och-ov och-rainbow', '', 1700, '<i></i>');
             SOM.nuvem();
-            if (a != null) M.comuns().filter(([r, c]) => M.pc[r][c].t === a).forEach(([r, c]) => later(() => { const [nv] = M.converte([{ r, c, t: b }]); if (nv) refaz(nv).classList.add('och-pixel'); }, 120 + (c / M.C) * 700));
+            if (a != null) M.comuns().filter(([r, c]) => M.pc[r][c].t === a).forEach(([r, c]) => later(() => { const [nv] = M.converte([{ r, c, t: b }]); if (nv) refaz(nv).fx('pixel'); }, 120 + (c / M.C) * 700));
             await sleep(1000);
             const todas = doTipo(b);
-            todas.forEach(([r, c]) => pEl(r, c)?.classList.add('och-brilha'));
+            todas.forEach(([r, c]) => pEl(r, c)?.fx('brilha'));
             await sleep(500);
             stage.classList.add('flash'); later(() => stage.classList.remove('flash'), 600); SOM.nuvem(); vibra(40);
             await solta(M.limpa(todas));
@@ -2299,7 +2376,7 @@
             await sleep(1700);
             slot.classList.add('win'); SOM.vitoria(); vibra(50);
             const alvos = sorteia(M.comuns(), HAB.n);
-            alvos.forEach(([r, c], i) => later(() => pEl(r, c)?.classList.add('och-ouro'), 200 + i * 60));
+            alvos.forEach(([r, c], i) => later(() => pEl(r, c)?.fx('ouro'), 200 + i * 60));
             await sleep(1000);
             slot.classList.add('out'); setTimeout(() => slot.remove(), 400);
             alvos.forEach(([r, c]) => { const [x, y] = centro(r, c); fxAdd('och-coinpop', `left:${x}px;top:${y}px;--sz:${cell * .8}px`, 1000, `<img src="${COIN}" alt="">`); });
@@ -2322,11 +2399,11 @@
             }
             ov.classList.add('root');
             const alvos = []; for (let r = 0; r < M.R; r++) for (let c = 0; c < M.C; c++) { const ce = M.cell[r][c]; if (!ce.hole && (ce.virus || ce.block)) alvos.push([r, c]); }
-            alvos.forEach(([r, c]) => { pEl(r, c)?.classList.add('och-hack'); const b = board.querySelector(`[data-bk="${r}-${c}"]`); b?.classList.add('och-hackb'); });
+            alvos.forEach(([r, c]) => { pEl(r, c)?.fx('hack'); B.blocoFx(r, c, 'hack'); });
             const ESP = ['h', 'v', 'b', 'b', 'c'].slice(0, HAB.especiais), novas = sorteia(M.comuns(), ESP.length);
             for (const [k, [r, c]] of novas.entries()) {
               const [nv] = M.converte([{ r, c, s: ESP[k] }]);
-              if (nv) { refaz(nv).classList.add('och-hack'); faisca(r, c, '#4ade80', 10); fxAdd('och-tag hk', `left:${centro(r, c)[0]}px;top:${centro(r, c)[1] - cell * .6}px`, 800, '0x' + (k * 37 + 160).toString(16).toUpperCase()); SOM.esp(); vibra(12); }
+              if (nv) { refaz(nv).fx('hack'); faisca(r, c, '#4ade80', 10); fxAdd('och-tag hk', `left:${centro(r, c)[0]}px;top:${centro(r, c)[1] - cell * .6}px`, 800, '0x' + (k * 37 + 160).toString(16).toUpperCase()); SOM.esp(); vibra(12); }
               await sleep(200);
             }
             await sleep(450);
@@ -2387,7 +2464,7 @@
           ${vidaVolta ? `<small class="cd-miss ps-vida">${ico('vida')}Sair ou recomeçar gasta 1 vida</small>` : ''}
           <button type="button" class="ps-som" data-a="som">${somTxt()}</button>
           ${volHTML()}`, 'cd-pre cd-pausa');
-        ligaVol(m, () => SOM.troca());
+        ligaVol(m, () => SOM.troca()); ligaQual(m);
         m.querySelector('.cd-sheet').style.setProperty('--zc', z.cor);
         m.querySelector('[data-a="volta"]').addEventListener('click', fecha);
         m.querySelector('[data-a="re"]').addEventListener('click', () => { m.remove(); iniciar(n); });
@@ -2406,17 +2483,17 @@
       const roNomes = new ResizeObserver(cabeNomes); roNomes.observe(s.querySelector('.cd-boost'));
       document.fonts?.ready.then(() => vivo && cabeNomes());
       const ro = new ResizeObserver(() => medir()); ro.observe(stage);
-      medir(); fundo(); pecas(); hud();
+      medir(); B.fundo(); pecas(); hud();
       // entrada: as peças caem no tabuleiro
       // entrada: a tela se monta em sequência (topo desce, arco se desenha e as estrelas acendem,
       // as casas do tabuleiro aparecem em onda, as peças caem, os poderes sobem); só depois dá para jogar
-      s.classList.add('monta'); board.classList.add('intro'); ocupado = true;
+      s.classList.add('monta'); B.intro(true); ocupado = true;
       // objetivo que o jogador nunca viu: a tela de explicação aparece antes de liberar o tabuleiro
       const explica = new Promise((ok) => later(() => telaNovoObj(lv, O).then(ok), 1300));
-      later(() => { board.classList.remove('intro'); s.classList.remove('monta'); explica.then(() => { if (!vivo) return; ocupado = false; ocioso(); }); }, 2100);
+      later(() => { B.intro(false); s.classList.remove('monta'); explica.then(() => { if (!vivo) return; ocupado = false; ocioso(); }); }, 2100);
       explica.then(() => vivo && banner(`<span class="bn-kick">${esc(z.nome)}</span><b class="bn-big"><span class="s">FASE ${n}</span><span class="f">FASE ${n}</span></b><div class="bn-objs">${objHTML(lv, M, O, 0)}</div><small>${O.itens(0).map(objTxt).join(' · ')}</small>`, 'fase', 2300));
       ocioso();
-      jogo = { stop: () => { ro.disconnect(); roNomes.disconnect(); clearTimeout(ociosoT); offLoja?.(); }, M, jogada, heroi, livre: () => !ocupado && !acabou }; // M/jogada/heroi: para testes
+      jogo = { stop: () => { ro.disconnect(); roNomes.disconnect(); clearTimeout(ociosoT); offLoja?.(); B.destroy(); }, M, B, jogada, heroi, livre: () => !ocupado && !acabou }; // M/B/jogada/heroi: para testes
       atual = jogo;
       return jogo;
     }

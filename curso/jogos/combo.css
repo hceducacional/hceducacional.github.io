@@ -2325,3 +2325,13 @@ body.cd-open .cd-root { visibility: visible; }
 .px-matrix > i { position: absolute; left: var(--x); top: 0; writing-mode: vertical-rl; text-orientation: upright; font: 700 13px/1.05 ui-monospace, monospace; letter-spacing: -1px; color: #86efac; text-shadow: 0 0 8px #22c55e; -webkit-mask: linear-gradient(0deg, #000 10%, transparent); mask: linear-gradient(0deg, #000 10%, transparent); opacity: .8; animation: paMx var(--t) var(--d) linear infinite; }
 @keyframes paMx { from { transform: translateY(-100%); } to { transform: translateY(110cqh); } }
 @media (prefers-reduced-motion: reduce) { .pa, .pa-oy, .px-ondas > i, .px-relogio > i, .px-scan::before, .px-eq > i, .px-glitch > i, .px-matrix > i { animation: none !important; } .pa { opacity: .8; } }
+
+/* ---------- tabuleiro em PixiJS (combo-pixi.js) ---------- */
+.cd-board canvas.cd-gl { display: block; width: 100%; height: 100%; touch-action: none; -webkit-tap-highlight-color: transparent; }
+/* qualidade dos gráficos (no menu de som e na pausa) */
+.oc-qual { display: grid; gap: 8px; width: 100%; padding: 12px 14px; border-radius: 16px; background: rgba(0, 0, 0, .3); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); text-align: left; }
+.oc-qual > span { display: grid; font-weight: 800; font-size: 15px; }
+.oc-qual small { font-size: 12px; font-weight: 600; color: rgba(255, 255, 255, .6); }
+.oc-qual-op { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 3px; border-radius: 12px; background: rgba(0, 0, 0, .35); }
+.oc-qual-op button { min-height: 36px; border: 0; border-radius: 9px; background: none; color: rgba(255, 255, 255, .75); font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; transition: background .2s, color .2s; }
+.oc-qual-op button.on { background: #fff; color: #1e1048; box-shadow: 0 2px 8px rgba(0, 0, 0, .3); }
