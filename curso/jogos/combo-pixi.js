@@ -11,9 +11,9 @@
    para o desenho antigo em HTML/CSS: o jogo nunca deixa de abrir.
 
    Qualidade (localStorage "cd-qualidade"): "auto" (padrão), "alta" ou "baixa".
-   No automático o jogo começa em alta e passa para baixa se o aparelho for fraco
-   (pouca memória ou poucos núcleos) ou se a animação ficar lenta (menos de ~38 quadros/s).
-   Baixa = menos partículas, sem ondas de choque, brilhos sem pulsar, imagem em 1× e 30 quadros/s.
+   No automático o jogo começa em alta e alivia os efeitos (menos partículas, imagem em 1×) se o aparelho
+   for fraco ou a animação ficar abaixo de 30 quadros/s; isso vale só nesta visita e nunca trava os quadros.
+   Baixa (escolhida pelo jogador) = efeitos aliviados e 30 quadros/s estáveis.
 
    Todas as medidas internas usam U = 100 unidades por casa; o tamanho real da casa
    só muda a escala da camada principal.
@@ -23,18 +23,19 @@
   const URL_PIXI = 'curso/jogos/vendor/pixi.min.js?v=8.23.0';
   // o site não permite "eval" (Content-Security-Policy); este módulo oficial do Pixi troca o eval por código pronto
   const URL_SEM_EVAL = 'curso/jogos/vendor/pixi-unsafe-eval.min.js?v=8.23.0';
-  const QK = 'cd-qualidade', QK_AUTO = 'cd-qualidade-auto';
+  const QK = 'cd-qualidade', QK_AUTO = 'cd-qualidade-auto2'; // o automático fica guardado só nesta visita (sessionStorage)
 
   /* ---------- qualidade ---------- */
   const lerQ = () => { try { const q = localStorage.getItem(QK); return q === 'alta' || q === 'baixa' ? q : 'auto'; } catch { return 'auto'; } };
-  let autoBaixa = false; try { autoBaixa = localStorage.getItem(QK_AUTO) === '1'; } catch {}
+  let autoBaixa = false; try { localStorage.removeItem('cd-qualidade-auto'); autoBaixa = sessionStorage.getItem(QK_AUTO) === '1'; } catch {}
   const fraco = () => (navigator.deviceMemory && navigator.deviceMemory <= 2) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2);
   const calmo = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const baixa = () => { const q = lerQ(); return q === 'baixa' || (q === 'auto' && (autoBaixa || fraco())); };
+  const trava30 = () => (lerQ() === 'baixa' ? 30 : 0); // o automático nunca trava os quadros (deixava as animações "pesadas")
   const resolucao = () => (baixa() ? 1 : Math.min(2, window.devicePixelRatio || 1));
   const ouvintes = new Set();
   function setQualidade(q) {
-    try { localStorage.setItem(QK, q); if (q !== 'auto') localStorage.removeItem(QK_AUTO); } catch {}
+    try { localStorage.setItem(QK, q); if (q !== 'auto') sessionStorage.removeItem(QK_AUTO); } catch {}
     if (q !== 'auto') autoBaixa = false;
     ouvintes.forEach((f) => f());
   }
@@ -132,6 +133,7 @@
   const E = {
     lin: (k) => k,
     inQ: (k) => k * k,
+    cai: (k) => k ** 1.45, // queda: acelera sem demorar a sair do lugar
     outQ: (k) => 1 - (1 - k) * (1 - k),
     outC: (k) => 1 - (1 - k) ** 3,
     inOutC: (k) => (k < .5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2),
@@ -312,7 +314,7 @@
       const lado = p.t === 'f' || p.s === 'c' || p.s === 'k' ? tamanho : U * .84;
       corpoS.width = corpoS.height = lado; osc.addChild(corpoS);
       const luz = new P.Sprite(tex); luz.anchor.set(.5); luz.width = luz.height = lado; luz.blendMode = 'add'; luz.alpha = 0; osc.addChild(luz);
-      if (p.s === 'h' || p.s === 'v') { deco = new P.Graphics(); deco.blendMode = 'add'; osc.addChild(deco); }
+      if (p.s === 'h' || p.s === 'v') { deco = new P.Container(); deco.blendMode = 'add'; for (let i = 0; i < 3; i++) { const f = new P.Sprite(P.Texture.WHITE); f.anchor.set(.5); if (p.s === 'h') { f.width = U * .8; f.height = 4; } else { f.width = 4; f.height = U * .8; } deco.addChild(f); } osc.addChild(deco); }
       if (p.s === 'b') { deco = new P.Container(); for (let i = 0; i < 12; i++) { const d = new P.Sprite(TX.dot); d.anchor.set(.5); d.width = d.height = 9; const a = (i / 12) * Math.PI * 2; d.position.set(Math.cos(a) * U * .5, Math.sin(a) * U * .5); deco.addChild(d); } osc.addChild(deco); }
       if (p.t === 'f') k.zIndex = 3;
       camPecas.addChild(k);
@@ -323,18 +325,18 @@
         /* deslocamentos */
         seq: 0,
         mover(r2, c2, ms = 170, ease = E.outC) { v.seq++; v.r = r2; v.c = c2; const [x, y] = centro(r2, c2); return tw(k, { x, y }, ms, ease); },
-        troca(r2, c2) { k.zIndex = 6; tw(corpo, { s: 1.12 }, 100, E.outQ).then(() => tw(corpo, { s: 1 }, 120, E.outBackS)); return v.mover(r2, c2, 210, E.inOutC); },
-        volta(r2, c2) { v.mover(r2, c2, 240, E.outBack); balança(); },
+        troca(r2, c2) { k.zIndex = 6; tw(corpo, { s: 1.08 }, 70, E.outQ).then(() => tw(corpo, { s: 1 }, 110, E.outBackS)); return v.mover(r2, c2, 160, E.outC); },
+        volta(r2, c2) { v.mover(r2, c2, 190, E.outBackS); balança(); },
         fimTroca() { k.zIndex = p.t === 'f' ? 3 : 2; },
         /* queda: acelera como se caísse, achata ao bater, dá um pulinho e assenta */
         async queda(r2, c2, ms) {
           const s = ++v.seq; v.r = r2; v.c = c2; const [x, y] = centro(r2, c2);
-          await tw(k, { x, y }, ms, E.inQ);
+          await tw(k, { x, y }, ms, E.cai);
           if (!vivo || k.destroyed || s !== v.seq) return;
-          tw(corpo, { sx: 1.13, sy: .84 }, 70, E.outQ).then(() => tw(corpo, { sx: 1, sy: 1 }, 260, E.outBack));
+          tw(corpo, { sx: 1.1, sy: .88 }, 55, E.outQ).then(() => tw(corpo, { sx: 1, sy: 1 }, 170, E.outBackS));
           if (baixa()) return;
-          await tw(k, { y: y - U * .1 }, 110, E.outQ);
-          if (!k.destroyed && s === v.seq) await tw(k, { y }, 130, E.inQ);
+          await tw(k, { y: y - U * .07 }, 75, E.outQ);
+          if (!k.destroyed && s === v.seq) await tw(k, { y }, 85, E.inQ);
         },
         embaralha(r2, c2) { tw(corpo, { rotation: corpo.rotation + Math.PI * 2 * (Math.random() < .5 ? -1 : 1) }, 520, E.inOutC).then(() => { corpo.rotation = 0; }); tw(corpo, { s: .7 }, 200, E.outQ).then(() => tw(corpo, { s: 1 }, 300, E.outBack)); return v.mover(r2, c2, 520, E.outBack); },
         /* aparecer e sumir */
@@ -345,12 +347,12 @@
           for (let i = 0; i < (baixa() ? 3 : 9); i++) particula(TX.spark, x, y, p.s === 'b' ? 0xfbbf24 : 0xffffff, { v: rnd(140, 320), vida: 420, tam: rnd(14, 24), g: 0 });
         },
         sai(i = 0) {
-          views.delete(p.id); k.zIndex = 4; const atraso = Math.min(i * 6, 120);
+          views.delete(p.id); k.zIndex = 4; const atraso = Math.min(i * 4, 70);
           setTimeout(() => {
             if (k.destroyed) return;
             explode(k.x, k.y, cor, p.s ? 14 : 7, p.s ? 1.25 : 1);
             luz.alpha = 1; tw(luz, { alpha: 0 }, 220);
-            tw(corpo, { s: 1.22 }, 90, E.outQ).then(() => tw(corpo, { s: 0, alpha: 0 }, 220, E.inBack)).then(() => v.remove());
+            tw(corpo, { s: 1.15 }, 60, E.outQ).then(() => tw(corpo, { s: 0, alpha: 0 }, 150, E.inQ)).then(() => v.remove());
           }, atraso);
         },
         saiu() { views.delete(p.id); explode(k.x, k.y, 0xfde047, 10); tw(k, { y: k.y + U * .6 }, 500, E.inQ); tw(corpo, { s: .3, alpha: 0 }, 500, E.inQ).then(() => v.remove()); },
@@ -380,9 +382,8 @@
         if (deco && !lento) {
           if (p.s === 'b') deco.rotation = t / 1300;
           else { // varredura: faixas de luz correndo na direção do raio
-            deco.clear(); const m = U * .4, o2 = ((t / 9) % 30);
-            for (let i = -1; i < 3; i++) { const d = -m + i * 30 + o2; if (d < -m || d > m) continue; const a = 1 - Math.abs(d) / m;
-              if (p.s === 'h') deco.rect(-m, d - 2, m * 2, 4).fill({ color: 0xffffff, alpha: .45 * a }); else deco.rect(d - 2, -m, 4, m * 2).fill({ color: 0xffffff, alpha: .45 * a }); }
+            const m = U * .4, o2 = (t / 9) % 30;
+            deco.children.forEach((f, i) => { const d = -m + i * 30 + o2; const a = Math.max(0, 1 - Math.abs(d) / m); f.alpha = .45 * a; if (p.s === 'h') f.y = d; else f.x = d; });
           }
         }
         if (p.s === 'c' && !lento) corpoS.rotation = t / 900;
@@ -496,7 +497,7 @@
         poder.width = U * 2.2; poder.height = M.R * U * 1.6; camBrilho.addChild(poder);
         const p = poder; laços.add((dt, t) => { if (p.destroyed) return false; p.x = ((Math.sin(t / 700) + 1) / 2) * M.C * U; p.y = M.R * U / 2; return true; });
       },
-      qualidade() { app.ticker.maxFPS = baixa() ? 30 : 0; B.medir(cell); }, // baixa: 30 quadros/s estáveis e imagem em 1×
+      qualidade() { app.ticker.maxFPS = trava30(); B.medir(cell); }, // 30 quadros/s só quando o jogador escolhe Baixa
       destroy() {
         vivo = false; ouvintes.delete(B.qualidade); app.ticker.remove(passo); app.ticker.stop();
         tweens.length = 0; laços.clear();
@@ -521,17 +522,17 @@
         if (q >= 1) { tweens.splice(i, 1); t.ok(); }
       }
       laços.forEach((f) => { if (f(dt, tempo) === false) laços.delete(f); });
-      // automático: 3 janelas seguidas de 2 s abaixo de ~38 quadros/s passam para a qualidade baixa.
+      // automático: 3 janelas seguidas de 2 s abaixo de 30 quadros/s passam para a qualidade baixa.
       // Travadas isoladas (um quadro de mais de 200 ms: troca de aba, carregamento) não contam.
       if (lerQ() === 'auto' && !autoBaixa && !document.hidden && tk.deltaMS < 200) {
         janela += tk.deltaMS; quadros++;
         if (janela >= 2000) {
           const fps = (quadros * 1000) / janela; janela = 0; quadros = 0;
-          if (tempo > 4000 && fps < 38) { if (++lentas >= 3) { autoBaixa = true; try { localStorage.setItem(QK_AUTO, '1'); } catch {} ouvintes.forEach((f) => f()); } } else lentas = 0;
+          if (tempo > 4000 && fps < 30) { if (++lentas >= 3) { autoBaixa = true; try { sessionStorage.setItem(QK_AUTO, '1'); } catch {} ouvintes.forEach((f) => f()); } } else lentas = 0;
         }
       }
     }
-    app.ticker.add(passo); app.ticker.maxFPS = baixa() ? 30 : 0; app.ticker.start();
+    app.ticker.add(passo); app.ticker.maxFPS = trava30(); app.ticker.start();
     return B;
   }
 

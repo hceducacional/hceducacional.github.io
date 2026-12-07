@@ -1777,7 +1777,7 @@
         raw += ev.pts; O.soma(ev); limpas += ev.clears.length;
         heroi?.carrega(ev);
         // a tecla precisa de tempo para saltar até o alvo antes das peças sumirem
-        if (ev.beams.length) { ev.beams.forEach(raio); await sleep(ev.beams.some((b) => b.k === 'k' && b.to) ? (rapido ? 620 : 860) : rapido ? 90 : 170); }
+        if (ev.beams.length) { ev.beams.forEach(raio); await sleep(ev.beams.some((b) => b.k === 'k' && b.to) ? (rapido ? 620 : 860) : rapido ? 90 : B.pixi ? 130 : 170); }
         const cores = COR_PECA;
         ev.clears.forEach((x, i) => {
           const v = B.tira(x.id); if (!v) return;
@@ -1788,7 +1788,7 @@
         atualizaFundo(ev);
         ev.created.forEach((x) => { B.peca(x, x.r, x.c).nasce(); SOM.esp(); });
         hud();
-        await sleep(rapido ? 170 : 290);
+        await sleep(rapido ? 170 : B.pixi ? 210 : 290); // em PixiJS as peças somem mais rápido
       }
       /* queda: o motor calcula a queda inteira e cada peça desliza de uma vez só até o lugar final
          (antes era casa por casa, aos trancos). Peças novas entram de cima, empilhadas por coluna. */
@@ -1807,7 +1807,8 @@
             for (const [id, [r, c]] of fim) {
               const v = B.get(id); if (!v) continue;
               const dist = Math.max(1, r - (ini.get(id)?.[0] ?? r));
-              const ms = Math.min(rapido ? 320 : 480, (rapido ? 110 : 160) + dist * (rapido ? 32 : 50));
+              const ms = B.pixi ? Math.min(rapido ? 260 : 380, (rapido ? 95 : 125) + dist * (rapido ? 26 : 40)) // PixiJS: queda mais rápida (o quique vem depois)
+                : Math.min(rapido ? 320 : 480, (rapido ? 110 : 160) + dist * (rapido ? 32 : 50));
               maior = Math.max(maior, ms);
               v.queda(r, c, ms); // em PixiJS: cai acelerando, achata ao bater e dá um pulinho
             }
@@ -1836,7 +1837,7 @@
         const pa = M.pc[a[0]][a[1]], pb = M.pc[b[0]][b[1]], ea = B.get(pa.id), eb = B.get(pb.id);
         SOM.troca();
         ea.troca(b[0], b[1]); eb.troca(a[0], a[1]);
-        await sleep(170);
+        await sleep(B.pixi ? 160 : 170);
         let ev = M.combo(a, b), mult = 1;
         if (ev) {
           mov--; vibra(20);
