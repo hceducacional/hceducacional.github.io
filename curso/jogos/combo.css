@@ -2374,7 +2374,7 @@ body.cd-open .cd-root { visibility: visible; }
 .och-fase b, .och-fase small { display: block; overflow: hidden; text-overflow: ellipsis; }
 .cd-s-game.com-heroi .och-l { left: 12px; width: 100px; gap: 5px; }
 .cd-s-game.com-heroi .oc-swap.solto .oc-info.oc-hero .och-mov { width: 80px; height: 80px; justify-self: center; margin-inline: auto; background: rgba(10, 6, 30, .55); }
-.cd-s-game.com-heroi .och-mov circle { stroke-width: 6; }
+.cd-s-game.com-heroi .och-mov circle { stroke-width: 4.2; }
 .cd-s-game.com-heroi .oc-swap.solto .oc-info.oc-hero .och-mov b { font-size: 34px; letter-spacing: -.02em; }
 .cd-s-game.com-heroi .oc-swap.solto .oc-info.oc-hero .och-mov small { margin-top: 1px; font-size: 9px; font-weight: 900; }
 .cd-s-game.com-heroi .och-fase { max-width: 100px; text-align: center; text-transform: none; letter-spacing: 0; line-height: 1.1; }
