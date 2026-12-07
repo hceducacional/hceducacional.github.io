@@ -2400,3 +2400,7 @@ body.cd-open .cd-root { visibility: visible; }
 .cd-s-game.com-heroi .oc-swap.solto .oc-wcard .ocw-coin { width: 60px; height: 60px; background: radial-gradient(circle, rgba(253, 224, 71, .35), transparent 68%); }
 .cd-s-game.com-heroi .oc-swap.solto .oc-wcard .ocw-coin img { width: 52px; height: 52px; }
 @media (prefers-reduced-motion: reduce) { .ocw-pip.on img, .ocw-fase b.tick { animation: none; } }
+/* perfil e saldo no mesmo estilo da face do personagem: direto sobre o banner, sem cartão, pontilhado nem borda */
+.cd-s-game.com-heroi .oc-swap.solto .oc-badge, .cd-s-game.com-heroi .oc-swap.solto .oc-wcard { background: none; box-shadow: none; border-radius: 0; }
+.cd-s-game.com-heroi .oc-swap.solto .oc-badge::after, .cd-s-game.com-heroi .oc-swap.solto .oc-wcard::after { display: none; }
+.cd-s-game.com-heroi .oc-swap.solto .oc-face { filter: none; }
