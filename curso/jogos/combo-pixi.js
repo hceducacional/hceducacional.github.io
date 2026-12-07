@@ -183,11 +183,12 @@
       const ce = M.cell[r][c]; g.clear();
       if (ce.virus) {
         const v2 = ce.virus > 1;
-        g.rect(0, 0, U, U).fill(v2 ? 0x064e3b : 0x15803d);
-        g.circle(U * .3, U * .3, U * .32).fill({ color: v2 ? 0x4ade80 : 0x86efac, alpha: .35 });
-        g.circle(U * .75, U * .7, U * .28).fill({ color: v2 ? 0x16a34a : 0x4ade80, alpha: .4 });
-        g.rect(v2 ? 1.5 : 1, v2 ? 1.5 : 1, U - (v2 ? 3 : 2), U - (v2 ? 3 : 2)).stroke({ width: v2 ? 3 : 2, color: v2 ? 0x22c55e : 0xbbf7d0, alpha: v2 ? 1 : .35 });
-        g.circle(U * .82, U * .82, U * .1).fill({ color: 0x16a34a, alpha: .85 }); g.circle(U * .82, U * .82, U * .045).fill(0xdcfce7);
+        // vírus em turquesa: nenhuma peça nem zona usa essa cor, então ele não se mistura com o tabuleiro
+        g.rect(0, 0, U, U).fill(v2 ? 0x134e5e : 0x0e7490);
+        g.circle(U * .3, U * .3, U * .32).fill({ color: v2 ? 0x22d3ee : 0x67e8f9, alpha: .35 });
+        g.circle(U * .75, U * .7, U * .28).fill({ color: v2 ? 0x0891b2 : 0x22d3ee, alpha: .4 });
+        g.rect(v2 ? 1.5 : 1, v2 ? 1.5 : 1, U - (v2 ? 3 : 2), U - (v2 ? 3 : 2)).stroke({ width: v2 ? 3 : 2, color: v2 ? 0x22d3ee : 0xa5f3fc, alpha: v2 ? 1 : .4 });
+        g.circle(U * .82, U * .82, U * .1).fill({ color: 0x0891b2, alpha: .9 }); g.circle(U * .82, U * .82, U * .045).fill(0xcffafe);
       } else {
         g.rect(0, 0, U, U).fill((r + c) % 2 ? COR_B : COR_A);
         g.rect(.5, .5, U - 1, U - 1).stroke({ width: 1, color: 0xffffff, alpha: .05 });
@@ -453,7 +454,7 @@
       tira(id) { const v = views.get(id); views.delete(id); return v; },
       todas: () => [...views.values()],
       preparaQueda() {},
-      virus(r, c, nv) { const g = casas.get(key(r, c)); if (!g) return; desenhaCasa(g, r, c); const [x, y] = centro(r, c); explode(x, y, 0x86efac, 6, .8); if (!nv) { g.scale.set(.85); tw(g, { s: 1 }, 320, E.outBack); } },
+      virus(r, c, nv) { const g = casas.get(key(r, c)); if (!g) return; desenhaCasa(g, r, c); const [x, y] = centro(r, c); explode(x, y, 0x67e8f9, 6, .8); if (!nv) { g.scale.set(.85); tw(g, { s: 1 }, 320, E.outBack); } },
       bloco(r, c, b, w) {
         const k = blocos.get(key(r, c)), [x, y] = centro(r, c);
         explode(x, y, w ? 0x4ade80 : 0xfdba74, w ? 10 : 8, .9);

@@ -1420,7 +1420,7 @@
       listras: ['Crie Varreduras', 'Junte 4 peças iguais em fila para criar uma Varredura. Crie quantas o objetivo pede.', ['Na horizontal ela limpa a coluna; na vertical, a linha']],
       sobrecarga: ['Crie Sobrecargas', 'Junte peças iguais em formato de L ou T para criar uma Sobrecarga.', ['Ela explode tudo em volta (3×3)']],
       nuvem: ['Crie Nuvens', 'Junte 5 peças iguais em fila para criar a Nuvem.', ['Troque a Nuvem com uma peça e todas daquele tipo somem']],
-      virus: ['Limpe os vírus', 'Os vírus verdes ficam por baixo das peças. Combine peças em cima deles até não sobrar nenhum.', ['Os vírus escuros têm duas camadas: limpe duas vezes', 'Varreduras limpam muitos de uma vez']],
+      virus: ['Limpe os vírus', 'Os vírus turquesa ficam por baixo das peças. Combine peças em cima deles até não sobrar nenhum.', ['Os vírus escuros têm duas camadas: limpe duas vezes', 'Varreduras limpam muitos de uma vez']],
       blocos: ['Quebre os blocos', 'Os blocos corrompidos não deixam as peças passarem. Combine peças do lado deles para quebrar.', ['Os blocos duplos precisam de dois golpes', 'Especiais também quebram os blocos']],
       arquivos: ['Baixe os arquivos', 'Leve os arquivos até a saída embaixo do tabuleiro: abra espaço e eles descem sozinhos.', ['Eles só saem pela parte de baixo de cada coluna']],
       worms: ['Elimine os worms', 'Os worms são pragas que se copiam! Eles quebram como os blocos: com combinações ao lado ou especiais.', ['Se uma jogada termina sem destruir nenhum, um worm se copia para a casa vizinha', 'Ataque um pouco a cada jogada para eles não crescerem']],
@@ -1601,7 +1601,7 @@
           tira(id) { const v = els.get(id); els.delete(id); return v; },
           todas: () => [...els.values()],
           preparaQueda() { void board.offsetHeight; }, // aplica a posição de partida das novas antes de animar
-          virus(r, c, v) { const el = board.querySelector(`[data-cl="${r}-${c}"]`); if (!el) return; el.classList.remove('v1', 'v2'); if (v) el.classList.add('v' + v); D.faisca(r, c, '#86efac', 5); },
+          virus(r, c, v) { const el = board.querySelector(`[data-cl="${r}-${c}"]`); if (!el) return; el.classList.remove('v1', 'v2'); if (v) el.classList.add('v' + v); D.faisca(r, c, '#67e8f9', 5); },
           bloco(r, c, b, w) { const el = board.querySelector(`[data-bk="${r}-${c}"]`); if (!el) return; if (!b) { el.classList.add('out'); setTimeout(() => el.remove(), 300); } else { el.className = `cd-blk b${b}${w ? ' wm' : ''} hit`; } D.faisca(r, c, w ? '#4ade80' : '#fdba74', w ? 9 : 7); },
           blocoNasce(r, c) { const b = document.createElement('i'); b.className = 'cd-blk b1 wm nasce'; b.dataset.bk = `${r}-${c}`; pos(b, r, c); board.appendChild(b); setTimeout(() => b.classList.remove('nasce'), 420); },
           blocoFx(r, c, nome) { board.querySelector(`[data-bk="${r}-${c}"]`)?.classList.add('och-' + nome + 'b'); },

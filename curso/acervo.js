@@ -591,7 +591,7 @@
           objetivos: [
             ['Pontos', 1, 'Fazer a pontuação pedida antes de acabarem as jogadas'],
             ['Juntar peças', 2, 'Combinar uma quantidade de peças de um tipo (cartão, cursor, disquete…)'],
-            ['Vírus', 3, 'Limpar os vírus verdes por baixo das peças; os escuros têm 2 camadas (desde a fase 8)'],
+            ['Vírus', 3, 'Limpar os vírus turquesa por baixo das peças; os escuros têm 2 camadas (desde a fase 8)'],
             ['Criar especiais', 4, 'Criar Varreduras (fase 4), Sobrecargas (fase 7) ou Nuvens (fase 13)'],
             ['Blocos corrompidos', 5, 'Quebrar os blocos com combinações ao lado ou especiais; os duplos levam 2 golpes (desde a fase 12)'],
             ['Arquivos', 6, 'Levar os arquivos até a saída embaixo do tabuleiro para baixá-los'],
