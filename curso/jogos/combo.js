@@ -173,8 +173,10 @@
     const n = tipo === 'mus' ? musBus : bus;
     if (n && ac) { n.gain.cancelScheduledValues(ac.currentTime); n.gain.setTargetAtTime(v * (tipo === 'mus' ? 2 : 1), ac.currentTime, .05); }
   }
+  /* calado: enquanto o TURBO pula a animação, os efeitos não tocam (senão tudo soaria de uma vez) */
+  let calado = false;
   function audio() {
-    if (!somOn) return null;
+    if (!somOn || calado) return null;
     try {
       if (!ac) {
         ac = new (window.AudioContext || window.webkitAudioContext)();
@@ -497,6 +499,15 @@
        0,42s  a logo bate na tela (com o clarão): impacto grave + acorde de força brilhante;
        0,7s   o MATCH salta: um zap subindo;  0,8s  as peças entram: brilhos;
        1,1s   estalos elétricos dos raios */
+    /* TURBO: o botão liga (clique de chave), o motor gira subindo e dá a arrancada */
+    turbo: () => {
+      clique(.05, 2600); nota(98, { d: .1, tipo: 'square', vol: .03, corte: 900 });
+      nota(110, { d: .6, tipo: 'sawtooth', vol: .05, glide: 5, corte: 1800, at: .05, quando: .05 });
+      ruido(.55, { vol: .07, de: 400, ate: 5000, q: 1.4, at: .4, quando: .05 });
+      nota(55, { d: .6, vol: .22, glide: .5, at: .005, quando: .6 });
+      ruido(.5, { vol: .16, de: 3000, ate: 200, tipo: 'lowpass', q: .7, at: .004, quando: .6 });
+      [262, 330, 392, 523].forEach((f, k) => nota(f, { d: .9, tipo: 'triangle', vol: .045, at: .02, quando: .62 + k * .04, corte: 2400 }));
+    },
     overclock: () => {
       nota(70, { d: .44, tipo: 'sawtooth', vol: .07, glide: 6, corte: 1400, at: .3 });
       ruido(.44, { vol: .08, de: 300, ate: 4200, q: 1.3, at: .35 });
@@ -623,7 +634,7 @@
     };
     const tickVidas = setInterval(() => vivo && pintaVidas(), 1000);
     const vidasChip = () => { const v = V(); return `<button type="button" class="oc-vidas${v.n < 1 ? ' zero' : ''}" data-vidas data-a="vidas" aria-label="Vidas e loja"><span class="oc-heart">${ico('vida')}<b data-vn>${v.n}</b></span><small data-vt>${vidaTxt(v)}</small></button>`; };
-    const sair = () => { vivo = false; timers.forEach(clearTimeout); clearInterval(tickVidas); SOM.motor(false); musicaPara(); document.removeEventListener('visibilitychange', visivel); document.body.classList.remove('cd-open'); jogo?.stop(); if (!location.hash.startsWith('#informatica/jogo-') && topoOriginal) { if (meta && topoOriginal.meta) meta.content = topoOriginal.meta; document.documentElement.style.backgroundColor = topoOriginal.bg; topoOriginal = null; } };
+    const sair = () => { vivo = false; calado = false; timers.forEach(clearTimeout); clearInterval(tickVidas); SOM.motor(false); musicaPara(); document.removeEventListener('visibilitychange', visivel); document.body.classList.remove('cd-open'); jogo?.stop(); if (!location.hash.startsWith('#informatica/jogo-') && topoOriginal) { if (meta && topoOriginal.meta) meta.content = topoOriginal.meta; document.documentElement.style.backgroundColor = topoOriginal.bg; topoOriginal = null; } };
     window.addEventListener('hashchange', sair, { once: true });
     /* gesto de voltar do celular (deslizar da borda da tela / botão voltar do Android) durante a partida:
        ao começar uma fase entra uma "guarda" no histórico (mesmo endereço). Se o gesto acontece no meio da
@@ -2010,6 +2021,7 @@
       });
     }
     function partida(n, extra = null, comVida = false, inf = false) {
+      calado = false; // nada de silêncio herdado de um TURBO
       let vidaVolta = comVida; // a vida gasta para começar volta quando vence
       musicaPara(); // durante a fase não tem música (se ainda houver alguma tocando, some num fade)
       { const a = audio(); if (a) carregaMusica(a, 'oc'); } // deixa a do OVERCLOCK pronta para entrar sem atraso
@@ -2063,7 +2075,7 @@
         <footer class="cd-boost${HAB ? ' com-trilho' : ''}">
           ${HAB ? `<div class="hb-rail" id="hb-rail">
             <i class="hb-trk" aria-hidden="true"><i class="hb-luz"></i><svg class="hb-raio" viewBox="0 0 300 24" preserveAspectRatio="none"><polyline points="0,12 10,12 20,5 32,18 46,6 60,17 74,4 90,18 104,7 120,16 136,5 150,19 166,6 180,17 196,4 212,18 226,7 242,16 258,5 272,18 288,9 300,12"/></svg></i>
-            <span class="hb-txt" aria-hidden="true">Arraste para ativar <b>${esc(HAB.nome)}</b><i class="hb-setas">›››</i></span>
+            <span class="hb-txt" aria-hidden="true">Arraste: <b>${esc(HAB.nome)}</b><i class="hb-setas">›››</i></span>
             <i class="hb-fim" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4 13.5h6.5L9 22l11-12.5h-6.8z" fill="currentColor"/></svg></i>
             <button type="button" class="hb-knob" aria-label="Arraste para a direita para ativar ${esc(HAB.nome)}"><svg class="hb-plug" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 16h7" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" fill="none"/><rect x="9" y="8" width="13" height="16" rx="4" fill="currentColor"/><path d="M22 12h6M22 20h6" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M14.6 11.5 12 16.6h3.4l-1.6 4 4.4-5.6h-3.3l1.7-3.5z" fill="#fde047"/></svg><i class="hb-faisca" aria-hidden="true"></i></button>
           </div>` : ''}
@@ -2250,6 +2262,11 @@
         e.style.left = (a.left - b.left + a.width / 2) / escTela() + 'px'; e.style.top = (a.top - b.top) / escTela() + 'px';
         s.appendChild(e); setTimeout(() => e.remove(), 1500);
       }
+      /* TURBO: 'pulando' faz o fim da fase acontecer na hora (só as contas, sem animação nem som);
+         aguarda() é a espera do jogo que o TURBO corta no meio */
+      let pulando = false;
+      const acordar = new Set();
+      const aguarda = (ms) => (pulando ? Promise.resolve() : new Promise((ok) => { const f = () => { acordar.delete(f); clearTimeout(t); ok(); }; const t = setTimeout(f, ms); acordar.add(f); }));
       let filaMoedas = Promise.resolve();
       function setSaldo(v) { saldoTela = v; const b = s.querySelector('.oc-swap .ocw-v'); if (b) b.textContent = fmtC(v); }
       // "Nesta fase": o quanto a partida já rendeu (estrelas + habilidade do personagem); sobe junto com as moedinhas
@@ -2261,12 +2278,12 @@
          o Saldo HC e o "Nesta fase" do banner são atualizados por baixo, sem chamar atenção */
       async function moedasNoArco(de, valor) {
         setSaldo(Math.round((saldoTela + valor) * 100) / 100); setFase(Math.min(ganhoFase, Math.round((faseTela + valor) * 100) / 100));
-        if (!vivo || !stage.isConnected) return;
+        if (pulando || !vivo || !stage.isConnected) return;
         const e = document.createElement('div'); e.className = 'cd-ganho'; e.setAttribute('aria-hidden', 'true');
         e.innerHTML = `<i class="cg-luz"></i><span class="cg-coin"><img src="${COIN}" alt=""></span><b>+${fmtC(valor)}</b>`;
         stage.appendChild(e); SOM.moeda(); vibra(15);
         setTimeout(() => e.remove(), 1300);
-        await sleep(420); // o próximo ganho (se houver) entra logo em seguida, sem esperar este sumir
+        await aguarda(420); // o próximo ganho (se houver) entra logo em seguida, sem esperar este sumir
       }
 
       /* ---------- efeitos ---------- */
@@ -2322,8 +2339,9 @@
         const bx = heroi?.mult(mult) || 1; if (bx > 1) ev.pts = Math.round(ev.pts * bx); // bônus de pontos de uma habilidade
         raw += ev.pts; O.soma(ev); limpas += ev.clears.length;
         heroi?.carrega(ev);
+        if (pulando) { if (osTipo >= 0) osPegou += ev.clears.reduce((a, x) => a + (x.t === osTipo), 0); return; } // TURBO: só a conta
         // a tecla precisa de tempo para saltar até o alvo antes das peças sumirem
-        if (ev.beams.length) { ev.beams.forEach(raio); await sleep(ev.beams.some((b) => b.k === 'k' && b.to) ? (rapido ? 620 : 860) : rapido ? 90 : B.pixi ? 130 : 170); }
+        if (ev.beams.length) { ev.beams.forEach(raio); await aguarda(ev.beams.some((b) => b.k === 'k' && b.to) ? (rapido ? 620 : 860) : rapido ? 90 : B.pixi ? 130 : 170); }
         const cores = COR_PECA;
         ev.clears.forEach((x, i) => {
           const v = B.tira(x.id); if (!v) return;
@@ -2335,11 +2353,12 @@
         atualizaFundo(ev);
         ev.created.forEach((x) => { B.peca(x, x.r, x.c).nasce(); SOM.esp(); });
         hud();
-        await sleep(rapido ? 170 : B.pixi ? 210 : 290); // em PixiJS as peças somem mais rápido
+        await aguarda(rapido ? 170 : B.pixi ? 210 : 290); // em PixiJS as peças somem mais rápido
       }
       /* queda: o motor calcula a queda inteira e cada peça desliza de uma vez só até o lugar final
          (antes era casa por casa, aos trancos). Peças novas entram de cima, empilhadas por coluna. */
       async function assenta(rapido = false) {
+        if (pulando) { do while (M.queda()); while (M.baixar().length); return; } // TURBO: as peças caem sem animação
         for (;;) {
           const fim = new Map(), ini = new Map(), novos = [], porCol = {};
           let g;
@@ -2359,12 +2378,12 @@
               maior = Math.max(maior, ms);
               v.queda(r, c, ms); // em PixiJS: cai acelerando, achata ao bater e dá um pulinho
             }
-            await sleep(maior + 20);
+            await aguarda(maior + 20);
           }
           const fs = M.baixar();
           if (fs.length) {
             fs.forEach(({ r, c, id }) => { B.tira(id)?.saiu(); texto(r, c, 'Baixado!', 'ok'); faisca(r, c, '#fde047', 10); });
-            SOM.baixar(); hud(); await sleep(380); continue;
+            SOM.baixar(); hud(); await aguarda(380); continue;
           }
           break;
         }
@@ -2450,6 +2469,44 @@
         stage.appendChild(b);
         setTimeout(() => b.remove(), 1600); SOM.frase(); if (nivel === 'h' || nivel >= 3) vibra(35);
       }
+      /* botão TURBO (como o botão turbo dos PCs antigos): aparece quando a fase entra em Overclock. Tocado,
+         ele mesmo se anima (a chave liga, o LED acende, a energia carrega e explode num clarão) e o jogo pula
+         direto para o fim: as jogadas extras e os especiais são calculados na hora e a tela de pontuação
+         já abre pronta, sem contagem. 'pico' é o momento do clarão, quando a tela de pontuação entra. */
+      function botaoTurbo() {
+        const b = turboBtn(); b.setAttribute('aria-label', 'Turbo: pular para o resultado');
+        s.appendChild(b); later(() => b.classList.add('in'), 60);
+        let liga = null;
+        const pico = new Promise((ok) => { liga = ok; });
+        b.addEventListener('click', () => {
+          if (pulando) return;
+          turboFx(b).then(liga);
+          pulando = true; acordar.forEach((f) => f()); dica(false);
+          setTimeout(() => { calado = true; }, 30); // o som do TURBO já foi agendado; o resto fica em silêncio
+        });
+        let feito = false;
+        const fim = () => { if (feito) return; feito = true; b.classList.add('out'); setTimeout(() => b.remove(), 350); };
+        return { fim, pico };
+      }
+      /* desenho do botão TURBO (o mesmo na partida e na tela de pontuação) */
+      function turboBtn(cls = '') {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'cd-turbo ' + cls;
+        b.innerHTML = `<i class="tb-anel" aria-hidden="true"></i><i class="tb-led" aria-hidden="true"></i><span class="tb-t">TURBO</span><svg class="tb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l7 7-7 7M12 5l7 7-7 7"/></svg>`;
+        return b;
+      }
+      /* animação do TURBO: o botão afunda e liga, carrega com raios e solta um clarão que cobre a tela;
+         a promessa resolve no auge do clarão (é aí que o resultado aparece por baixo) */
+      function turboFx(b) {
+        b.classList.add('liga'); SOM.turbo(); vibra([15, 40, 25, 30, 60]);
+        const r = b.getBoundingClientRect(), d = dev.getBoundingClientRect();
+        const fx = document.createElement('div'); fx.className = 'cd-tbfx'; fx.setAttribute('aria-hidden', 'true');
+        fx.style.setProperty('--x', `${((r.left + r.width / 2 - d.left) / d.width * 100).toFixed(1)}%`);
+        fx.style.setProperty('--y', `${((r.top + r.height / 2 - d.top) / d.height * 100).toFixed(1)}%`);
+        fx.innerHTML = `<i class="tbfx-linhas"></i><i class="tbfx-onda"></i><i class="tbfx-luz"></i><b class="tbfx-t">TURBO</b>`;
+        dev.appendChild(fx);
+        setTimeout(() => fx.remove(), 1500);
+        return new Promise((ok) => setTimeout(ok, 720));
+      }
       /* fase vencida com jogadas sobrando: a logo do jogo entra com tudo anunciando o OVERCLOCK */
       async function overclock() {
         const o = document.createElement('div'); o.className = 'cd-ocx'; o.setAttribute('role', 'status');
@@ -2460,10 +2517,11 @@
           <span class="ocx-sub"><b>${mov}</b> ${mov > 1 ? 'jogadas extras viram' : 'jogada extra vira'} Varredura${mov > 1 ? 's' : ''}</span>`;
         s.appendChild(o); SOM.overclock(); vibra(60);
         musicaToca('oc', .02); // sem fade: entra junto com a logo e vai até o resultado
-        await sleep(2300);
+        await aguarda(2300);
         o.classList.add('out'); setTimeout(() => o.remove(), 500);
+        if (pulando) return;
         stage.classList.add('oc-on'); fundoOC(true);
-        await sleep(250);
+        await aguarda(250);
       }
       /* fundo em modo overclock: o céu pulsa em dourado e rosa, raios giram devagar, linhas de velocidade
          sobem e as peças 3D voam rápido de baixo para cima (como na tela inicial, só que acelerado) */
@@ -2500,17 +2558,18 @@
       }
       async function vitoria() {
         ocupado = true; dica(false);
-        if (mov > 0) await overclock();
+        let tb = null;
+        if (mov > 0) { tb = botaoTurbo(); await overclock(); }
         else { banner('<b>Fase concluída!</b>', 'win'); SOM.vitoria(); await sleep(1300); }
         // overclock: cada jogada que sobrou vira uma Varredura que dispara
         let carga = 0;
         while (mov > 0 && vivo) {
           const c = M.turbo(); if (!c) break;
-          SOM.carga(carga++);
+          if (!pulando) SOM.carga(carga++);
           const p = M.pc[c[0]][c[1]];
-          if (B.get(p.id)) { B.tira(p.id).remove(); B.peca(p, c[0], c[1]).nasce(); } // a peça vira Varredura
-          mov--; raw += 300; hud();
-          await sleep(110);
+          if (!pulando && B.get(p.id)) { B.tira(p.id).remove(); B.peca(p, c[0], c[1]).nasce(); } // a peça vira Varredura
+          mov--; raw += 300; if (!pulando) hud(); // no TURBO o placar atualiza uma vez só, no fim
+          await aguarda(110);
           const ev = M.dispara(c[0], c[1], 1); await mostra(ev, 1, true); await assenta(true); await cascata(2, true);
         }
         // especiais que ficaram no tabuleiro também disparam
@@ -2521,8 +2580,9 @@
           const ev = M.dispara(alvo[0], alvo[1], 1); await mostra(ev, 1, true); await assenta(true); await cascata(2, true);
         }
         stage.classList.remove('oc-on'); fundoOC(false);
-        if (!vivo) return;
-        await sleep(400);
+        if (pulando) hud();
+        if (!vivo) { tb?.fim(); return; }
+        await aguarda(400);
         piso = STAR_AT[0]; hud(); // vencer garante pelo menos 1 estrela (e as moedas dela)
         if (vidaVolta) { vidaVolta = false; window.HC_loja?.devolveVida?.(); }
         const p = pts13();
@@ -2530,18 +2590,31 @@
         // fase infinita: não mexe nas estrelas nem no progresso da fase original; o resultado vai para o Hall
         const hallRes = inf ? hallResultado(p) : null;
         if (!inf) J.salvar(COD, n, p);
-        await filaMoedas; await sleep(250); // deixa as últimas moedas entrarem no saldo
-        if (!vivo) return;
+        await filaMoedas; await aguarda(250); // deixa as últimas moedas entrarem no saldo
+        if (pulando) await tb.pico; // TURBO: a tela de pontuação entra no clarão
+        if (!vivo) { tb?.fim(); return; }
         window.HC_xp?.flush();
         osFecha();
-        if (inf) return telaInfinita(p, ganhoFase, hallRes);
-        telaVitoria(p, recorde, ganhoFase);
+        if (inf) telaInfinita(p, ganhoFase, hallRes, pulando); else telaVitoria(p, recorde, ganhoFase, pulando);
+        tb?.fim();
+      }
+      /* TURBO na tela de pontuação: tocado, o botão faz a animação dele e, no clarão, a tela pula para o
+         resultado final (contagem, estrelas, moedas e botões de uma vez, em silêncio, com um acorde no fim).
+         pulado = o jogador já usou o TURBO no Overclock: a tela abre direto no final. */
+      function ligaTurboTela(m, pulado, final) {
+        const fecha = () => { m.classList.add('rapido', 'pulou'); final(); setTimeout(() => { calado = false; if (m.isConnected) { SOM.kb?.(3); vibra(20); } }, 400); };
+        if (pulado) { calado = true; return fecha(); }
+        const b = m.querySelector('[data-pula]');
+        b?.addEventListener('click', () => {
+          if (b.classList.contains('liga')) return;
+          turboFx(b).then(() => { calado = true; fecha(); });
+        });
       }
       /* tela de resultado (no estilo da do Hall da Fama, na cor da zona): brilho que respira, grade e bits subindo;
          a pontuação conta numa barra com as marcas das estrelas, e cada estrela acende quando a contagem passa
          pela marca dela; no Superstar e no Megastar as mesmas 5 mudam de cor. Depois as moedas e os botões.
          Um toque na tela acelera a contagem. */
-      function telaVitoria(p, recorde, ganho) {
+      function telaVitoria(p, recorde, ganho, pulado = false) {
         const st = starsOf(p), rk = rankOf(p), kind = rk === 'mega' ? 'megastar' : rk === 'super' ? 'superstar' : 'amarela';
         const ultima = n >= FASES.length, novo = recorde && p > recorde;
         const titulo = rk === 'mega' ? 'PERFEITO!' : rk === 'super' ? 'INCRÍVEL!' : st >= 4 ? 'MUITO BEM!' : st >= 2 ? 'BOA!' : 'VENCEU!';
@@ -2572,13 +2645,15 @@
             ${ultima ? (HST.ok ? `<button type="button" class="cd-btn big hf-play" data-a="hall"><span class="oc-play-ic">${ico('coroa')}</span><span class="oc-play-t">HALL DA FAMA</span></button>` : '') : `<button type="button" class="cd-btn big oc-play" data-a="prox"><span class="oc-play-ic">${ico('play')}</span><span class="oc-play-t">PRÓXIMA</span></button>`}
             <div class="cd-menu-row"><button type="button" class="cd-btn soft oc-sec" data-a="de-novo">${ico('refresh')}De novo</button><button type="button" class="cd-btn soft oc-sec" data-a="mapa">${ico('mapa')}Mapa</button></div>
           </div>
-          <small class="hfr-pula" data-pula>Toque para acelerar</small>`, 'cd-win rs fixo hf-rs hfr vt');
+          ${pulado ? '' : `<button type="button" class="cd-turbo hfr-pula in" data-pula aria-label="Turbo: pular para o resultado"><i class="tb-anel" aria-hidden="true"></i><i class="tb-led" aria-hidden="true"></i><span class="tb-t">TURBO</span><svg class="tb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l7 7-7 7M12 5l7 7-7 7"/></svg></button>`}`, 'cd-win rs fixo hf-rs hfr vt');
         m.style.setProperty('--zc', z.cor);
         const $ = (q) => m.querySelector(q), num = $('[data-num]'), sub = $('[data-sub]'), fill = $('[data-fill]'), cont = $('[data-cont]');
         let vel = 1;
+        const esperas = new Set();
+        const espera = (ms) => new Promise((ok) => { const f = () => { esperas.delete(f); clearTimeout(t); ok(); }; const t = setTimeout(f, ms / vel); esperas.add(f); });
         m.addEventListener('pointerdown', (e) => { if (e.target.closest('button') || vel > 1) return; vel = 4; m.classList.add('rapido'); });
+        ligaTurboTela(m, pulado, () => { vel = 1e6; esperas.forEach((f) => f()); });
         const vivoM = () => vivo && m.isConnected;
-        const espera = (ms) => sleep(ms / vel);
         const pisca = (el, cls) => { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
         const nomeNivel = (v) => (v >= MEGA_AT ? 'Megastar!' : v >= SUPER_AT ? 'Superstar!' : `${starsOf(v)} ${starsOf(v) === 1 ? 'estrela' : 'estrelas'}`);
         const proxMeta = (v) => { const t = MARCAS.find((x) => x > v); return t ? `faltam ${fmtP(t - v)} para ${t >= MEGA_AT ? 'Megastar' : t >= SUPER_AT ? 'Superstar' : `${STAR_AT.indexOf(t) + 1}ª estrela`}` : ''; };
@@ -2635,7 +2710,7 @@
             1024 (bytes → KB → MB → GB) mostra "1024 KB", vira "1 MB" (cor e selo novos) e continua contando
          Sem feixes girando: brilho que respira e bits (0 e 1) subindo. Um toque na tela acelera tudo.
          Com menos de 5 estrelas, os bytes contam "em espera", o cadeado fecha e eles escoam. */
-      function telaInfinita(p, moedas, resP) {
+      function telaInfinita(p, moedas, resP, pulado = false) {
         const st = starsOf(p), rk = rankOf(p), kind = rk === 'mega' ? 'megastar' : rk === 'super' ? 'superstar' : 'amarela';
         const ganhou = st >= HALL.MIN_ESTRELAS, total = bytesDe(p);
         const titulo = !ganhou ? 'QUASE!' : rk === 'mega' ? 'PERFEITO!' : rk === 'super' ? 'INCRÍVEL!' : 'MUITO BEM!';
@@ -2666,14 +2741,16 @@
               : `<button type="button" class="cd-btn big oc-play" data-a="de-novo"><span class="oc-play-ic">${ico('refresh')}</span><span class="oc-play-t">TENTAR DE NOVO</span></button>`}
             <div class="cd-menu-row"><button type="button" class="cd-btn soft oc-sec" data-a="mapa">${ico('coroa')}Hall da Fama</button></div>
           </div>
-          <small class="hfr-pula" data-pula>Toque para acelerar</small>`, 'cd-win rs fixo hf-rs hfr');
+          ${pulado ? '' : `<button type="button" class="cd-turbo hfr-pula in" data-pula aria-label="Turbo: pular para o resultado"><i class="tb-anel" aria-hidden="true"></i><i class="tb-led" aria-hidden="true"></i><span class="tb-t">TURBO</span><svg class="tb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l7 7-7 7M12 5l7 7-7 7"/></svg></button>`}`, 'cd-win rs fixo hf-rs hfr');
         const sheet = m.querySelector('.cd-sheet'), $ = (q) => m.querySelector(q);
         const num = $('[data-num]'), un = $('[data-un]'), sub = $('[data-sub]'), cont = $('[data-cont]'), tot = $('[data-tot]');
         /* velocidade: um toque acelera (as esperas e contagens ficam 5× mais curtas) */
         let vel = 1, ritmo = 1; // ritmo: as estrelas seguintes contam mais rápido (crescendo)
+        const esperas = new Set();
+        const espera = (ms) => new Promise((ok) => { const f = () => { esperas.delete(f); clearTimeout(t); ok(); }; const t = setTimeout(f, ms / (vel * ritmo)); esperas.add(f); });
         m.addEventListener('pointerdown', (e) => { if (e.target.closest('button') || vel > 1) return; vel = 5; m.classList.add('rapido'); });
+        ligaTurboTela(m, pulado, () => { vel = 1e6; esperas.forEach((f) => f()); });
         const vivoM = () => vivo && m.isConnected;
-        const espera = (ms) => sleep(ms / (vel * ritmo));
         /* o contador soma sem nunca voltar ao zero: em bytes até 1024, depois em KB (com 2 casas enquanto conta);
            embaixo, os bytes de verdade ("2048 bytes"), para o aluno ver os bytes formando os KB */
         const bytesTxt = (n) => (n < 10000 ? String(n) : n.toLocaleString('pt-BR'));
