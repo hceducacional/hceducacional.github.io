@@ -45,18 +45,23 @@ async function agLoad(force) {
   const t = agNow().date;
   const [c, b] = await Promise.all([
     sb.rpc('slot_counts', { d1: t, d2: isoAdd(t, AG.maxDays) }),
-    sb.from('blocked_dates').select('date, scope, reason').gte('date', t).order('date'),
+    sb.from('blocked_dates').select('*').gte('date', t).order('date'),
   ]);
   agData.counts = new Map((c.data || []).map((r) => [`${r.date}|${r.kind}|${r.shift}`, r.used]));
   agData.blocked = b.data || [];
   agData.loaded = Date.now();
 }
-const agBlocked = (date, kind) => agData.blocked.find((b) => b.date === date && (b.scope === 'todos' || b.scope === kind));
-/* situação de um turno: 'off' (não tem), 'past' (já começou), 'full' (lotado) ou o número de vagas livres */
+/* turno do bloqueio: 'dia' (dia inteiro), 'manha' ou 'tarde' (bloqueios antigos não têm turno = dia inteiro) */
+const blShift = (b) => b.shift || 'dia';
+const blFor = (b, date, kind) => b.date === date && (b.scope === 'todos' || b.scope === kind);
+const agBlocked = (date, kind) => agData.blocked.find((b) => blFor(b, date, kind) && blShift(b) === 'dia');
+const agShiftBlocked = (date, kind, shift) => agData.blocked.find((b) => blFor(b, date, kind) && [shift, 'dia'].includes(blShift(b)));
+/* situação de um turno: 'off' (não tem), 'past' (já começou), 'blocked' (bloqueado), 'full' (lotado) ou o número de vagas livres */
 function agShiftState(kind, date, shift) {
   const k = AG.kinds[kind]; if (!(k.days[dow(date)] || []).includes(shift)) return 'off';
   const now = agNow();
   if (date < now.date || (date === now.date && now.min >= AG.shifts[shift].start)) return 'past';
+  if (agShiftBlocked(date, kind, shift)) return 'blocked';
   const free = k.cap - (agData.counts.get(`${date}|${kind}|${shift}`) || 0);
   return free > 0 ? free : 'full';
 }
@@ -258,7 +263,7 @@ function agStepHTML(id) {
   }
   if (id === 'turno') return `<div class="ag-big2">${['manha', 'tarde'].map((s) => {
     const st = agShiftState(agForm.kind, agForm.date, s), ok = typeof st === 'number';
-    const note = st === 'off' ? 'Sem atendimento' : st === 'past' ? 'Já começou' : st === 'full' ? 'Lotado' : `${st} ${st === 1 ? 'vaga livre' : 'vagas livres'}`;
+    const note = st === 'off' ? 'Sem atendimento' : st === 'past' ? 'Já começou' : st === 'blocked' ? 'Bloqueado' : st === 'full' ? 'Lotado' : `${st} ${st === 1 ? 'vaga livre' : 'vagas livres'}`;
     const col = s === 'manha' ? ['#fbbf24', '#f97316'] : ['#f472b6', '#7c3aed'];
     return `<button type="button" class="ag-tile ${agForm.shift === s ? 'on' : ''}" data-shift="${s}" ${ok ? '' : 'disabled'} style="--a:${col[0]};--b:${col[1]}">
       <span class="ag-tile-ico"><i data-icon="${s === 'manha' ? 'sun' : 'clock'}"></i></span>
@@ -493,8 +498,9 @@ function renderAgendaAdmin(view) {
           <h3><i data-icon="lock"></i>Datas bloqueadas</h3>
           <p class="ag-desc">Feriados ou fechamento do polo: o site não aceita agendamentos nesses dias.</p>
           <div class="aa-block-form">
-            <label class="ag-field"><span>Data</span><input type="date" id="bl-d" min="${now}"></label>
+            <label class="ag-field full"><span>Data</span><input type="date" id="bl-d" min="${now}"></label>
             <label class="ag-field"><span>Para</span><select id="bl-s"><option value="todos">Tudo</option><option value="prova">Só provas</option><option value="tutoria">Só tutorias</option></select></label>
+            <label class="ag-field"><span>Turno</span><select id="bl-t"><option value="dia">Dia inteiro</option><option value="manha">Só manhã</option><option value="tarde">Só tarde</option></select></label>
             <label class="ag-field full"><span>Motivo (opcional)</span><input id="bl-r" maxlength="80" placeholder="Ex.: Feriado municipal"></label>
             <button class="btn-dark full" type="button" id="bl-go"><i data-icon="lock"></i>Bloquear data</button>
           </div>
@@ -537,19 +543,23 @@ function renderAgendaAdmin(view) {
     $('#ag-list').addEventListener('click', agAction);
     $('#ag-blocks').addEventListener('click', async (e) => {
       const b = e.target.closest('[data-unblock]'); if (!b) return;
-      const [date, scope] = b.dataset.unblock.split('|');
-      const { error } = await sb.from('blocked_dates').delete().eq('date', date).eq('scope', scope);
+      const [date, scope, shift] = b.dataset.unblock.split('|');
+      let q = sb.from('blocked_dates').delete().eq('date', date).eq('scope', scope);
+      if (shift) q = q.eq('shift', shift);
+      const { error } = await q;
       if (error) return toast(authError(error));
-      toast('Data desbloqueada'); agReload();
+      toast(shift && shift !== 'dia' ? 'Turno desbloqueado' : 'Data desbloqueada'); agReload();
     });
     $('#bl-go').addEventListener('click', async () => {
-      const date = $('#bl-d').value, scope = $('#bl-s').value, reason = $('#bl-r').value.trim();
+      const date = $('#bl-d').value, scope = $('#bl-s').value, shift = $('#bl-t').value, reason = $('#bl-r').value.trim();
       if (!date) return toast('Escolha a data para bloquear.');
-      const { error } = await sb.from('blocked_dates').insert({ date, scope, reason });
-      if (error) return toast(/duplicate/i.test(error.message) ? 'Essa data já está bloqueada.' : authError(error));
-      const busy = agAdm.list.filter((a) => a.date === date && agActive(a) && (scope === 'todos' || a.kind === scope)).length;
-      toast(busy ? `Data bloqueada. Atenção: ${busy} agendamento(s) já marcados nesse dia.` : 'Data bloqueada');
-      $('#bl-d').value = ''; $('#bl-r').value = ''; agReload();
+      const row = { date, scope, reason }; if (shift !== 'dia') row.shift = shift; // dia inteiro funciona mesmo sem o script 41
+      const { error } = await sb.from('blocked_dates').insert(row);
+      if (error) return toast(/duplicate/i.test(error.message) ? (shift === 'dia' ? 'Essa data já está bloqueada.' : 'Esse turno já está bloqueado.') : /shift/i.test(error.message) ? 'Falta rodar o script 41 no Supabase para bloquear por turno.' : authError(error));
+      const busy = agAdm.list.filter((a) => a.date === date && agActive(a) && (scope === 'todos' || a.kind === scope) && (shift === 'dia' || a.shift === shift)).length;
+      const what = shift === 'dia' ? 'Data bloqueada' : `${AG.shifts[shift].label} bloqueada`;
+      toast(busy ? `${what}. Atenção: ${busy} agendamento(s) já marcados${shift === 'dia' ? ' nesse dia' : ' nesse turno'}.` : what);
+      $('#bl-d').value = ''; $('#bl-r').value = ''; $('#bl-t').value = 'dia'; agReload();
     });
     $('#rp-open').addEventListener('click', () => $('#rp-dlg').showModal());
     $('#rp-go').addEventListener('click', () => { $('#rp-dlg').close(); agReport($('#rp-d1').value, $('#rp-d2').value, $('#rp-k').value); });
@@ -615,10 +625,12 @@ function agDraw() {
     const bl = (agAdm.blocked || []).filter((b) => b.date === d);
     const cols = kinds.map((k) => {
       const shifts = AG.kinds[k].days[dow(d)];
-      const kb = bl.find((b) => b.scope === 'todos' || b.scope === k);
+      const kbs = bl.filter((b) => b.scope === 'todos' || b.scope === k);
+      const kb = kbs.find((b) => blShift(b) === 'dia');
+      const sb_ = (s) => kbs.find((b) => blShift(b) === s);
       if (!shifts) return `<div class="aa-k off"><span class="ag-tag t-${k}">${AG.kinds[k].short}</span><em>Sem atendimento</em></div>`;
       if (kb) return `<div class="aa-k off"><span class="ag-tag t-${k}">${AG.kinds[k].short}</span><em><i data-icon="lock"></i>Bloqueado${kb.reason ? ' · ' + esc(kb.reason) : ''}</em></div>`;
-      return `<div class="aa-k"><span class="ag-tag t-${k}">${AG.kinds[k].short}</span>${shifts.map((s) => `<span class="aa-s"><span>${AG.shifts[s].label}</span>${bar(used(d, k, s), AG.kinds[k].cap)}</span>`).join('')}</div>`;
+      return `<div class="aa-k"><span class="ag-tag t-${k}">${AG.kinds[k].short}</span>${shifts.map((s) => sb_(s) ? `<span class="aa-s locked"><span>${AG.shifts[s].label}</span><em><i data-icon="lock"></i>Bloqueado${sb_(s).reason ? ' · ' + esc(sb_(s).reason) : ''}</em><b>${used(d, k, s)}/${AG.kinds[k].cap}</b></span>` : `<span class="aa-s"><span>${AG.shifts[s].label}</span>${bar(used(d, k, s), AG.kinds[k].cap)}</span>`).join('')}</div>`;
     }).join('');
     return `<button type="button" class="aa-day ${d === now ? 'today' : ''} ${agAdm.day === d ? 'on' : ''}" data-day="${d}">
       <span class="aa-date"><small>${AG_WD[dd.getDay()]}</small><b>${dd.getDate()}</b><small>${AG_MS[dd.getMonth()]}</small></span>
@@ -637,8 +649,8 @@ function agDraw() {
   $('#ag-blocks').innerHTML = (agAdm.blocked || []).filter((b) => b.date >= now).map((b) => {
     const dd = new Date(b.date + 'T12:00:00');
     return `<div class="ag-block"><span class="aa-date sm"><small>${AG_WD[dd.getDay()]}</small><b>${dd.getDate()}</b><small>${AG_MS[dd.getMonth()]}</small></span>
-    <span class="aa-bl-txt"><strong>${b.scope === 'todos' ? 'Tudo bloqueado' : b.scope === 'prova' ? 'Só provas' : 'Só tutorias'}</strong><em>${esc(b.reason || 'Sem motivo informado')}</em></span>
-    <button class="icon-btn" type="button" data-unblock="${b.date}|${b.scope}" title="Desbloquear"><i data-icon="trash"></i></button></div>`;
+    <span class="aa-bl-txt"><strong>${b.scope === 'todos' ? (blShift(b) === 'dia' ? 'Tudo bloqueado' : 'Tudo') : b.scope === 'prova' ? 'Só provas' : 'Só tutorias'}${blShift(b) === 'dia' ? '' : ` · ${AG.shifts[blShift(b)].label}`}</strong><em>${esc(b.reason || 'Sem motivo informado')}</em></span>
+    <button class="icon-btn" type="button" data-unblock="${b.date}|${b.scope}${b.shift ? '|' + b.shift : ''}" title="Desbloquear"><i data-icon="trash"></i></button></div>`;
   }).join('') || '<p class="ag-desc">Nenhuma data bloqueada.</p>';
 
   // lista de alunos, agrupada por dia

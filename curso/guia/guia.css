@@ -85,7 +85,7 @@
 .gd-balao-av { flex: none; position: relative; width: 66px; height: 66px; border-radius: 20px; overflow: hidden; background: linear-gradient(150deg, var(--a), var(--b));
   box-shadow: 0 8px 18px -10px var(--b); align-self: flex-start; }
 /* zoom no rosto: a imagem é o corpo inteiro, então amplia e mostra só a parte de cima */
-.gd-balao-av img { position: absolute; left: var(--x, 50%); top: var(--y, 1%); width: var(--w, 250%); height: auto; max-width: none; transform: translateX(-50%); }
+.gd-balao-av img { position: absolute; left: var(--x, 50%); top: var(--y, 1%); width: var(--w, 250%); height: auto; max-width: none; transform: translateX(-50%); transform-origin: 50% 20%; }
 .gd-balao-nome { display: block; margin: 0 0 3px; font-size: 12.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: #2563eb; }
 .gd-balao.dica .gd-balao-nome { color: #b45309; }
 .gd-balao.ok .gd-balao-nome { color: #15803d; }
@@ -191,12 +191,13 @@
 .gd-balao.vez .gd-balao-av { box-shadow: 0 0 0 3px #6366f1; }
 
 /* humor do instrutor (sem poses próprias, o jeito de mexer muda) */
-.gd-balao[data-humor="feliz"] .gd-balao-av img { animation: gd-hum-feliz .6s cubic-bezier(.3, 1.5, .5, 1); }
+.gd-balao[data-humor="feliz"] .gd-balao-av img { animation: gd-hum-feliz .9s ease-in-out; }
 .gd-balao[data-humor="pensativo"] .gd-balao-av img { animation: gd-hum-pensa 1.4s ease-in-out; }
-.gd-balao[data-humor="comemorando"] .gd-balao-av img { animation: gd-hum-festa .5s ease-in-out 3; }
-@keyframes gd-hum-feliz { 0% { transform: translateX(-50%); } 40% { transform: translateX(-50%) translateY(-8%); } 100% { transform: translateX(-50%); } }
-@keyframes gd-hum-pensa { 0%, 100% { transform: translateX(-50%) rotate(0); } 30%, 70% { transform: translateX(-50%) rotate(-6deg); } }
-@keyframes gd-hum-festa { 0%, 100% { transform: translateX(-50%) rotate(0); } 25% { transform: translateX(-50%) rotate(-7deg) translateY(-4%); } 75% { transform: translateX(-50%) rotate(7deg) translateY(-4%); } }
+.gd-balao[data-humor="comemorando"] .gd-balao-av img { animation: gd-hum-festa 1.2s ease-in-out 2; }
+@keyframes gd-hum-feliz { 0%, 100% { transform: translateX(-50%); } 45% { transform: translateX(-50%) translateY(-3%); } }
+@keyframes gd-hum-pensa { 0%, 100% { transform: translateX(-50%) rotate(0); } 30%, 70% { transform: translateX(-50%) rotate(-2deg); } }
+/* humor do instrutor: movimentos curtos e lentos (a foto é bem maior que o quadro, então qualquer giro aparece muito no rosto) */
+@keyframes gd-hum-festa { 0%, 100% { transform: translateX(-50%) rotate(0); } 30% { transform: translateX(-50%) rotate(-2deg) translateY(-2.5%); } 70% { transform: translateX(-50%) rotate(2deg) translateY(-2.5%); } }
 
 /* anel discreto em volta do alvo depois de ~8 s sem mexer (igual ao do "Repetir explicação"; nada escurece) */
 .gd-pulso { position: fixed; left: 0; top: 0; opacity: 0; transition: opacity .4s; }
@@ -232,9 +233,9 @@
 .gd-card-av { position: relative; display: block; width: 96px; height: 96px; margin: 0 auto 10px; border-radius: 30px; overflow: hidden; background: linear-gradient(150deg, var(--a), var(--b));
   box-shadow: 0 14px 30px -14px var(--b); }
 .gd-card-av img { position: absolute; left: 50%; top: 2%; width: 240%; max-width: none; transform: translateX(-50%); }
-.gd-card-av[data-humor="comemorando"] img { animation: gd-hum-festa .5s ease-in-out .3s 3; }
-.gd-card-av[data-humor="feliz"] img { animation: gd-hum-feliz .7s cubic-bezier(.3, 1.5, .5, 1) .2s; }
-.gd-card-av[data-humor="pensativo"] img { animation: gd-hum-pensa 1.4s ease-in-out .2s; }
+.gd-card-av[data-humor="comemorando"] img { transform-origin: 50% 20%; animation: gd-hum-festa 1.2s ease-in-out .3s 2; }
+.gd-card-av[data-humor="feliz"] img { animation: gd-hum-feliz .9s ease-in-out .2s; }
+.gd-card-av[data-humor="pensativo"] img { transform-origin: 50% 20%; animation: gd-hum-pensa 1.6s ease-in-out .2s; }
 .gd-card-selo { display: grid; place-items: center; width: 72px; height: 72px; margin: 0 auto 10px; border-radius: 50%; background: #16a34a; color: #fff; }
 .gd-card-selo svg { width: 36px; height: 36px; }
 .gd-card-bar { display: block; height: 10px; margin: 16px 0 6px; border-radius: 99px; background: #e2e8f0; overflow: hidden; }
