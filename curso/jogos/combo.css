@@ -2393,3 +2393,17 @@ body.cd-open .cd-root { visibility: visible; }
   .cd-s-game.com-heroi .och-m { left: 90px; right: 92px; }
   .cd-s-game.com-heroi .och-char { width: 100px; }
 }
+/* número das jogadas: maior, com a cor de --mc (verde com folga → amarelo → laranja → vermelho nas últimas),
+   brilho na mesma cor, o anel acompanha a cor e o número dá um pulinho a cada jogada */
+.cd-s-game.com-heroi .och-mov .a { stroke: var(--mc, var(--h1)); filter: drop-shadow(0 0 4px var(--mc, var(--h1))); transition: stroke-dasharray .5s cubic-bezier(.3, 1.2, .5, 1), stroke .6s, filter .6s; }
+.cd-s-game.com-heroi .oc-swap.solto .oc-info.oc-hero .och-mov { gap: 0; background: radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--mc, #fff) 22%, rgba(10, 6, 30, .7)), rgba(10, 6, 30, .72) 70%); }
+.cd-s-game.com-heroi .oc-swap.solto .oc-info.oc-hero .och-mov b { margin-top: 4px; font-size: 36px; font-weight: 900; line-height: .85; letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--mc, #fff); text-shadow: 0 0 10px color-mix(in srgb, var(--mc, #fff) 70%, transparent), 0 2px 0 rgba(0, 0, 0, .35); transition: color .6s; }
+.cd-s-game.com-heroi .oc-swap.solto .oc-info.oc-hero .och-mov small { margin-top: 3px; padding: 1px 6px; border-radius: 99px; font-size: 7.5px; font-weight: 900; letter-spacing: .14em; color: rgba(255, 255, 255, .9); background: rgba(255, 255, 255, .12); }
+.cd-s-game.com-heroi .oc-swap.solto .oc-info.oc-hero .och-mov.low b { color: var(--mc); animation: ochUltimas .9s ease-in-out infinite; }
+.cd-s-game.com-heroi .och-mov.low .a { stroke: var(--mc); filter: drop-shadow(0 0 6px var(--mc)); }
+.cd-s-game.com-heroi .och-mov b.tic { animation: ochTic .42s cubic-bezier(.3, 1.6, .5, 1); }
+.cd-s-game.com-heroi .och-mov.low b.tic { animation: ochTic .42s cubic-bezier(.3, 1.6, .5, 1), ochUltimas .9s .42s ease-in-out infinite; }
+@keyframes ochTic { 0% { scale: 1; } 35% { scale: 1.25; } 100% { scale: 1; } }
+@keyframes ochUltimas { 50% { scale: 1.08; text-shadow: 0 0 16px var(--mc), 0 2px 0 rgba(0, 0, 0, .35); } }
+@media (max-width: 359px) { .cd-s-game.com-heroi .oc-swap.solto .oc-info.oc-hero .och-mov b { font-size: 30px; } .cd-s-game.com-heroi .oc-swap.solto .oc-info.oc-hero .och-mov small { font-size: 6.5px; padding: 1px 4px; } }
+@media (prefers-reduced-motion: reduce) { .cd-s-game.com-heroi .och-mov b.tic, .cd-s-game.com-heroi .oc-swap.solto .oc-info.oc-hero .och-mov.low b { animation: none; } }

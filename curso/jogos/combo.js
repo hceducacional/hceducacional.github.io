@@ -1638,8 +1638,12 @@
         if (n > 2) { objPag = (objPag + 1) % Math.ceil(n / 2); objPagina(true); }
       }, 3200);
       function hud() {
-        s.querySelector('#cd-mov').textContent = mov;
+        const movEl = s.querySelector('#cd-mov');
+        if (movEl.textContent !== String(mov)) { movEl.textContent = mov; movEl.classList.remove('tic'); void movEl.offsetWidth; movEl.classList.add('tic'); } // o número dá um pulinho quando muda
         s.querySelector('.cd-mov').classList.toggle('low', mov <= 5);
+        // cor das jogadas: verde com folga, passa por amarelo e laranja e chega ao vermelho nas últimas
+        const folga = Math.max(0, Math.min(1, (mov - 3) / Math.max(1, lv.mov - 3))) ** .8; // muda aos poucos desde a 1ª jogada
+        s.style.setProperty('--mc', `hsl(${Math.round(folga * 135)} 92% ${Math.round(60 + folga * 4)}%)`);
         const arc = s.querySelector('#och-arc'); if (arc) arc.style.strokeDasharray = `${Math.max(0, Math.min(100, (mov / lv.mov) * 100)).toFixed(1)} 100`;
         s.querySelector('#cd-objs').innerHTML = objHTML(lv, M, O, pts13());
         objPagina(false);
