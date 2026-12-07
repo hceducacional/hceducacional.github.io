@@ -1468,7 +1468,7 @@
       const PERS = window.HC_loja?.equipped?.('personagem'), HAB = PERS?.match?.pecas ? PERS.match : null;
       const heroiHTML = () => `<i class="och-bg" aria-hidden="true"><i class="och-glow"></i><i class="och-ray"></i><i class="och-dots"></i></i>
               <div class="och-l"><div class="cd-mov och-mov"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="t" cx="32" cy="32" r="28"/><circle class="a" id="och-arc" cx="32" cy="32" r="28" pathLength="100"/></svg><b id="cd-mov">${mov}</b><small>jogadas</small></div>
-                <span class="och-fase">Fase ${n} · ${esc(z.nome)}</span></div>
+                <span class="och-fase"><b>Fase ${n}</b><small>${esc(z.nome)}</small></span></div>
               <div class="och-m"><small class="och-k">Objetivos</small><div class="cd-objs" id="cd-objs"></div>
                 <div class="och-carga"><span class="och-pcs">${HAB.pecas.map((t) => `<img src="${IMG3D(t)}" alt="">`).join('')}</span><i class="och-trk"><i class="och-fill" id="och-fill"></i></i><b class="och-n" id="och-n">0/${HAB.carga}</b></div></div>
               <span class="och-buff" id="och-buff" hidden></span>

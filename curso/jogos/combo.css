@@ -2370,3 +2370,26 @@ body.cd-open .cd-root { visibility: visible; }
 .cd-s-game.com-heroi .oc-swap:has(.oc-hero.pronto) { box-shadow: inset 0 0 0 2px var(--h1), inset 0 -10px 30px color-mix(in srgb, var(--h1) 45%, transparent), 0 0 26px color-mix(in srgb, var(--h1) 70%, transparent), 0 12px 30px rgba(0, 0, 0, .45); animation: ochPronto 1s ease-in-out infinite alternate; }
 .cd-s-game.com-heroi .oc-swap:has(.oc-hero.ativa) { animation: ochFlash .8s ease-out; }
 @media (prefers-reduced-motion: reduce) { .cd-s-game.com-heroi .oc-swap.solto { animation: none; } }
+/* jogadas e nome da fase maiores no banner (pedido do usuário): anel maior, número grande e a fase em 2 linhas */
+.och-fase b, .och-fase small { display: block; overflow: hidden; text-overflow: ellipsis; }
+.cd-s-game.com-heroi .och-l { left: 0; width: 100px; gap: 5px; }
+.cd-s-game.com-heroi .oc-swap.solto .oc-info.oc-hero .och-mov { width: 80px; height: 80px; background: rgba(10, 6, 30, .55); }
+.cd-s-game.com-heroi .och-mov circle { stroke-width: 6; }
+.cd-s-game.com-heroi .oc-swap.solto .oc-info.oc-hero .och-mov b { font-size: 34px; letter-spacing: -.02em; }
+.cd-s-game.com-heroi .oc-swap.solto .oc-info.oc-hero .och-mov small { margin-top: 1px; font-size: 9px; font-weight: 900; }
+.cd-s-game.com-heroi .och-fase { max-width: 100px; text-align: center; text-transform: none; letter-spacing: 0; line-height: 1.1; }
+.cd-s-game.com-heroi .och-fase b { font-size: 13px; font-weight: 900; letter-spacing: .03em; text-transform: uppercase; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .35); }
+.cd-s-game.com-heroi .och-fase small { font-size: 10.5px; font-weight: 800; color: color-mix(in srgb, var(--h1) 55%, #fff); }
+.cd-s-game.com-heroi .oc-swap.solto .oc-info.oc-hero { height: 128px; }
+.cd-s-game.com-heroi .och-m { left: 108px; }
+/* celulares estreitos (até 359 px): anel um pouco menor para os objetivos não ficarem espremidos */
+@media (max-width: 359px) {
+  .cd-s-game.com-heroi .och-l { width: 84px; }
+  .cd-s-game.com-heroi .oc-swap.solto .oc-info.oc-hero .och-mov { width: 68px; height: 68px; }
+  .cd-s-game.com-heroi .oc-swap.solto .oc-info.oc-hero .och-mov b { font-size: 28px; }
+  .cd-s-game.com-heroi .och-fase { max-width: 84px; }
+  .cd-s-game.com-heroi .och-fase b { font-size: 12px; }
+  .cd-s-game.com-heroi .och-fase small { font-size: 9.5px; }
+  .cd-s-game.com-heroi .och-m { left: 90px; right: 92px; }
+  .cd-s-game.com-heroi .och-char { width: 100px; }
+}
