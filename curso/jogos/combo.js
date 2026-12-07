@@ -421,6 +421,21 @@
     const J = window.HC_jogos;
     view.innerHTML = `<div class="cd-root" id="cd-root"><div class="cd-dev" id="cd-dev"></div></div>`;
     const root = view.querySelector('#cd-root'), dev = root.querySelector('#cd-dev');
+    /* tamanho fixo da arte: no celular o jogo é desenhado sempre com 430 px de largura (igual ao
+       "aparelho" do computador) e a tela inteira é ampliada/reduzida por igual, sem reorganizar nada */
+    const LARG = 430;
+    const ajustaEscala = () => {
+      if (!root.isConnected) return ro?.disconnect();
+      const w = root.clientWidth, cel = w > 0 && w < 700, e = cel ? w / LARG : 1;
+      root.classList.toggle('esc', cel); root.style.setProperty('--oc-s', e.toFixed(4));
+      // a distância da barra do site (--tb-top) também é dividida pela escala, para cair no mesmo lugar da tela
+      const tb = getComputedStyle(document.documentElement).getPropertyValue('--tb-top').trim();
+      if (tb && cel) dev.style.setProperty('--tb-top', `calc((${tb}) / var(--oc-s, 1))`); else dev.style.removeProperty('--tb-top');
+    };
+    const ro = window.ResizeObserver ? new ResizeObserver(ajustaEscala) : null;
+    ro?.observe(root); ajustaEscala();
+    // medidas da tela (getBoundingClientRect) já vêm na escala; para posicionar dentro do jogo, divide por ela
+    const escTela = () => parseFloat(root.style.getPropertyValue('--oc-s')) || 1;
     document.body.classList.add('cd-open');
     // topo do iPhone: enquanto o jogo está aberto, a faixa da hora/bateria (que o iOS desfoca) fica
     // com a cor do céu do jogo, para o desfoque se misturar ao fundo; ao sair, volta como estava
@@ -690,7 +705,7 @@
         SOM.decola(); musicaPara('jogar');
         const b = e.currentTarget.getBoundingClientRect(), d = dev.getBoundingClientRect();
         const w = document.createElement('div'); w.className = 'cd-warp';
-        w.style.setProperty('--wx', `${b.left + b.width / 2 - d.left}px`); w.style.setProperty('--wy', `${b.top + b.height / 2 - d.top}px`);
+        w.style.setProperty('--wx', `${(b.left + b.width / 2 - d.left) / escTela()}px`); w.style.setProperty('--wy', `${(b.top + b.height / 2 - d.top) / escTela()}px`);
         w.innerHTML = Array.from({ length: 22 }, (_, i) => `<i style="--a:${i * (360 / 22) + (i % 3) * 5}deg;--l:${(i * 7) % 4}"></i>`).join('');
         s.classList.add('cd-go'); s.appendChild(w);
         later(() => mapa(undefined, true), 640);
@@ -1671,7 +1686,7 @@
       function xpVoa(de) {
         const a = de.getBoundingClientRect(), b = s.getBoundingClientRect(), e = document.createElement('span');
         e.className = 'cd-xpfly'; e.innerHTML = `+${XP_ESTRELA}<small>XP</small>`;
-        e.style.left = (a.left - b.left + a.width / 2) + 'px'; e.style.top = (a.top - b.top) + 'px';
+        e.style.left = (a.left - b.left + a.width / 2) / escTela() + 'px'; e.style.top = (a.top - b.top) / escTela() + 'px';
         s.appendChild(e); setTimeout(() => e.remove(), 1500);
       }
       let filaMoedas = Promise.resolve();
@@ -1694,8 +1709,8 @@
         card.classList.add('ganha'); SOM.moeda(); vibra(15); // 2) o dinheiro entra
         await sleep(300);
         const sb0 = s.getBoundingClientRect(), a = de.getBoundingClientRect(), b = alvo.getBoundingClientRect();
-        const x0 = a.left + a.width / 2 - sb0.left, y0 = a.top + a.height / 2 - sb0.top;
-        const x1 = b.left + b.width / 2 - sb0.left, y1 = b.top + b.height / 2 - sb0.top;
+        const k = escTela(), x0 = (a.left + a.width / 2 - sb0.left) / k, y0 = (a.top + a.height / 2 - sb0.top) / k;
+        const x1 = (b.left + b.width / 2 - sb0.left) / k, y1 = (b.top + b.height / 2 - sb0.top) / k;
         const N = 7, parte = valor / N;
         await new Promise((ok) => {
           let falta = N;
@@ -1938,7 +1953,7 @@
       function banner(t, cls = '', ms = 1500) {
         const b = s.querySelector('#cd-banner');
         const sr = s.getBoundingClientRect(), br = board.getBoundingClientRect();
-        if (br.height) b.style.top = (br.top - sr.top + br.height / 2) + 'px'; // centro do tabuleiro
+        if (br.height) b.style.top = (br.top - sr.top + br.height / 2) / escTela() + 'px'; // centro do tabuleiro
         b.className = 'cd-banner ' + cls; b.innerHTML = `<i class="bn-shine" aria-hidden="true"></i>${t}`;
         void b.offsetWidth; b.classList.add('in');
         clearTimeout(b._t); b._t = setTimeout(() => { b.classList.remove('in'); b.classList.add('out'); }, ms);
@@ -2052,7 +2067,7 @@
       }
 
       /* ---------- toque e arraste ---------- */
-      const casa = (e) => { const b = board.getBoundingClientRect(); return [Math.floor((e.clientY - b.top) / cell), Math.floor((e.clientX - b.left) / cell)]; };
+      const casa = (e) => { const b = board.getBoundingClientRect(), k = escTela(); return [Math.floor((e.clientY - b.top) / k / cell), Math.floor((e.clientX - b.left) / k / cell)]; };
       let marcada = null;
       const marca = () => { marcada?.sel(false); marcada = null; if (sel) { const p = M.pc[sel[0]][sel[1]]; marcada = B.get(p?.id) || null; marcada?.sel(true); } };
       let toque = null;
@@ -2066,7 +2081,7 @@
       board.addEventListener('pointermove', (e) => {
         if (!toque || toque.foi) return;
         const dx = e.clientX - toque.x, dy = e.clientY - toque.y;
-        if (Math.max(Math.abs(dx), Math.abs(dy)) < cell * .32) return;
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < cell * .32 * escTela()) return;
         toque.foi = true;
         const b = Math.abs(dx) > Math.abs(dy) ? [toque.r, toque.c + Math.sign(dx)] : [toque.r + Math.sign(dy), toque.c];
         jogada([toque.r, toque.c], b);
@@ -2123,8 +2138,8 @@
         const sr = s.getBoundingClientRect(), b = btn.getBoundingClientRect();
         const fx = document.createElement('div'); fx.className = 'cd-pwfx'; fx.setAttribute('role', 'status');
         fx.style.setProperty('--pc', pw.cor);
-        fx.style.setProperty('--dx', `${b.left + b.width / 2 - (sr.left + sr.width / 2)}px`);
-        fx.style.setProperty('--dy', `${b.top + b.height / 2 - (sr.top + sr.height / 2)}px`);
+        fx.style.setProperty('--dx', `${(b.left + b.width / 2 - (sr.left + sr.width / 2)) / escTela()}px`);
+        fx.style.setProperty('--dy', `${(b.top + b.height / 2 - (sr.top + sr.height / 2)) / escTela()}px`);
         fx.innerHTML = `<i class="pwf-bg"></i><i class="pwf-rays"></i><i class="pwf-ring"></i><i class="pwf-ring r2"></i>
           ${Array.from({ length: 12 }, (_, i) => `<i class="pwf-sp" style="--a:${i * 30 + (i % 2) * 12}deg;--d:${90 + (i % 3) * 36}px"></i>`).join('')}
           <img class="pwf-ic" src="${PW_IMG(pw)}" alt="">
@@ -2338,7 +2353,7 @@
               if (alvo) feitos.push(alvo);
             }
             const fr = fx.getBoundingClientRect(), cr = el.querySelector('.och-char').getBoundingClientRect();
-            const ox = cr.left + cr.width * .5 - fr.left, oy = cr.top + cr.height * .45 - fr.top;
+            const ox = (cr.left + cr.width * .5 - fr.left) / escTela(), oy = (cr.top + cr.height * .45 - fr.top) / escTela();
             for (const [r, c] of feitos) {
               const [x, y] = centro(r, c);
               fxAdd('och-mira', `left:${x}px;top:${y}px;--sz:${cell * 3}px`, 650); SOM.ui();
