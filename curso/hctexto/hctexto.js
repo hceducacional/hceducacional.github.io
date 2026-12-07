@@ -4,7 +4,7 @@
    Cada controle tem um data-guia fixo para o cursor-guia encontrar:
      nome-arquivo · fonte · tamanho · negrito · italico · sublinhado · cor (cor-<nome>)
      realce (realce-<nome>, realce-nenhum) · alinhar-esquerda/centro/direita/justificar
-     lista · tabela · linha-mais · linha-menos · tabela-excluir · imagem · desfazer · refazer
+     lista · lista-numerada · tabela · linha-mais · linha-menos · coluna-mais · coluna-menos · tabela-excluir · imagem · desfazer · refazer
      folha (a área de escrever) · figura · alca (alça de redimensionar) · legenda
    Uso:
      const ed = await HC_texto.criar(caixa, { conteudo, nome, aoMudar, aoColarGrande, aoPedirImagem });
@@ -69,6 +69,7 @@
     right: SVG('<path d="M21 12H9M21 18H7M21 6H3"/>'),
     justify: SVG('<path d="M3 12h18M3 18h18M3 6h18"/>'),
     list: SVG('<path d="M3 12h.01M3 18h.01M3 6h.01M8 12h13M8 18h13M8 6h13"/>', 2.2),
+    ordered: SVG('<path d="M10 12h11M10 18h11M10 6h11M4 10h2M4 6h1v4M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/>'),
     table: SVG('<path d="M12 3v18"/><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18M3 15h18"/>'),
     image: SVG('<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>'),
     undo: SVG('<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>'),
@@ -207,20 +208,22 @@
       ${bt('alinhar-esquerda', IC.left, 'Alinhar à esquerda')}${bt('alinhar-centro', IC.center, 'Centralizar')}${bt('alinhar-direita', IC.right, 'Alinhar à direita')}${bt('alinhar-justificar', IC.justify, 'Justificar')}
     </div>
     <div class="hc-g">
-      ${bt('lista', IC.list, 'Lista com marcadores')}${bt('tabela', IC.table, 'Inserir tabela')}${bt('imagem', IC.image, 'Inserir imagem')}
+      ${bt('lista', IC.list, 'Lista com marcadores')}${bt('lista-numerada', IC.ordered, 'Lista numerada')}${bt('tabela', IC.table, 'Inserir tabela')}${bt('imagem', IC.image, 'Inserir imagem')}
     </div>
     <div class="hc-g hc-g-tab">
       <button type="button" class="hc-b hc-bt" data-guia="linha-mais" title="Adicionar linha">${IC.plus}<span>Linha</span></button>
       <button type="button" class="hc-b hc-bt" data-guia="linha-menos" title="Remover linha">${IC.minus}<span>Linha</span></button>
+      <button type="button" class="hc-b hc-bt" data-guia="coluna-mais" title="Adicionar coluna">${IC.plus}<span>Coluna</span></button>
+      <button type="button" class="hc-b hc-bt" data-guia="coluna-menos" title="Remover coluna">${IC.minus}<span>Coluna</span></button>
       ${bt('tabela-excluir', IC.trash, 'Excluir tabela')}
     </div>`;
 
   /* ---------- leitura do documento (o roteiro usa para conferir cada passo) ----------
-     Cada bloco: { tipo, texto, pos, alinhar, tamMin, tamMax, negrito, italico, cores[], realces[],
-                   itens (lista), linhas/colunas/cabecalho/preenchidas (tabela), legenda/italicoLegenda/largura (figura) } */
+     Cada bloco: { tipo, texto, pos, alinhar, tamMin, tamMax, negrito, italico, cores[], realces[], fontes[],
+                   itens (lista e lista numerada), linhas/colunas/cabecalho/celulas/preenchidas (tabela), legenda/italicoLegenda/largura (figura) } */
   const PRETO = /^(#000(000)?|black|rgb\(0, ?0, ?0\))$/i;
   function corrida(no) {
-    const r = { tamMin: Infinity, tamMax: 0, negrito: true, italico: true, cores: new Set(), realces: new Set(), temTexto: false };
+    const r = { tamMin: Infinity, tamMax: 0, negrito: true, italico: true, cores: new Set(), realces: new Set(), fontes: new Set(), temTexto: false };
     no.descendants((n) => {
       if (!n.isText || !n.text.trim()) return;
       r.temTexto = true;
@@ -230,21 +233,23 @@
       if (!n.marks.some((m) => m.type.name === 'bold')) r.negrito = false;
       if (!n.marks.some((m) => m.type.name === 'italic')) r.italico = false;
       r.cores.add(ts.color && !PRETO.test(ts.color) ? ts.color.toLowerCase() : 'preto');
+      r.fontes.add(ts.fontFamily || 'Arial');
       const h = n.marks.find((m) => m.type.name === 'highlight');
       if (h) r.realces.add(String(h.attrs.color || '#fef08a').toLowerCase());
     });
     if (!r.temTexto) { r.tamMin = r.tamMax = TAM_PADRAO; r.negrito = r.italico = false; }
-    return { ...r, cores: [...r.cores], realces: [...r.realces] };
+    return { ...r, cores: [...r.cores], realces: [...r.realces], fontes: [...r.fontes] };
   }
   function analisar(ed) {
     const blocos = [];
     ed.state.doc.forEach((n, pos) => {
       const b = { tipo: n.type.name, no: n, pos, texto: n.textContent.trim(), alinhar: n.attrs.textAlign || 'left', ...corrida(n) };
       b.colorido = b.temTexto && !b.cores.includes('preto');
-      if (b.tipo === 'bulletList') b.itens = [...Array(n.childCount)].map((_, i) => n.child(i).textContent.trim()).filter(Boolean).length;
+      if (b.tipo === 'bulletList' || b.tipo === 'orderedList') b.itens = [...Array(n.childCount)].map((_, i) => n.child(i).textContent.trim()).filter(Boolean).length;
       if (b.tipo === 'table') {
         b.linhas = n.childCount; b.colunas = n.firstChild?.childCount || 0;
         b.cabecalho = n.firstChild ? [...Array(n.firstChild.childCount)].map((_, i) => n.firstChild.child(i).textContent.trim()) : [];
+        b.celulas = [...Array(n.childCount)].map((_, i) => { const l = n.child(i); return [...Array(l.childCount)].map((__, j) => l.child(j).textContent.trim()); });
         b.preenchidas = [...Array(Math.max(0, n.childCount - 1))].filter((_, i) => { const l = n.child(i + 1); return [...Array(l.childCount)].every((__, j) => l.child(j).textContent.trim()); }).length;
       }
       if (b.tipo === 'figura') { b.legenda = n.textContent.trim(); b.italicoLegenda = b.temTexto && b.italico; b.largura = n.attrs.largura; b.credito = n.attrs.credito; }
@@ -277,7 +282,7 @@
     const editor = new T.Editor({
       element: folhaW,
       extensions: [
-        T.StarterKit.configure({ heading: false, codeBlock: false, code: false, blockquote: false, horizontalRule: false, strike: false, orderedList: false, dropcursor: { color: '#3b82f6', width: 3 } }),
+        T.StarterKit.configure({ heading: false, codeBlock: false, code: false, blockquote: false, horizontalRule: false, strike: false, dropcursor: { color: '#3b82f6', width: 3 } }),
         T.TextStyle, T.Color, T.FontFamily, TamanhoFonte, T.Underline,
         T.Highlight.configure({ multicolor: true }),
         T.TextAlign.configure({ types: ['paragraph'], alignments: ['left', 'center', 'right', 'justify'] }),
@@ -324,6 +329,23 @@
       onSelectionUpdate: () => pintaBarra(),
     });
     const ed = editor;
+    /* a última seleção do aluno: se ela sumir sem ele clicar ou digitar no texto (o navegador às vezes
+       desfaz a seleção quando o mouse sai da folha), os botões de formatar usam essa seleção guardada */
+    let guardada = null;
+    const esquece = () => { guardada = null; };
+    ed.view.dom.addEventListener('mousedown', esquece, true);
+    ed.view.dom.addEventListener('keydown', (e) => { if (!/^(Control|Meta|Shift|Alt)$/.test(e.key)) esquece(); }, true);
+    ed.on('transaction', ({ transaction: tr }) => {
+      const s = ed.state.selection;
+      if (!s.empty) guardada = { from: s.from, to: s.to, t: Date.now() };
+      else if (tr.docChanged) guardada = null;
+    });
+    const recupera = () => {
+      const s = ed.state.selection;
+      if (!s.empty || !guardada || Date.now() - guardada.t > 120000 || guardada.to > ed.state.doc.content.size) return;
+      try { ed.commands.setTextSelection({ from: guardada.from, to: guardada.to }); } catch {}
+    };
+    const FORMATA = /^(negrito|italico|sublinhado|alinhar-|lista|cor-|minha-cor-|realce-)/;
     /* drop de dado próprio: o navegador só solta se o dragover for aceito */
     ed.view.dom.addEventListener('dragover', (e) => { const ts = e.dataTransfer?.types || []; if (ts.includes('application/x-hc-img') || ts.includes('Files')) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } });
 
@@ -337,7 +359,9 @@
     tb.addEventListener('mousedown', (e) => { if (e.target.closest('button')) e.preventDefault(); }); // não perde a seleção do texto
     tb.addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b) return;
-      const g = b.dataset.guia, c = ed.chain().focus();
+      const g = b.dataset.guia;
+      if (FORMATA.test(g || '')) recupera();
+      const c = ed.chain().focus();
       if (b.dataset.cor) { c.setColor(b.dataset.cor).run(); fechaPops(); return; }
       if ('realce' in b.dataset) { (b.dataset.realce ? c.setHighlight({ color: b.dataset.realce }) : c.unsetHighlight()).run(); fechaPops(); return; }
       switch (g) {
@@ -351,9 +375,12 @@
         case 'alinhar-direita': c.setTextAlign('right').run(); break;
         case 'alinhar-justificar': c.setTextAlign('justify').run(); break;
         case 'lista': c.toggleBulletList().run(); break;
+        case 'lista-numerada': c.toggleOrderedList().run(); break;
         case 'tabela': c.insertTable({ rows: 3, cols: 2, withHeaderRow: true }).run(); break;
         case 'linha-mais': c.addRowAfter().run(); break;
         case 'linha-menos': c.deleteRow().run(); break;
+        case 'coluna-mais': c.addColumnAfter().run(); break;
+        case 'coluna-menos': c.deleteColumn().run(); break;
         case 'tabela-excluir': c.deleteTable().run(); break;
         case 'imagem': o.aoPedirImagem?.(); break;
         case 'cor': case 'realce': {
@@ -365,8 +392,8 @@
     });
     document.addEventListener('pointerdown', fora, true);
     function fora(e) { if (!e.target.closest?.('.hc-pop-w')) fechaPops(); }
-    tb.querySelector('[data-guia="fonte"]').addEventListener('change', (e) => ed.chain().focus().setFontFamily(e.target.value).run());
-    tb.querySelector('[data-guia="tamanho"]').addEventListener('change', (e) => ed.chain().focus().setFontSize(`${e.target.value}pt`).run());
+    tb.querySelector('[data-guia="fonte"]').addEventListener('change', (e) => { recupera(); ed.chain().focus().setFontFamily(e.target.value).run(); });
+    tb.querySelector('[data-guia="tamanho"]').addEventListener('change', (e) => { recupera(); ed.chain().focus().setFontSize(`${e.target.value}pt`).run(); });
 
     /* estado dos botões conforme o texto onde o cursor está */
     let pb = 0;
@@ -377,7 +404,7 @@
         const on = (g, v) => tb.querySelector(`[data-guia="${g}"]`)?.classList.toggle('on', !!v);
         on('negrito', ed.isActive('bold')); on('italico', ed.isActive('italic')); on('sublinhado', ed.isActive('underline'));
         for (const a of ['left', 'center', 'right', 'justify']) on(`alinhar-${{ left: 'esquerda', center: 'centro', right: 'direita', justify: 'justificar' }[a]}`, ed.isActive({ textAlign: a }));
-        on('lista', ed.isActive('bulletList'));
+        on('lista', ed.isActive('bulletList')); on('lista-numerada', ed.isActive('orderedList'));
         const ts = ed.getAttributes('textStyle');
         tb.querySelector('[data-guia="fonte"]').value = ts.fontFamily && FONTES.includes(ts.fontFamily) ? ts.fontFamily : 'Arial';
         const tam = parseInt(ts.fontSize, 10) || TAM_PADRAO;

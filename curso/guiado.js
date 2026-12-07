@@ -14,7 +14,22 @@
   const U = window.HC_praticas.util;
   const { esc, fmt, I, MOEDA } = U;
   /* qual roteiro cada atividade usa no Modo Guiado */
-  const ROTEIROS = { 'AP-01': { arquivo: 'curso/roteiros/ap01-guiado.js', id: 'ap01-guiado' } };
+  /* checklist ao lado do editor: cada item é marcado pelo passo do roteiro que tem "marca" */
+  const CHECK_AP01 = [
+    ['tema', 'Escolhi o tema'], ['fontes', 'Pesquisei em 3 fontes'], ['titulo', 'Título chamativo'],
+    ['subs', '3 subtítulos coloridos'], ['palavras', 'Resumo com as minhas palavras'], ['imgs', '3 imagens com legenda'],
+    ['realce', 'Marca-texto amarelo'], ['lista', 'Lista e tabela'], ['fontesFim', 'Fontes no final'],
+  ];
+  const CHECK_AP02 = [
+    ['s1', 'Lista de compras'], ['s2', 'Bilhete'], ['s3', 'Aviso'], ['s4', 'Carta formal'], ['s5', 'Convite'],
+    ['s6', 'E-mail'], ['s7', 'Tabela de preços'], ['s8', 'Telefones úteis'], ['s9', 'Horário de estudos'], ['s10', 'Receita'],
+    ['s11', 'Passo a passo'], ['s12', 'Poema'], ['s13', 'Notícia'], ['s14', 'Currículo'], ['s15', 'Relatório'],
+  ];
+  /* qual roteiro cada atividade usa no Modo Guiado (pesquisar: false esconde o painel Pesquisar) */
+  const ROTEIROS = {
+    'AP-01': { arquivo: 'curso/roteiros/ap01-guiado.js', id: 'ap01-guiado', check: CHECK_AP01 },
+    'AP-02': { arquivo: 'curso/roteiros/ap02-guiado.js', id: 'ap02-guiado', check: CHECK_AP02, pesquisar: false },
+  };
   const ARQUIVOS = ['curso/guia/telas.css', 'curso/guia/telas.js', 'curso/guia/conferir.js', 'curso/hctexto/hctexto.css', 'curso/hctexto/hctexto.js', 'curso/hctexto/pesquisar.css', 'curso/hctexto/pesquisar.js'];
 
   /* ---------- progresso ---------- */
@@ -45,12 +60,6 @@
     }, 1500);
   }
 
-  /* checklist ao lado do editor: cada item é marcado pelo passo do roteiro que tem "marca" */
-  const CHECK = [
-    ['tema', 'Escolhi o tema'], ['fontes', 'Pesquisei em 3 fontes'], ['titulo', 'Título chamativo'],
-    ['subs', '3 subtítulos coloridos'], ['palavras', 'Resumo com as minhas palavras'], ['imgs', '3 imagens com legenda'],
-    ['realce', 'Marca-texto amarelo'], ['lista', 'Lista e tabela'], ['fontesFim', 'Fontes no final'],
-  ];
   const OK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
 
   /* senha do professor para liberar as moedas no fim */
@@ -122,6 +131,7 @@
 
   /* reabrir depois de finalizada: só o resultado */
   function resultado(view, cod, load, a, st) {
+    const CHECK = ROTEIROS[cod]?.check || CHECK_AP01;
     const lista = window.HC_loja?.CATALOGO?.personagens || [];
     const p = lista.find((x) => x.id === st.instrutor);
     const r = st.resumo || {};
@@ -139,7 +149,7 @@
           <div class="pg-res-tx">
             <span class="pg-res-selo">${OK}</span>
             <small>Atividade concluída${data ? ` em ${esc(data)}` : ''}</small>
-            <h2>${esc(r.nome || 'Pesquisa e Resumo')}</h2>
+            <h2>${esc(r.nome || a.titulo)}</h2>
             ${r.tema ? `<p class="pg-res-tema">Tema: <b>${esc(r.tema)}</b></p>` : ''}
             <ul class="pg-res-num">
               <li><img src="${MOEDA}" alt="" draggable="false"><b>${moedasCom(a, st)}</b><span>Moedas HC recebidas</span></li>
@@ -161,6 +171,7 @@
   async function open(view, cod, load) {
     const a = U.ativ(cod), R = ROTEIROS[cod];
     if (!a || !R) { location.hash = '#informatica/cursos'; return; }
+    const CHECK = R.check;
     const hash = location.hash;
     const avisaPronto = () => window.HC_intro?.end(); /* tira a abertura com o logo (se ela estiver na tela) */
     const lib = U.liberar(view, a);
@@ -201,7 +212,7 @@
               <header><b>Checklist</b><span class="pg-check-n"></span></header>
               <ul>${CHECK.map(([k, t]) => `<li data-k="${k}"><i>${OK}</i><span>${t}</span></li>`).join('')}</ul>
             </section>
-            <section class="pg-card pg-pesq" id="pg-pesq" aria-label="Pesquisar"></section>
+            <section class="pg-card pg-pesq" id="pg-pesq" aria-label="Pesquisar"${R.pesquisar === false ? ' style="display:none"' : ''}></section>
           </aside>
         </div>
         <div class="pg-reli-w"><button type="button" class="pg-reli">${OK}<span>Terminei de reler</span></button></div>

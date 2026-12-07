@@ -79,8 +79,10 @@
 .pg-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; max-width: 1320px; margin: 0 auto; align-items: start; }
 .pg-ed { min-width: 0; padding: 16px; border-radius: 30px; background: #fff; box-shadow: 0 0 0 1px var(--line) inset, 0 24px 50px -34px rgba(15, 23, 42, .45); }
 .pg-lado { position: sticky; top: 90px; display: flex; flex-direction: column; gap: 12px; height: calc(100vh - 110px); min-height: 640px; }
+/* tela baixa: a coluna cresce para baixo (a página rola) em vez de espremer a pesquisa */
+.pg-lado:has(#pg-pesq:not([style*="none"])) { height: auto; min-height: max(640px, calc(100vh - 110px)); }
 .pg-card { padding: 12px; border-radius: 26px; background: #fff; box-shadow: 0 0 0 1px var(--line) inset, 0 24px 50px -34px rgba(15, 23, 42, .45); }
-.pg-pesq { flex: 1; min-height: 360px; display: flex; flex-direction: column; }
+.pg-pesq { flex: 1 0 auto; height: 560px; display: flex; flex-direction: column; }
 
 /* instrutor no alto da coluna da direita (passos do editor) */
 .pg-lado-instrutor { flex: none; }
@@ -174,6 +176,7 @@ body.pg-imersivo .hc-tb { top: 10px; }
 @media (min-width: 1101px) {
   body.pg-imersivo .pg-ed { display: flex; flex-direction: column; height: max(560px, calc(100vh - 176px)); }
   body.pg-imersivo .pg-lado { height: max(560px, calc(100vh - 176px)); min-height: 0; }
+  body.pg-imersivo .pg-lado:has(#pg-pesq:not([style*="none"])) { height: auto; min-height: max(560px, calc(100vh - 176px)); }
   body.pg-imersivo .pg-ed .hc-ed { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   body.pg-imersivo .pg-ed .hc-mesa { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
   body.pg-imersivo .pg-ed .hc-tb { position: relative; top: auto; }

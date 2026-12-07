@@ -113,11 +113,17 @@
     };
     const par = (no, extra) => new D.Paragraph({ alignment: AL[no?.attrs?.textAlign] || AL.left, spacing: { after: 120, line: 300 }, children: runs(no, extra) });
     const filhos = [];
+    let numeradas = 0;
     for (const n of doc.content || []) {
       if (n.type === 'paragraph') filhos.push(par(n));
       else if (n.type === 'bulletList') {
         (n.content || []).forEach((li) => (li.content || []).forEach((p) => {
           if (p.type === 'paragraph') filhos.push(new D.Paragraph({ numbering: { reference: 'marcadores', level: 0 }, alignment: AL[p.attrs?.textAlign] || AL.left, spacing: { after: 60 }, children: runs(p) }));
+        }));
+      } else if (n.type === 'orderedList') {
+        const inst = ++numeradas;
+        (n.content || []).forEach((li) => (li.content || []).forEach((p) => {
+          if (p.type === 'paragraph') filhos.push(new D.Paragraph({ numbering: { reference: 'numeros', level: 0, instance: inst }, alignment: AL[p.attrs?.textAlign] || AL.left, spacing: { after: 60 }, children: runs(p) }));
         }));
       } else if (n.type === 'table') {
         const linhas = (n.content || []).map((tr) => new D.TableRow({
@@ -140,7 +146,8 @@
     const d = new D.Document({
       creator: 'HC Texto', title: nome,
       styles: { default: { document: { run: { font: 'Arial', size: TAM * 2 } } } },
-      numbering: { config: [{ reference: 'marcadores', levels: [{ level: 0, format: D.LevelFormat.BULLET, text: '•', alignment: D.AlignmentType.LEFT, style: { paragraph: { indent: { left: 540, hanging: 270 } } } }] }] },
+      numbering: { config: [{ reference: 'marcadores', levels: [{ level: 0, format: D.LevelFormat.BULLET, text: '•', alignment: D.AlignmentType.LEFT, style: { paragraph: { indent: { left: 540, hanging: 270 } } } }] },
+        { reference: 'numeros', levels: [{ level: 0, format: D.LevelFormat.DECIMAL, text: '%1.', alignment: D.AlignmentType.LEFT, style: { paragraph: { indent: { left: 540, hanging: 300 } } } }] }] },
       sections: [{ properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 1418, bottom: 1418, left: 1418, right: 1418 } } }, children: filhos }],
     });
     baixa(await D.Packer.toBlob(d), `${nomeArquivo(nome)}.docx`);
@@ -166,6 +173,8 @@
       if (n.type === 'paragraph') corpo.push(par(n));
       else if (n.type === 'bulletList') {
         corpo.push({ ul: (n.content || []).map((li) => ({ stack: (li.content || []).filter((p) => p.type === 'paragraph').map((p) => ({ ...par(p), margin: [0, 0, 0, 3] })) })), margin: [0, 0, 0, 8] });
+      } else if (n.type === 'orderedList') {
+        corpo.push({ ol: (n.content || []).map((li) => ({ stack: (li.content || []).filter((p) => p.type === 'paragraph').map((p) => ({ ...par(p), margin: [0, 0, 0, 3] })) })), margin: [0, 0, 0, 8] });
       } else if (n.type === 'table') {
         const body = (n.content || []).map((tr) => (tr.content || []).map((td) => ({
           stack: (td.content || []).filter((p) => p.type === 'paragraph').map((p) => ({ ...par(p, td.type === 'tableHeader' ? { b: true } : undefined), margin: [0, 0, 0, 0] })),

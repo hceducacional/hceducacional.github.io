@@ -57,6 +57,20 @@
       <g class="pa-float pa-float-2"><circle cx="168" cy="98" r="22" fill="rgba(255,255,255,.35)" stroke="#fbbf24" stroke-width="7"/><path d="M184 114l18 18" stroke="#f59e0b" stroke-width="9" stroke-linecap="round"/></g>
       <path class="pa-cursor" d="M128 128l4 26 6-9 10 1z" fill="#fff" stroke="#1e1b4b" stroke-width="2.4" stroke-linejoin="round"/>
     </svg>`,
+    /* AP-02: folha com título colorido, lista, tabela e o cursor */
+    textos: `<svg class="pa-art" viewBox="0 0 240 170" aria-hidden="true">
+      <circle cx="36" cy="34" r="3" fill="#fde68a"/><circle cx="214" cy="146" r="4" fill="#fde68a" opacity=".7"/>
+      <path d="M200 22l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#fcd34d"/>
+      <g class="pa-float"><rect x="58" y="18" width="112" height="140" rx="10" fill="#fff"/>
+      <rect x="82" y="30" width="64" height="9" rx="4.5" fill="#7c3aed"/>
+      ${[50, 60, 70].map((y, i) => `<circle cx="74" cy="${y + 2.5}" r="2.6" fill="#db2777"/><rect x="81" y="${y}" width="${[52, 44, 58][i]}" height="5" rx="2.5" fill="#cbd5e1"/>`).join('')}
+      <rect x="70" y="84" width="88" height="40" rx="3" fill="none" stroke="#94a3b8" stroke-width="1.6"/>
+      <rect x="70" y="84" width="88" height="11" rx="3" fill="#ede9fe"/><path d="M114 84v40M70 95h88M70 109.5h88" stroke="#94a3b8" stroke-width="1.6"/>
+      ${[132, 141, 150].map((y, i) => `<rect x="70" y="${y}" width="${[88, 80, 60][i]}" height="4.5" rx="2.2" fill="#e2e8f0"/>`).join('')}</g>
+      <g class="pa-float pa-float-2"><rect x="150" y="44" width="58" height="34" rx="9" fill="#fef08a"/><text x="179" y="66" text-anchor="middle" font-family="Inter,sans-serif" font-size="15" font-weight="900" fill="#1e1b4b">Aa</text></g>
+      <g class="pa-float"><rect x="24" y="96" width="44" height="30" rx="8" fill="#22c55e"/><text x="46" y="116" text-anchor="middle" font-family="Inter,sans-serif" font-size="13" font-weight="900" fill="#fff">1 2 3</text></g>
+      <path class="pa-cursor" d="M150 118l4 26 6-9 10 1z" fill="#fff" stroke="#1e1b4b" stroke-width="2.4" stroke-linejoin="round"/>
+    </svg>`,
     globo: `<svg class="pa-art" viewBox="0 0 200 170" aria-hidden="true">
       <circle cx="90" cy="80" r="62" fill="rgba(147,197,253,.22)"/>
       <g class="pa-spin-slow"><circle cx="90" cy="80" r="46" fill="#3b82f6"/>
@@ -86,6 +100,11 @@
       cod: 'AP-01', titulo: 'Pesquisa e Resumo', curto: 'Pesquisa e Resumo', sub: 'Pesquisar, resumir e organizar textos',
       txt: 'Pesquise um tema, escreva um resumo com as suas palavras e monte um documento caprichado aqui mesmo, com um instrutor mostrando cada passo.',
       moedas: 1000, c: '37, 99, 235', professor: 'José Mateus de Sousa', guiado: true,
+    },
+    {
+      cod: 'AP-02', titulo: 'Organizando Textos', curto: 'Organizando Textos', sub: '15 tipos de texto organizados no editor',
+      txt: 'Organize 15 textos diferentes no editor: lista, carta, convite, tabela, receita, poema, currículo e mais, com um instrutor mostrando cada passo.',
+      moedas: 1500, c: '124, 58, 237', professor: 'José Mateus de Sousa', guiado: true, itens: 15, etapas: 5, capa: 'textos',
     },
   ];
   const ativ = (cod) => ATIVIDADES.find((a) => a.cod === cod);
@@ -183,9 +202,8 @@
     }
     return (gCache[cod] = a || {});
   }
-  const CHECK_N = 9;
   const resumoGuiado = (cod) => {
-    const g = gCache[cod] || {};
+    const g = gCache[cod] || {}, CHECK_N = ativ(cod)?.itens || 9;
     const feitas = g.finalizada || g.liberado ? CHECK_N : Object.values(g.marcas || {}).filter(Boolean).length;
     return { fe: !!(g.finalizada || g.liberado), feitas, total: CHECK_N, comecou: !!g.passo, falta: !g.liberado && g.passo === 'concluir' };
   };
@@ -226,7 +244,7 @@
     const estado = fe ? 'Concluída' : r.falta ? 'Falta o professor' : r.comecou ? `${r.feitas} de ${r.total} itens` : 'Nova';
     return `
       <article class="pf-lesson pf-modcard pf-ccard pf-mjcard pa-card${fe ? ' done' : ''}" style="--i:${i};--tint:${a.c}" data-pa="${a.cod}" tabindex="0" role="button" aria-label="${esc(a.titulo)}: ${soPC ? 'feita no computador' : fe ? 'concluída' : r.comecou ? 'continuar' : 'começar'}">
-        <div class="pf-lesson-img pf-mj-img pa-card-img">${ART.capa}
+        <div class="pf-lesson-img pf-mj-img pa-card-img">${ART[a.capa] || ART.capa}
           <span class="pa-card-coin"><img src="${MOEDA}" alt="" draggable="false"><b>${fmt(a.moedas)}</b><small>moedas HC</small></span>
           <span class="pa-card-guiado">${SVG('<path d="M4 4l7.07 17 2.51-7.39L21 11.07z"/>', 2.2)}Modo Guiado</span></div>
         <div class="pf-lesson-app">
@@ -238,7 +256,7 @@
           </div>
           <div class="pf-lesson-bar">
             <span class="pf-lesson-av">${fe ? I.check : SVG('<path d="M4 4l7.07 17 2.51-7.39L21 11.07z"/>', 2.2)}</span>
-            <span class="pf-lesson-who"><strong>${fe ? 'Concluída' : '8 etapas'}</strong><small>${fe ? 'Moedas recebidas' : 'Com um instrutor guiando'}</small></span>
+            <span class="pf-lesson-who"><strong>${fe ? 'Concluída' : `${a.etapas || 8} etapas`}</strong><small>${fe ? 'Moedas recebidas' : 'Com um instrutor guiando'}</small></span>
             <span class="pf-lesson-go">${soPC ? 'No computador' : fe ? 'Ver resultado' : r.comecou ? 'Continuar' : `${I.play}Começar`}</span>
           </div>
         </div>
