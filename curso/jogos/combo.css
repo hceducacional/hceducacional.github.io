@@ -2419,12 +2419,27 @@ body.cd-open .cd-root { visibility: visible; }
 .cd-s-game .cd-lbar .cd-pts b { font-size: 23px; line-height: 1; color: #fff; background: none; -webkit-text-fill-color: currentColor; text-shadow: 0 1px 0 #b45309, 0 2px 0 #92400e, 0 3px 6px rgba(0, 0, 0, .45); }
 .cd-s-game .cd-lbar .cd-pts small { font-size: 9px; letter-spacing: .12em; color: rgba(255, 255, 255, .9); text-shadow: 0 1px 2px rgba(0, 0, 0, .55); }
 .cd-s-game .cd-lbar .cd-pts.fora b { color: #fde047; text-shadow: 0 2px 0 rgba(0, 0, 0, .5), 0 0 12px rgba(253, 224, 71, .35); }
-/* estrelas bem maiores, sobre a barra; a próxima a conquistar aparece apagada para mostrar o alvo */
+/* estrelas bem maiores, sobre a barra; só aparecem quando acendem */
+.cd-s-game .cd-lbar .cd-sm:not(.on) { visibility: hidden; }
 .cd-s-game .cd-lbar .cd-sm { z-index: 2; top: 36px; width: 76px; height: 76px; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .6)); }
 .cd-s-game .cd-lbar .cd-sm.rk { width: 84px; height: 84px; }
-.cd-s-game .cd-lbar .cd-sm.next .e { display: block; opacity: .8; }
-.cd-s-game .cd-lbar .cd-sm.next:not(.on) { animation: cdNextStar 2.4s ease-in-out infinite; }
-@keyframes cdNextStar { 50% { scale: 1.08; } }
-.cd-s-game .cd-lbar .cd-sm:not(.on):not(.next) { visibility: hidden; }
-@media (prefers-reduced-motion: reduce) { .cd-s-game .cd-lbar .cd-pts { transition: none; } .cd-s-game .cd-lbar .cd-sm.next { animation: none; } }
+
+@media (prefers-reduced-motion: reduce) { .cd-s-game .cd-lbar .cd-pts { transition: none; } }
 .cd-s-game .cd-lin, .cd-s-game .cd-lin:is(*) { translate: 0 -4px; } /* barra mais alta: sobe um pouco para não encostar no tabuleiro */
+
+/* ganho de moedas no centro do tabuleiro (estrela, Overclock, habilidade): entra com um pulo, segura um instante e sobe sumindo */
+.cd-ganho { position: absolute; left: 50%; top: 50%; z-index: 30; display: flex; align-items: center; gap: 8px; padding: 8px 18px 8px 8px; border-radius: 99px; pointer-events: none; translate: -50% -50%;
+  background: linear-gradient(180deg, rgba(30, 16, 64, .92), rgba(12, 6, 30, .92)); box-shadow: inset 0 0 0 2px #fde047, 0 0 0 4px rgba(0, 0, 0, .35), 0 0 30px rgba(253, 224, 71, .55), 0 12px 26px rgba(0, 0, 0, .5);
+  animation: cdGanho 1.25s cubic-bezier(.2, .9, .3, 1) both; }
+.cd-ganho .cg-luz { position: absolute; inset: -40px -30px; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, rgba(253, 224, 71, .45), transparent); }
+.cd-ganho .cg-coin { display: grid; place-items: center; width: 44px; height: 44px; }
+.cd-ganho .cg-coin img { width: 42px; height: 42px; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .5)); animation: ocCashFlip2d .9s linear infinite; }
+.cd-ganho b { font-size: 30px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; color: #fde047; text-shadow: 0 2px 0 #92400e, 0 0 14px rgba(253, 224, 71, .6); }
+@keyframes cdGanho {
+  0% { opacity: 0; transform: scale(.35); }
+  16% { opacity: 1; transform: scale(1.12); }
+  26% { transform: scale(1); }
+  70% { opacity: 1; transform: translateY(-6px); }
+  100% { opacity: 0; transform: translateY(-70px) scale(.9); }
+}
+@media (prefers-reduced-motion: reduce) { .cd-ganho .cg-coin img { animation: none; } }

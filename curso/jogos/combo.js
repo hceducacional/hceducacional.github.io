@@ -1685,7 +1685,6 @@
           if (window.HC_xp) { window.HC_xp.add(XP_ESTRELA); xpFase += XP_ESTRELA; xpVoa(m); }
         });
         starsMostradas = st;
-        let prox = false; s.querySelectorAll('.cd-sm').forEach((m) => { const vem = !prox && !m.classList.contains('on'); m.classList.toggle('next', vem); if (vem) prox = true; }); // a próxima estrela aparece apagada
         s.querySelectorAll('.oc-swap .ocw-pip').forEach((e) => { const k = e.dataset.k; e.classList.toggle('on', k === 'super' ? p >= SUPER_AT : k === 'mega' ? p >= MEGA_AT : +k < st); });
         const el = s.querySelector('#cd-pts'), de = ptsMostrado; ptsMostrado = p;
         const t0 = performance.now(); const run = (t) => { const k = Math.min(1, (t - t0) / 400); el.textContent = fmtP(de + (p - de) * k); if (k < 1 && el.isConnected) requestAnimationFrame(run); }; requestAnimationFrame(run);
@@ -1704,54 +1703,17 @@
       let faseTela = 0;
       function setFase(v) { const b = s.querySelector('.oc-swap .ocw-fv'); if (b && v !== faseTela) { b.textContent = '+' + fmtC(v); b.classList.remove('tick'); void b.offsetWidth; b.classList.add('tick'); } faseTela = v; }
       function chuvaMoedas(de, valor) { filaMoedas = filaMoedas.then(() => vivo && moedasNoArco(de, valor)); }
-      /* moedas de uma estrela, dentro do widget do topo:
-         1) a placa vira do distintivo para o saldo (o mesmo giro da alternância);
-         2) a moeda gira, as moedinhas voam da estrela até ela, o "+0,00" sobe até o valor ganho, setas verdes
-            sobem na placa e o Saldo HC cresce;
-         3) o valor brilha, o "+" some e a placa volta para jogadas/objetivos */
+      /* moedas de uma estrela (e do Overclock / da habilidade do personagem): o banner do topo NÃO gira —
+         o valor ganho aparece rapidinho no centro do tabuleiro (moeda girando + "+7,00") e sobe sumindo;
+         o Saldo HC e o "Nesta fase" do banner são atualizados por baixo, sem chamar atenção */
       async function moedasNoArco(de, valor) {
-        const card = s.querySelector('.oc-swap .oc-wcard'), alvo = card?.querySelector('.ocw-coin');
-        if (!card || !de.isConnected || !swap) { setSaldo(saldoTela + valor); setFase(ganhoFase); return; }
-        const vEl = card.querySelector('.ocw-gain b');
-        let ganho = 0; vEl.textContent = '+' + fmtC(0);
-        setSaldo(saldoTela);
-        card.classList.remove('fin', 'ganha');
-        await sleep(swap.saldo()); // 1) vira para o saldo
-        if (!vivo) return;
-        card.classList.add('ganha'); SOM.moeda(); vibra(15); // 2) o dinheiro entra
-        await sleep(300);
-        const sb0 = s.getBoundingClientRect(), a = de.getBoundingClientRect(), b = alvo.getBoundingClientRect();
-        const k = escTela(), x0 = (a.left + a.width / 2 - sb0.left) / k, y0 = (a.top + a.height / 2 - sb0.top) / k;
-        const x1 = (b.left + b.width / 2 - sb0.left) / k, y1 = (b.top + b.height / 2 - sb0.top) / k;
-        const N = 7, parte = valor / N;
-        await new Promise((ok) => {
-          let falta = N;
-          for (let i = 0; i < N; i++) {
-            const c = document.createElement('img'); c.src = COIN; c.alt = ''; c.className = 'cd-coinfly';
-            c.style.left = x0 + 'px'; c.style.top = y0 + 'px'; s.appendChild(c);
-            const mx = (x1 - x0) / 2 + (i % 2 ? 1 : -1) * (18 + Math.random() * 30), my = Math.min(0, y1 - y0) / 2 - 40 - Math.random() * 30;
-            c.animate([
-              { transform: 'translate(-50%,-50%) translate(0,0) rotateY(0) scale(.3)', opacity: 0 },
-              { transform: `translate(-50%,-50%) translate(${mx}px,${my}px) rotateY(400deg) scale(1.15)`, opacity: 1, offset: .5 },
-              { transform: `translate(-50%,-50%) translate(${x1 - x0}px,${y1 - y0}px) rotateY(800deg) scale(.45)`, opacity: .9 },
-            ], { duration: 680, delay: i * 95, easing: 'cubic-bezier(.45,.05,.55,1)', fill: 'forwards' }).onfinish = () => {
-              c.remove();
-              ganho = Math.min(valor, Math.round((ganho + parte) * 100) / 100); vEl.textContent = '+' + fmtC(falta === 1 ? valor : ganho);
-              setSaldo(Math.round((saldoTela + parte) * 100) / 100); setFase(Math.min(ganhoFase, Math.round((faseTela + parte) * 100) / 100));
-              alvo.classList.remove('hit'); void alvo.offsetWidth; alvo.classList.add('hit');
-              vEl.classList.remove('tick'); void vEl.offsetWidth; vEl.classList.add('tick');
-              if (i % 2 === 0) SOM.moeda();
-              if (--falta === 0) ok();
-            };
-          }
-        });
-        setSaldo(saldo()); setFase(ganhoFase); // os valores exatos
-        card.classList.add('fin'); // 3) brilho final
-        await sleep(1100);
-        card.classList.remove('ganha');
-        await sleep(400);
-        card.classList.remove('fin');
-        swap.solta();
+        setSaldo(Math.round((saldoTela + valor) * 100) / 100); setFase(Math.min(ganhoFase, Math.round((faseTela + valor) * 100) / 100));
+        if (!vivo || !stage.isConnected) return;
+        const e = document.createElement('div'); e.className = 'cd-ganho'; e.setAttribute('aria-hidden', 'true');
+        e.innerHTML = `<i class="cg-luz"></i><span class="cg-coin"><img src="${COIN}" alt=""></span><b>+${fmtC(valor)}</b>`;
+        stage.appendChild(e); SOM.moeda(); vibra(15);
+        setTimeout(() => e.remove(), 1300);
+        await sleep(420); // o próximo ganho (se houver) entra logo em seguida, sem esperar este sumir
       }
 
       /* ---------- efeitos ---------- */
