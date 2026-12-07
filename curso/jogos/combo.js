@@ -1509,11 +1509,9 @@
         <div class="cd-score">
           ${HAB ? swapHTML(true, heroiHTML(), true, 'oc-hero') : swapHTML(true, `<div class="cd-mov"><b id="cd-mov">${mov}</b><small>jogadas</small></div><div class="oc-info-fase"><small>Fase</small><b>${n}</b><em>${lv.zona + 1}. ${esc(z.nome)}</em></div><div class="oc-info-obj"><small>Objetivo</small><div class="cd-objs" id="cd-objs"></div></div>`, true)}
           <div class="cd-lin" id="cd-arc">
-            <div class="cd-lin-top">
-              <div class="cd-pts"><b id="cd-pts">0</b><small>pontos</small></div>
-            </div>
             <div class="cd-lbar">
-              <i class="trk"><i class="fill" id="cd-afill"></i></i>
+              <i class="trk"><i class="fill" id="cd-afill"></i>${MARCAS.slice(1, -1).map((t) => `<i class="tk" style="left:${barPct(t).toFixed(2)}%"></i>`).join('')}</i>
+              <span class="cd-pts fora" id="cd-ptag"><b id="cd-pts">0</b><small>pontos</small></span>
               ${MARCAS.slice(1).map((t, k) => { const id = k < 5 ? k : k === 5 ? 'super' : 'mega', img = k < 5 ? 'amarela' : k === 5 ? 'superstar' : 'megastar'; return `<span class="cd-sm${k >= 5 ? ' rk' : ''}" style="left:${barPct(t).toFixed(2)}%;--i:${k}" data-s="${id}"><img class="e" src="assets/estrelas/estrela-vazia.png" alt=""><img class="f" src="assets/estrelas/estrela-${img}.png" alt=""></span>`; }).join('')}
             </div>
           </div>
@@ -1669,7 +1667,10 @@
         s.querySelector('#cd-objs').innerHTML = objHTML(lv, M, O, pts13());
         objPagina(false);
         const p = pts13();
-        s.querySelector('#cd-afill').style.width = `${barPct(p).toFixed(2)}%`;
+        // a barra enche e a pontuação vai junto, na ponta; as estrelas acendem atrás dela
+        const pct = barPct(p), tag = s.querySelector('#cd-ptag');
+        s.querySelector('#cd-afill').style.width = `${pct.toFixed(2)}%`;
+        tag.style.left = `${pct.toFixed(2)}%`; tag.classList.toggle('fora', (tag.parentElement.clientWidth * pct) / 100 < tag.offsetWidth + 22); // cabe dentro da parte cheia? senão vai logo depois da ponta
         const st = starsOf(p);
         s.querySelectorAll('.cd-sm').forEach((m, i) => {
           const k = m.dataset.s, on = k === 'super' ? p >= SUPER_AT : k === 'mega' ? p >= MEGA_AT : +k < st;
@@ -1684,6 +1685,7 @@
           if (window.HC_xp) { window.HC_xp.add(XP_ESTRELA); xpFase += XP_ESTRELA; xpVoa(m); }
         });
         starsMostradas = st;
+        let prox = false; s.querySelectorAll('.cd-sm').forEach((m) => { const vem = !prox && !m.classList.contains('on'); m.classList.toggle('next', vem); if (vem) prox = true; }); // a próxima estrela aparece apagada
         s.querySelectorAll('.oc-swap .ocw-pip').forEach((e) => { const k = e.dataset.k; e.classList.toggle('on', k === 'super' ? p >= SUPER_AT : k === 'mega' ? p >= MEGA_AT : +k < st); });
         const el = s.querySelector('#cd-pts'), de = ptsMostrado; ptsMostrado = p;
         const t0 = performance.now(); const run = (t) => { const k = Math.min(1, (t - t0) / 400); el.textContent = fmtP(de + (p - de) * k); if (k < 1 && el.isConnected) requestAnimationFrame(run); }; requestAnimationFrame(run);
