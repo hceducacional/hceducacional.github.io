@@ -2335,3 +2335,38 @@ body.cd-open .cd-root { visibility: visible; }
 .oc-qual-op { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 3px; border-radius: 12px; background: rgba(0, 0, 0, .35); }
 .oc-qual-op button { min-height: 36px; border: 0; border-radius: 9px; background: none; color: rgba(255, 255, 255, .75); font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; transition: background .2s, color .2s; }
 .oc-qual-op button.on { background: #fff; color: #1e1048; box-shadow: 0 2px 8px rgba(0, 0, 0, .3); }
+
+/* ===================== banner do personagem de ponta a ponta (conceito do usuário, dez/2026) =====================
+   Com personagem equipado, o topo da fase vira um banner cheio: encosta na borda de cima da tela e nas laterais,
+   só os cantos de baixo são arredondados. O FUNDO vai até a borda (por trás do notch, da Ilha Dinâmica ou da câmera
+   do Android); o CONTEÚDO desce a distância segura --oc-topo. Pensado também para o app em tela cheia (Play Store):
+   com viewport-fit=cover o sistema informa env(safe-area-inset-top) e o banner respeita sozinho. */
+.cd-s-game.com-heroi { --oc-topo: max(env(safe-area-inset-top, 0px), 12px); padding-top: 0 !important; }
+@media (max-width: 699px) { .cd-s-game.com-heroi { --oc-topo: max(env(safe-area-inset-top, 0px), var(--tb-top, 10px), 12px); } }
+.cd-dev:has(.cd-s-game.com-heroi)::after { display: none; } /* a faixa escura da hora/bateria não cobre o banner */
+.cd-s-game.com-heroi .cd-score { padding: 0 0 4px; gap: 4px; }
+.cd-s-game.com-heroi .oc-swap.solto {
+  width: 100%; max-width: none; margin: 0 0 12px; padding: calc(var(--oc-topo) + 4px) 14px 14px; overflow: hidden; border-radius: 0 0 30px 30px;
+  background: radial-gradient(90% 120% at 92% 100%, color-mix(in srgb, var(--h1) 70%, transparent), transparent 62%), linear-gradient(115deg, color-mix(in srgb, var(--h2) 50%, #150a35) 0%, color-mix(in srgb, var(--h2) 85%, #0b0620) 100%);
+  box-shadow: inset 0 -1.5px 0 rgba(255, 255, 255, .25), 0 12px 30px rgba(0, 0, 0, .45), 0 0 0 1px rgba(255, 255, 255, .06);
+  transition: box-shadow .4s; animation: ochDesce .6s .05s cubic-bezier(.25, 1.1, .4, 1) both; }
+@keyframes ochDesce { from { translate: 0 -110%; } }
+.cd-s-game.com-heroi .oc-swap-in { max-width: 470px; margin: 0 auto; } /* em tablets o conteúdo fica centrado e o fundo vai de ponta a ponta */
+.cd-s-game.com-heroi .oc-swap .oc-swap-dots { bottom: 6px; }
+.cd-s-game.com-heroi .oc-swap.solto .oc-info.oc-hero { height: 112px; }
+/* o fundo da face agora é o próprio banner: ficam só o brilho, o raio de luz e os pontinhos */
+.cd-s-game.com-heroi .och-bg { inset: calc(-1 * var(--oc-topo) - 4px) -14px -14px; border-radius: 0; background: none; box-shadow: none; }
+.cd-s-game.com-heroi .oc-hero.pronto .och-bg { box-shadow: none; animation: none; }
+/* personagem maior, inteiro dentro do banner (cortado só na borda de baixo) */
+.cd-s-game.com-heroi .och-char { top: -4px; bottom: -14px; height: auto; width: 118px; clip-path: none; }
+.cd-s-game.com-heroi .och-char img { height: 300px; }
+.cd-s-game.com-heroi .oc-hero.ativa .och-char { right: calc(100% - 128px); }
+.cd-s-game.com-heroi .och-m { right: 112px; }
+.cd-s-game.com-heroi .och-buff { top: -2px; right: 100px; }
+.cd-s-game.com-heroi .och-pronto { bottom: -6px; }
+.cd-s-game.com-heroi .och-act { left: 132px; }
+.cd-s-game.com-heroi .och-act b { font-size: 27px; }
+/* habilidade pronta: o banner inteiro brilha; ao ativar, um clarão */
+.cd-s-game.com-heroi .oc-swap:has(.oc-hero.pronto) { box-shadow: inset 0 0 0 2px var(--h1), inset 0 -10px 30px color-mix(in srgb, var(--h1) 45%, transparent), 0 0 26px color-mix(in srgb, var(--h1) 70%, transparent), 0 12px 30px rgba(0, 0, 0, .45); animation: ochPronto 1s ease-in-out infinite alternate; }
+.cd-s-game.com-heroi .oc-swap:has(.oc-hero.ativa) { animation: ochFlash .8s ease-out; }
+@media (prefers-reduced-motion: reduce) { .cd-s-game.com-heroi .oc-swap.solto { animation: none; } }
