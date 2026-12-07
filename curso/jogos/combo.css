@@ -4,11 +4,17 @@
    ========================================================= */
 body.cd-open { overflow: hidden; }
 .cd-root { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; background: radial-gradient(80% 60% at 50% 30%, #3b1470, #12071f 70%); font-family: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif; color: #fff; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
-.cd-dev { position: relative; width: 100%; height: 100%; overflow: hidden; background: #1a0b33; }
+.cd-dev { position: relative; width: 100%; height: 100%; overflow: hidden; background: #1a0b33; --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); }
+/* celular: a arte tem tamanho fixo (430 px de largura, igual ao "aparelho" do computador) e a tela toda
+   é ampliada/reduzida por igual (--oc-s, calculado no combo.js); nada se reorganiza conforme o aparelho.
+   As distâncias seguras (notch, Ilha Dinâmica, câmera) são divididas pela escala para continuarem certas. */
+.cd-root.esc { display: block; }
+.cd-root.esc .cd-dev { position: absolute; left: 0; top: 0; width: 430px; height: calc(100% / var(--oc-s, 1)); transform: scale(var(--oc-s, 1)); transform-origin: 0 0;
+  --sat: calc(env(safe-area-inset-top, 0px) / var(--oc-s, 1)); --sab: calc(env(safe-area-inset-bottom, 0px) / var(--oc-s, 1)); }
 @media (min-width: 700px) {
   .cd-dev { width: 430px; height: min(920px, calc(100vh - 32px)); border-radius: 40px; box-shadow: 0 0 0 10px #0b0614, 0 0 0 12px rgba(255, 255, 255, .08), 0 40px 120px rgba(0, 0, 0, .6); }
 }
-.cd-scr { position: absolute; inset: 0; display: flex; flex-direction: column; padding: max(10px, env(safe-area-inset-top)) 0 max(10px, env(safe-area-inset-bottom)); animation: cdFade .35s ease; }
+.cd-scr { position: absolute; inset: 0; display: flex; flex-direction: column; padding: max(10px, var(--sat)) 0 max(10px, var(--sab)); animation: cdFade .35s ease; }
 /* no celular, o topo do jogo desce até a altura da barra do site (a da foto de perfil),
    fora do desfoque que o iPhone faz em volta da hora e da bateria */
 @media (max-width: 699px) {
@@ -119,7 +125,7 @@ body.cd-open { overflow: hidden; }
 .cd-obj.big .cd-oi { width: 42px; height: 42px; }
 .cd-oi svg { width: 100%; height: 100%; }
 .cd-oi.pc { background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, .55), transparent 45%), linear-gradient(160deg, var(--c1), var(--c2)); }
-.cd-oi.virus { background: linear-gradient(160deg, #4ade80, #15803d); }
+.cd-oi.virus { background: linear-gradient(160deg, #22d3ee, #0e7490); }
 .cd-oi.blocos { background: linear-gradient(160deg, #78716c, #3f3a5a); }
 .cd-oi.arquivos { background: linear-gradient(160deg, #fcd34d, #d97706); }
 .cd-oi.pontos { background: linear-gradient(160deg, #fde047, #f59e0b); }
@@ -181,9 +187,9 @@ body.cd-open { overflow: hidden; }
 .cd-fx { position: relative; pointer-events: none; z-index: 5; }
 .cd-cell { position: absolute; left: 0; top: 0; width: var(--cell); height: var(--cell); transform: translate(calc(var(--x) * var(--cell)), calc(var(--y) * var(--cell))); background: rgba(30, 20, 70, .78); box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .06); }
 .cd-cell.alt { background: rgba(44, 30, 92, .78); }
-.cd-cell.v1, .cd-cell.v2 { background: radial-gradient(circle at 30% 30%, rgba(134, 239, 172, .55), transparent 40%), radial-gradient(circle at 75% 70%, rgba(74, 222, 128, .45), transparent 38%), #15803d; box-shadow: inset 0 0 0 2px rgba(187, 247, 208, .35); }
-.cd-cell.v2 { background: radial-gradient(circle at 30% 30%, rgba(74, 222, 128, .5), transparent 40%), radial-gradient(circle at 75% 70%, rgba(22, 163, 74, .6), transparent 38%), #064e3b; box-shadow: inset 0 0 0 3px #22c55e; }
-.cd-cell.v1::after, .cd-cell.v2::after { content: ""; position: absolute; right: 3px; bottom: 3px; width: 28%; height: 28%; border-radius: 50%; background: radial-gradient(circle, #dcfce7 25%, #16a34a 30%, #16a34a 55%, transparent 60%); opacity: .8; }
+.cd-cell.v1, .cd-cell.v2 { background: radial-gradient(circle at 30% 30%, rgba(103, 232, 249, .55), transparent 40%), radial-gradient(circle at 75% 70%, rgba(34, 211, 238, .45), transparent 38%), #0e7490; box-shadow: inset 0 0 0 2px rgba(165, 243, 252, .35); }
+.cd-cell.v2 { background: radial-gradient(circle at 30% 30%, rgba(34, 211, 238, .5), transparent 40%), radial-gradient(circle at 75% 70%, rgba(8, 145, 178, .6), transparent 38%), #134e5e; box-shadow: inset 0 0 0 3px #22d3ee; }
+.cd-cell.v1::after, .cd-cell.v2::after { content: ""; position: absolute; right: 3px; bottom: 3px; width: 28%; height: 28%; border-radius: 50%; background: radial-gradient(circle, #cffafe 25%, #0891b2 30%, #0891b2 55%, transparent 60%); opacity: .8; }
 .cd-blk { position: absolute; left: 0; top: 0; z-index: 3; width: var(--cell); height: var(--cell); padding: 3px; transform: translate(calc(var(--x) * var(--cell)), calc(var(--y) * var(--cell))); }
 .cd-blk::before { content: ""; position: absolute; inset: 3px; border-radius: 22%; background: linear-gradient(135deg, transparent 46%, rgba(253, 224, 71, .8) 47%, rgba(253, 224, 71, .8) 51%, transparent 52%), repeating-linear-gradient(0deg, rgba(0, 0, 0, .25) 0 2px, transparent 2px 33%), linear-gradient(160deg, #8b8aa6, #4a4766); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .35), inset 0 -3px 0 rgba(0, 0, 0, .3); }
 .cd-blk.b2::before { background: linear-gradient(135deg, transparent 46%, rgba(248, 113, 113, .9) 47%, rgba(248, 113, 113, .9) 51%, transparent 52%), linear-gradient(45deg, transparent 46%, rgba(248, 113, 113, .9) 47%, rgba(248, 113, 113, .9) 51%, transparent 52%), linear-gradient(160deg, #6b6a86, #2e2b45); box-shadow: inset 0 0 0 2px #a8a29e, inset 0 -3px 0 rgba(0, 0, 0, .3); }
@@ -419,7 +425,7 @@ body.cd-open { overflow: hidden; }
    MAPA (versão 2): céu por zona, terreno, estrada e níveis 3D
    ========================================================= */
 .cd-bg.map { background: #0b0a1f; }
-.cd-top-map { position: absolute; top: 0; left: 0; right: 0; z-index: 5 !important; padding-top: calc(max(10px, env(safe-area-inset-top)) + 4px); padding-bottom: 14px; background: linear-gradient(180deg, rgba(11, 8, 30, .92), rgba(11, 8, 30, .55) 70%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.cd-top-map { position: absolute; top: 0; left: 0; right: 0; z-index: 5 !important; padding-top: calc(max(10px, var(--sat)) + 4px); padding-bottom: 14px; background: linear-gradient(180deg, rgba(11, 8, 30, .92), rgba(11, 8, 30, .55) 70%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 @media (max-width: 699px) { .cd-top-map { padding-top: calc(var(--tb-top, 10px) + 7px); } }
 .cd-top-t { display: grid; line-height: 1.1; font-size: 20px; font-weight: 900; letter-spacing: -.01em; }
 .cd-top-t small { font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: rgba(255, 255, 255, .6); }
@@ -771,7 +777,7 @@ body.cd-open { overflow: hidden; }
    TELA DE RESULTADO (vitória)
    ========================================================= */
 .cd-modal.rs { padding: 0; align-items: stretch; background: radial-gradient(90% 55% at 50% 30%, rgba(var(--zc), .55), transparent 70%), linear-gradient(180deg, #1d0b3d, #0c0820); -webkit-backdrop-filter: none; backdrop-filter: none; }
-.cd-modal.rs .cd-sheet { max-width: none; height: 100%; justify-content: center; gap: 12px; padding: calc(var(--tb-top, 10px) + 20px) 22px calc(22px + env(safe-area-inset-bottom)); border-radius: 0; background: none; box-shadow: none; overflow: hidden; transform: none; }
+.cd-modal.rs .cd-sheet { max-width: none; height: 100%; justify-content: center; gap: 12px; padding: calc(var(--tb-top, 10px) + 20px) 22px calc(22px + var(--sab)); border-radius: 0; background: none; box-shadow: none; overflow: hidden; transform: none; }
 .cd-modal.rs .cd-sheet > * { position: relative; z-index: 1; }
 .rs-fx { position: absolute !important; inset: 0; z-index: 0 !important; pointer-events: none; overflow: hidden; }
 .rs-fx .r1, .rs-fx .r2 { position: absolute; left: 50%; top: 34%; width: 900px; height: 900px; translate: -50% -50%; border-radius: 50%; -webkit-mask: radial-gradient(closest-side, #000 12%, transparent 70%); mask: radial-gradient(closest-side, #000 12%, transparent 70%); }
@@ -844,11 +850,11 @@ body.cd-open { overflow: hidden; }
 /* faixa do topo (área da hora/bateria que o iPhone desfoca): sempre na cor do céu do jogo,
    então o desfoque do sistema se mistura ao fundo em vez de borrar o que passa por trás */
 .cd-root { background: #170a33; }
-.cd-dev::after { content: ""; position: absolute; left: 0; right: 0; top: 0; z-index: 80; height: calc(env(safe-area-inset-top) + 22px); pointer-events: none;
+.cd-dev::after { content: ""; position: absolute; left: 0; right: 0; top: 0; z-index: 80; height: calc(var(--sat) + 22px); pointer-events: none;
   background: linear-gradient(180deg, #170a33 0%, #170a33 calc(100% - 22px), rgba(23, 10, 51, 0) 100%); }
 @media (min-width: 700px) { .cd-dev::after { display: none; } }
 /* a faixa cobre só a área da hora/bateria (+ um esmaecido curto), acima dos botões do topo */
-.cd-dev::after { height: calc(env(safe-area-inset-top) + 10px); background: linear-gradient(180deg, #170a33 0%, #170a33 calc(100% - 10px), rgba(23, 10, 51, 0) 100%); }
+.cd-dev::after { height: calc(var(--sat) + 10px); background: linear-gradient(180deg, #170a33 0%, #170a33 calc(100% - 10px), rgba(23, 10, 51, 0) 100%); }
 /* com o jogo aberto, o site por trás fica escuro: o iPhone pinta a faixa do topo (e o degradê
    que ele põe sobre a hora/bateria) a partir do fundo da página e das barras fixas no topo */
 html:has(body.cd-open), body.cd-open { background: #170a33 !important; }
@@ -864,6 +870,10 @@ body.cd-open .cd-root { visibility: visible; }
 
 /* ---------- menu de pausa ---------- */
 .cd-pausa .cd-sheet > .lv-glow { position: absolute; }
+/* telas baixas: a janela de pausa inteira rola (com a borda junto); se couber, fica no meio como antes */
+.cd-modal.cd-pausa { align-items: flex-start; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; scrollbar-width: none; padding-bottom: calc(18px + var(--sab)); }
+.cd-modal.cd-pausa::-webkit-scrollbar { display: none; }
+.cd-modal.cd-pausa .cd-sheet { max-height: none; margin: auto 0; flex-shrink: 0; }
 .ps-t .lv-n { font-size: 52px; }
 .ps-stats { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 8px; width: 100%; }
 .ps-stats > span { display: grid; justify-items: center; align-content: center; gap: 2px; padding: 10px 6px; border-radius: 16px; background: rgba(0, 0, 0, .3); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); }
@@ -1205,15 +1215,6 @@ body.cd-open .cd-root { visibility: visible; }
 .oc-swap.solto .oc-info .cd-oi { width: 36px; height: 36px; }
 /* celular: tudo numa linha só (o widget não cresce para baixo nem para cima); com mais de 2 objetivos eles se alternam de 2 em 2 */
 .oc-swap.solto .oc-info .cd-objs { flex-wrap: nowrap; }
-@media (max-width: 440px) {
-  .oc-swap.solto .oc-info { gap: 8px; }
-  .oc-swap.solto .cd-mov { min-width: 76px; padding: 5px 10px 7px; }
-  .oc-swap.solto .cd-mov b { font-size: 32px; }
-  .oc-info-fase b { font-size: 30px; }
-  .oc-swap.solto .oc-info .cd-objs { gap: 5px; }
-  .oc-swap.solto .oc-info .cd-obj { font-size: 17px; padding: 2px 9px 2px 2px; border-radius: 14px; gap: 4px; }
-  .oc-swap.solto .oc-info .cd-oi { width: 30px; height: 30px; }
-}
 .oc-info .cd-obj[hidden] { display: none; }
 .oc-info .cd-obj.vem { animation: ocObjVem .45s cubic-bezier(.3, 1.4, .5, 1) both; }
 .oc-info .cd-obj.vem + .cd-obj.vem { animation-delay: .07s; }
@@ -1316,7 +1317,6 @@ body.cd-open .cd-root { visibility: visible; }
 .cd-lbar .cd-sm.rk { width: 54px; height: 54px; }
 .cd-lbar .cd-sm.on { animation: cdLStar .6s cubic-bezier(.2, .9, .3, 1.5); }
 @keyframes cdLStar { 0% { scale: .2; rotate: -130deg; } 60% { scale: 1.3; rotate: 6deg; } 100% { scale: 1; rotate: -14deg; } }
-@media (max-width: 699px) { .cd-lbar .cd-sm { width: 42px; height: 42px; } .cd-lbar .cd-sm.rk { width: 48px; height: 48px; } }
 
 /* ===== moedas de uma estrela (nova animação) ===== */
 .cd-lin .cd-cash { display: flex; align-items: center; justify-content: center; gap: 0; transform: none; transition: opacity .25s ease; }
@@ -1412,12 +1412,6 @@ body.cd-open .cd-root { visibility: visible; }
 .cd-bt.oc-pause { min-width: 70px; align-content: center; background: linear-gradient(180deg, #8b5cf6, #5b21b6); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .35), inset 0 -5px 0 rgba(0, 0, 0, .22), 0 8px 18px rgba(91, 33, 182, .45); }
 .cd-bt.oc-pause .cd-bt-ic { color: #5b21b6; }
 .cd-s-game.monta .cd-bt:nth-child(4) { animation-delay: 1.45s; }
-@media (max-width: 420px) {
-  .cd-boost { gap: 8px; padding-left: 12px; padding-right: 12px; }
-  .cd-boost .cd-bt { flex: 1 1 0; min-width: 0; max-width: 100px; padding-left: 6px; padding-right: 6px; }
-  .cd-boost .cd-bt span { font-size: 12.5px; }
-  .cd-bt.oc-pause { flex: 0 0 60px; }
-}
 
 /* ===== poderes: peça 3D no botão e animação de ativação ===== */
 .cd-bt-ic { overflow: visible; background: none !important; box-shadow: none !important; }
@@ -1452,7 +1446,6 @@ body.cd-open .cd-root { visibility: visible; }
 .cd-pwfx.out .pwf-ic { animation: pwfIcOut .42s ease-in forwards; }
 @keyframes pwfOut { to { opacity: 0; } }
 @keyframes pwfIcOut { to { translate: 0 -60px; scale: .5; opacity: 0; } }
-@media (max-width: 420px) { .pwf-nome { font-size: 32px; } .pwf-ic { width: 130px; height: 130px; } }
 @media (prefers-reduced-motion: reduce) { .cd-pwfx *, .cd-pwfx { animation-duration: .01s !important; animation-delay: 0s !important; } }
 
 /* ===== botões dos poderes e da pausa (redesenho) =====
@@ -1499,13 +1492,6 @@ body.cd-open .cd-root { visibility: visible; }
 .cd-s-game.hammer .cd-boost .cd-bt[data-b="martelo"], .cd-s-game.pulse .cd-boost .cd-bt[data-b="pulso"] { transform: translateY(-3px); animation: btSel 1s ease-in-out infinite; }
 @keyframes btSel { 0%, 100% { box-shadow: inset 0 2px 0 rgba(255, 255, 255, .55), 0 6px 0 var(--c3), 0 0 0 3px #fff, 0 0 18px 2px var(--c2); } 50% { box-shadow: inset 0 2px 0 rgba(255, 255, 255, .55), 0 6px 0 var(--c3), 0 0 0 3px #fff, 0 0 34px 8px var(--c2); } }
 .cd-s-game.monta .cd-boost .cd-bt { animation: mtUp .55s cubic-bezier(.2, .9, .3, 1.3) both; }
-@media (max-width: 420px) {
-  .cd-s-game .cd-boost { gap: 8px; padding: 22px 10px 4px; }
-  .cd-s-game .cd-boost .cd-bt { height: 66px; padding-bottom: 8px; border-radius: 20px; }
-  .cd-s-game .cd-boost .cd-bt .cd-bt-ic { width: 50px; height: 50px; margin-left: -25px; top: -22px; }
-  .cd-s-game .cd-boost .cd-bt span { font-size: 12.5px; }
-  .cd-s-game .cd-boost .cd-bt.oc-pause { flex-basis: 52px; max-width: 52px; }
-}
 @media (prefers-reduced-motion: reduce) { .cd-s-game .cd-boost .cd-bt .cd-bt-ic img, .cd-s-game.hammer .cd-boost .cd-bt, .cd-s-game.pulse .cd-boost .cd-bt { animation: none; } }
 .cd-s-game.monta .cd-boost .cd-bt:nth-child(1) { animation-delay: 1.1s; } .cd-s-game.monta .cd-boost .cd-bt:nth-child(2) { animation-delay: 1.2s; }
 .cd-s-game.monta .cd-boost .cd-bt:nth-child(3) { animation-delay: 1.3s; } .cd-s-game.monta .cd-boost .cd-bt:nth-child(4) { animation-delay: 1.4s; }
@@ -1524,7 +1510,6 @@ body.cd-open .cd-root { visibility: visible; }
 .cd-s-game .cd-boost .cd-bt.zero:not(.oc-pause) > span { color: rgba(255, 255, 255, .85); }
 .cd-s-game .cd-boost .cd-bt.oc-pause > span { font-size: 11.5px; font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: .02em;
   text-shadow: 0 1.5px 0 var(--c3), 0 -1px 0 var(--c3), 1px 0 0 var(--c3), -1px 0 0 var(--c3); }
-@media (max-width: 420px) { .cd-s-game .cd-boost .cd-bt:not(.oc-pause) > span { font-size: 15px; } }
 
 /* o nome fica do tamanho do texto e, se for comprido (Embaralhar), é estreitado no lugar de diminuir */
 .cd-s-game .cd-boost .cd-bt:not(.oc-pause) > span { display: inline-block; width: auto; max-width: none; overflow: visible; justify-self: center; padding: 0; transform: skewX(-4deg); transform-origin: 50% 50%; }
@@ -1803,12 +1788,6 @@ body.cd-open .cd-root { visibility: visible; }
 @keyframes ljAviso { from { opacity: 0; translate: -50% 16px; } }
 @media (prefers-reduced-motion: reduce) { .lj2-buy.conf, .comprou, .oc-vidas.bate .oc-heart { animation: none; } }
 /* topo do mapa com vidas, estrelas e saldo: no celular estreito tudo fica mais compacto e as estrelas saem (estão na tela inicial) */
-@media (max-width: 420px) {
-  .cd-top-map { gap: 6px; }
-  .cd-top-map .cd-chip { display: none; }
-  .cd-top-map .cd-wallet-s { padding: 6px 10px; font-size: 13px; }
-  .cd-top-map .oc-vidas { padding: 3px 9px 3px 4px; }
-}
 .cd-btn.lj2-tudo { display: inline-flex !important; flex-direction: row !important; min-height: 42px; }
 .cd-btn.lj2-tudo svg { width: 18px; height: 18px; }
 
@@ -2095,9 +2074,9 @@ body.cd-open .cd-root { visibility: visible; }
 @media (prefers-reduced-motion: reduce) { .och-glow, .och-ray, .och-char img, .och-buff, .oc-hero.pronto .och-pronto, .oc-hero.pronto .och-bg { animation: none; } }
 
 /* ===================== barra de baixo do mapa ===================== */
-.cd-s-map .cd-map::after { content: ""; display: block; height: calc(100px + env(safe-area-inset-bottom)); }
+.cd-s-map .cd-map::after { content: ""; display: block; height: calc(100px + var(--sab)); }
 .cd-s-map > .cd-dock, .cd-s-pers > .cd-dock { position: absolute !important; z-index: 6 !important; }
-.cd-dock { position: absolute; left: 10px; right: 10px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 6; display: flex; align-items: flex-end; height: 66px; padding: 0 6px 7px; border-radius: 28px; background: radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, .28), transparent 60%), linear-gradient(180deg, #fb7185, #e11d48 60%, #be123c); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .45), inset 0 -4px 0 rgba(0, 0, 0, .18), 0 0 0 2px rgba(136, 19, 55, .55), 0 14px 30px rgba(0, 0, 0, .5); animation: dkSobe .55s .15s cubic-bezier(.3, 1.4, .5, 1) both; }
+.cd-dock { position: absolute; left: 10px; right: 10px; bottom: calc(12px + var(--sab)); z-index: 6; display: flex; align-items: flex-end; height: 66px; padding: 0 6px 7px; border-radius: 28px; background: radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, .28), transparent 60%), linear-gradient(180deg, #fb7185, #e11d48 60%, #be123c); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .45), inset 0 -4px 0 rgba(0, 0, 0, .18), 0 0 0 2px rgba(136, 19, 55, .55), 0 14px 30px rgba(0, 0, 0, .5); animation: dkSobe .55s .15s cubic-bezier(.3, 1.4, .5, 1) both; }
 @keyframes dkSobe { from { translate: 0 120%; opacity: 0; } }
 .dk-b { position: relative; flex: 1 1 0; min-width: 0; display: grid; justify-items: center; gap: 2px; padding: 0; border: 0; background: none; color: #fff; cursor: pointer; -webkit-tap-highlight-color: transparent; font: inherit; }
 .dk-ic { position: relative; display: grid; place-items: center; width: 38px; height: 38px; transition: transform .2s cubic-bezier(.3, 1.6, .5, 1); }
@@ -2208,7 +2187,7 @@ body.cd-open .cd-root { visibility: visible; }
 .pg-preco b { color: #fff; }
 .pg-preco em { display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: 99px; font-size: 13px; font-weight: 900; font-style: normal; color: #3b1d00; background: linear-gradient(180deg, #fef08a, #facc15); box-shadow: 0 2px 0 #a16207; white-space: nowrap; }
 .pg-preco em img { width: 16px; height: 16px; }
-.pg-tira { position: relative; z-index: 2; display: flex; gap: 9px; padding: 12px 16px 10px; margin-bottom: calc(84px + env(safe-area-inset-bottom)); overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
+.pg-tira { position: relative; z-index: 2; display: flex; gap: 9px; padding: 12px 16px 10px; margin-bottom: calc(84px + var(--sab)); overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
 .pg-tira::-webkit-scrollbar { display: none; }
 .pg-th { position: relative; flex: none; width: 52px; height: 52px; padding: 2.5px; border: 0; border-radius: 17px; background: rgba(255, 255, 255, .18); cursor: pointer; scroll-snap-align: center; transition: transform .25s cubic-bezier(.3, 1.6, .5, 1), background .25s; }
 .pg-th i { display: block; width: 100%; height: 100%; border-radius: 14px; background-color: color-mix(in srgb, var(--h2) 55%, #1e0838); background-repeat: no-repeat; background-size: 200% auto; background-position: 50% 5%; }
@@ -2335,3 +2314,132 @@ body.cd-open .cd-root { visibility: visible; }
 .oc-qual-op { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 3px; border-radius: 12px; background: rgba(0, 0, 0, .35); }
 .oc-qual-op button { min-height: 36px; border: 0; border-radius: 9px; background: none; color: rgba(255, 255, 255, .75); font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; transition: background .2s, color .2s; }
 .oc-qual-op button.on { background: #fff; color: #1e1048; box-shadow: 0 2px 8px rgba(0, 0, 0, .3); }
+
+/* ===================== banner do personagem de ponta a ponta (conceito do usuário, dez/2026) =====================
+   Com personagem equipado, o topo da fase vira um banner cheio: encosta na borda de cima da tela e nas laterais,
+   só os cantos de baixo são arredondados. O FUNDO vai até a borda (por trás do notch, da Ilha Dinâmica ou da câmera
+   do Android); o CONTEÚDO desce a distância segura --oc-topo. Pensado também para o app em tela cheia (Play Store):
+   com viewport-fit=cover o sistema informa var(--sat) e o banner respeita sozinho. */
+.cd-s-game.com-heroi { --oc-topo: max(var(--sat), 12px); padding-top: 0 !important; }
+@media (max-width: 699px) { .cd-s-game.com-heroi { --oc-topo: max(var(--sat), var(--tb-top, 10px), 12px); } }
+.cd-dev:has(.cd-s-game.com-heroi)::after { display: none; } /* a faixa escura da hora/bateria não cobre o banner */
+.cd-s-game.com-heroi .cd-score { padding: 0 0 4px; gap: 4px; }
+.cd-s-game.com-heroi .oc-swap.solto {
+  width: 100%; max-width: none; margin: 0 0 12px; padding: calc(var(--oc-topo) + 4px) 14px 14px; overflow: hidden; border-radius: 0 0 30px 30px;
+  background: radial-gradient(90% 120% at 92% 100%, color-mix(in srgb, var(--h1) 70%, transparent), transparent 62%), linear-gradient(115deg, color-mix(in srgb, var(--h2) 50%, #150a35) 0%, color-mix(in srgb, var(--h2) 85%, #0b0620) 100%);
+  box-shadow: inset 0 -1.5px 0 rgba(255, 255, 255, .25), 0 12px 30px rgba(0, 0, 0, .45), 0 0 0 1px rgba(255, 255, 255, .06);
+  transition: box-shadow .4s; animation: ochDesce .6s .05s cubic-bezier(.25, 1.1, .4, 1) both; }
+@keyframes ochDesce { from { translate: 0 -110%; } }
+.cd-s-game.com-heroi .oc-swap-in { max-width: 470px; margin: 0 auto; } /* em tablets o conteúdo fica centrado e o fundo vai de ponta a ponta */
+.cd-s-game.com-heroi .oc-swap .oc-swap-dots { bottom: 6px; }
+.cd-s-game.com-heroi .oc-swap.solto .oc-info.oc-hero { height: 112px; }
+/* o fundo da face agora é o próprio banner: ficam só o brilho, o raio de luz e os pontinhos */
+.cd-s-game.com-heroi .och-bg { inset: calc(-1 * var(--oc-topo) - 4px) -14px -14px; border-radius: 0; background: none; box-shadow: none; }
+.cd-s-game.com-heroi .oc-hero.pronto .och-bg { box-shadow: none; animation: none; }
+/* personagem maior, inteiro dentro do banner (cortado só na borda de baixo) */
+.cd-s-game.com-heroi .och-char { top: -4px; bottom: -14px; height: auto; width: 118px; clip-path: none; }
+.cd-s-game.com-heroi .och-char img { height: 300px; }
+.cd-s-game.com-heroi .oc-hero.ativa .och-char { right: calc(100% - 128px); }
+.cd-s-game.com-heroi .och-m { right: 112px; }
+.cd-s-game.com-heroi .och-buff { top: -2px; right: 100px; }
+.cd-s-game.com-heroi .och-pronto { bottom: -6px; }
+.cd-s-game.com-heroi .och-act { left: 132px; }
+.cd-s-game.com-heroi .och-act b { font-size: 27px; }
+/* habilidade pronta: o banner inteiro brilha; ao ativar, um clarão */
+.cd-s-game.com-heroi .oc-swap:has(.oc-hero.pronto) { box-shadow: inset 0 0 0 2px var(--h1), inset 0 -10px 30px color-mix(in srgb, var(--h1) 45%, transparent), 0 0 26px color-mix(in srgb, var(--h1) 70%, transparent), 0 12px 30px rgba(0, 0, 0, .45); animation: ochPronto 1s ease-in-out infinite alternate; }
+.cd-s-game.com-heroi .oc-swap:has(.oc-hero.ativa) { animation: ochFlash .8s ease-out; }
+@media (prefers-reduced-motion: reduce) { .cd-s-game.com-heroi .oc-swap.solto { animation: none; } }
+/* jogadas e nome da fase maiores no banner (pedido do usuário): anel maior, número grande e a fase em 2 linhas */
+.och-fase b, .och-fase small { display: block; overflow: hidden; text-overflow: ellipsis; }
+.cd-s-game.com-heroi .och-l { left: 12px; width: 100px; gap: 5px; }
+.cd-s-game.com-heroi .oc-swap.solto .oc-info.oc-hero .och-mov { width: 80px; height: 80px; justify-self: center; margin-inline: auto; background: rgba(10, 6, 30, .55); }
+.cd-s-game.com-heroi .och-mov circle { stroke-width: 4.2; }
+.cd-s-game.com-heroi .oc-swap.solto .oc-info.oc-hero .och-mov b { font-size: 34px; letter-spacing: -.02em; }
+.cd-s-game.com-heroi .oc-swap.solto .oc-info.oc-hero .och-mov small { margin-top: 1px; font-size: 9px; font-weight: 900; }
+.cd-s-game.com-heroi .och-fase { max-width: 100px; text-align: center; text-transform: none; letter-spacing: 0; line-height: 1.1; }
+.cd-s-game.com-heroi .och-fase b { font-size: 13px; font-weight: 900; letter-spacing: .03em; text-transform: uppercase; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .35); }
+.cd-s-game.com-heroi .och-fase small { font-size: 10.5px; font-weight: 800; color: color-mix(in srgb, var(--h1) 55%, #fff); }
+.cd-s-game.com-heroi .oc-swap.solto .oc-info.oc-hero { height: 128px; }
+.cd-s-game.com-heroi .och-m { left: 118px; }
+/* número das jogadas: maior, com a cor de --mc (verde com folga → amarelo → laranja → vermelho nas últimas),
+   brilho na mesma cor, o anel acompanha a cor e o número dá um pulinho a cada jogada */
+.cd-s-game.com-heroi .och-mov .a { stroke: var(--mc, var(--h1)); filter: drop-shadow(0 0 4px var(--mc, var(--h1))); transition: stroke-dasharray .5s cubic-bezier(.3, 1.2, .5, 1), stroke .6s, filter .6s; }
+.cd-s-game.com-heroi .oc-swap.solto .oc-info.oc-hero .och-mov { gap: 0; background: radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--mc, #fff) 22%, rgba(10, 6, 30, .7)), rgba(10, 6, 30, .72) 70%); }
+.cd-s-game.com-heroi .oc-swap.solto .oc-info.oc-hero .och-mov b { margin-top: 4px; font-size: 36px; font-weight: 900; line-height: .85; letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--mc, #fff); text-shadow: 0 0 10px color-mix(in srgb, var(--mc, #fff) 70%, transparent), 0 2px 0 rgba(0, 0, 0, .35); transition: color .6s; }
+.cd-s-game.com-heroi .oc-swap.solto .oc-info.oc-hero .och-mov small { margin-top: 3px; font-size: 7.5px; font-weight: 900; letter-spacing: .14em; color: rgba(255, 255, 255, .9); }
+.cd-s-game.com-heroi .oc-swap.solto .oc-info.oc-hero .och-mov.low b { color: var(--mc); animation: ochUltimas .9s ease-in-out infinite; }
+.cd-s-game.com-heroi .och-mov.low .a { stroke: var(--mc); filter: drop-shadow(0 0 6px var(--mc)); }
+.cd-s-game.com-heroi .och-mov b.tic { animation: ochTic .42s cubic-bezier(.3, 1.6, .5, 1); }
+.cd-s-game.com-heroi .och-mov.low b.tic { animation: ochTic .42s cubic-bezier(.3, 1.6, .5, 1), ochUltimas .9s .42s ease-in-out infinite; }
+@keyframes ochTic { 0% { scale: 1; } 35% { scale: 1.25; } 100% { scale: 1; } }
+@keyframes ochUltimas { 50% { scale: 1.08; text-shadow: 0 0 16px var(--mc), 0 2px 0 rgba(0, 0, 0, .35); } }
+@media (prefers-reduced-motion: reduce) { .cd-s-game.com-heroi .och-mov b.tic, .cd-s-game.com-heroi .oc-swap.solto .oc-info.oc-hero .och-mov.low b { animation: none; } }
+
+/* ===================== cartão do Saldo HC na fase: saldo, prêmios da partida e quanto ela já rendeu ===================== */
+.oc-swap.solto .oc-wcard .ocw-t { gap: 1px; }
+.oc-swap.solto .oc-wcard .ocw-t small { font-size: 10px; letter-spacing: .16em; }
+.oc-swap.solto .oc-wcard .ocw-t b { font-size: 29px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.oc-swap.solto .oc-wcard .ocw-gain { display: none; } /* na fase, quem conta o ganho é o "Nesta fase" */
+.ocw-trilha { display: flex; align-items: center; gap: 2px; margin-top: 6px; }
+.ocw-pip { position: relative; display: grid; place-items: center; width: 18px; height: 18px; flex: none; }
+.ocw-pip img { width: 100%; height: 100%; object-fit: contain; opacity: .32; filter: grayscale(1) brightness(1.4); transition: opacity .3s, filter .3s, scale .3s; }
+.ocw-pip.rk { width: 21px; height: 21px; }
+.ocw-pip.rk[data-k="super"] { margin-left: 6px; }
+.ocw-pip.rk[data-k="super"]::before { content: ""; position: absolute; left: -5px; top: 3px; bottom: 3px; width: 1.5px; border-radius: 2px; background: rgba(255, 255, 255, .25); }
+.ocw-pip.on img { opacity: 1; filter: drop-shadow(0 0 5px rgba(253, 224, 71, .85)) drop-shadow(0 1px 1px rgba(0, 0, 0, .5)); animation: ocwPip .5s cubic-bezier(.3, 1.8, .5, 1); }
+@keyframes ocwPip { 0% { scale: .4; } 60% { scale: 1.35; } 100% { scale: 1; } }
+.ocw-fase { position: relative; z-index: 1; flex: none; display: grid; justify-items: center; gap: 1px; min-width: 92px; padding: 9px 12px 8px; border-radius: 18px; line-height: 1.05;
+  background: linear-gradient(180deg, rgba(0, 0, 0, .34), rgba(0, 0, 0, .2)); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .16), inset 0 1px 0 rgba(255, 255, 255, .12); transition: box-shadow .3s, background .3s; }
+.ocw-fase small { font-size: 8.5px; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; color: rgba(255, 255, 255, .7); }
+.ocw-fase b { font-size: 19px; font-weight: 900; font-variant-numeric: tabular-nums; color: #86efac; text-shadow: 0 0 10px rgba(134, 239, 172, .45), 0 2px 0 rgba(0, 0, 0, .3); }
+.ocw-fase b.tick { animation: ccTick .22s ease; }
+.ocw-fase em { margin-top: 2px; font-size: 9.5px; font-style: normal; font-weight: 800; color: rgba(253, 230, 138, .75); }
+.oc-wcard.ganha .ocw-fase { background: linear-gradient(180deg, rgba(22, 101, 52, .55), rgba(0, 0, 0, .25)); box-shadow: inset 0 0 0 2px #86efac, 0 0 18px rgba(134, 239, 172, .55); }
+.cd-s-game.com-heroi .oc-swap.solto .oc-wcard { gap: 14px; padding: 0 14px 0 16px; }
+.cd-s-game.com-heroi .oc-swap.solto .oc-wcard .ocw-coin { width: 60px; height: 60px; background: radial-gradient(circle, rgba(253, 224, 71, .35), transparent 68%); }
+.cd-s-game.com-heroi .oc-swap.solto .oc-wcard .ocw-coin img { width: 52px; height: 52px; }
+@media (prefers-reduced-motion: reduce) { .ocw-pip.on img, .ocw-fase b.tick { animation: none; } }
+/* perfil e saldo no mesmo estilo da face do personagem: direto sobre o banner, sem cartão, pontilhado nem borda */
+.cd-s-game.com-heroi .oc-swap.solto .oc-badge, .cd-s-game.com-heroi .oc-swap.solto .oc-wcard { background: none; box-shadow: none; border-radius: 0; }
+.cd-s-game.com-heroi .oc-swap.solto .oc-badge::after, .cd-s-game.com-heroi .oc-swap.solto .oc-wcard::after { display: none; }
+.cd-s-game.com-heroi .oc-swap.solto .oc-face { filter: none; }
+
+/* ===================== barra de estrelas grossa com a pontuação dentro (como na pontuação final das lições):
+   a pontuação anda na ponta da parte cheia e as estrelas conquistadas acendem atrás dela ===================== */
+.cd-s-game .cd-lin { width: calc(100% - 20px); max-width: 410px; gap: 0; }
+.cd-s-game .cd-lbar { height: 102px; margin: 0 26px 0 22px; }
+.cd-s-game .cd-lbar .trk { top: auto; bottom: 0; translate: none; height: 36px; overflow: hidden; background: linear-gradient(180deg, rgba(0, 0, 0, .62), rgba(0, 0, 0, .42));
+  box-shadow: inset 0 3px 5px rgba(0, 0, 0, .55), 0 0 0 2px rgba(255, 255, 255, .14), 0 0 0 4px rgba(0, 0, 0, .35), 0 8px 18px rgba(0, 0, 0, .35); }
+.cd-s-game .cd-lbar .fill { box-shadow: 0 0 16px rgba(253, 224, 71, .85), inset 0 3px 0 rgba(255, 255, 255, .5), inset 0 -4px 0 rgba(180, 83, 9, .45); }
+.cd-s-game .cd-lbar .tk { position: absolute; top: 7px; bottom: 7px; width: 2px; margin-left: -1px; border-radius: 2px; background: rgba(255, 255, 255, .16); z-index: 1; }
+/* pontuação: dentro da barra, encostada no fim da parte cheia; no começo (barra curta) fica logo depois da ponta */
+.cd-s-game .cd-lbar .cd-pts { position: absolute; top: calc(100% - 18px); left: 0; z-index: 3; display: flex; align-items: baseline; gap: 4px; translate: calc(-100% - 12px) -50%; white-space: nowrap; pointer-events: none;
+  transition: left .6s cubic-bezier(.2, .8, .2, 1), translate .35s ease; }
+.cd-s-game .cd-lbar .cd-pts.fora { translate: 12px -50%; }
+.cd-s-game .cd-lbar .cd-pts b { font-size: 23px; line-height: 1; color: #fff; background: none; -webkit-text-fill-color: currentColor; text-shadow: 0 1px 0 #b45309, 0 2px 0 #92400e, 0 3px 6px rgba(0, 0, 0, .45); }
+.cd-s-game .cd-lbar .cd-pts small { font-size: 9px; letter-spacing: .12em; color: rgba(255, 255, 255, .9); text-shadow: 0 1px 2px rgba(0, 0, 0, .55); }
+.cd-s-game .cd-lbar .cd-pts.fora b { color: #fde047; text-shadow: 0 2px 0 rgba(0, 0, 0, .5), 0 0 12px rgba(253, 224, 71, .35); }
+/* estrelas bem maiores, sobre a barra; só aparecem quando acendem */
+.cd-s-game .cd-lbar .cd-sm:not(.on) { visibility: hidden; }
+.cd-s-game .cd-lbar .cd-sm { z-index: 2; top: 36px; width: 76px; height: 76px; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .6)); }
+.cd-s-game .cd-lbar .cd-sm.rk { width: 84px; height: 84px; }
+
+@media (prefers-reduced-motion: reduce) { .cd-s-game .cd-lbar .cd-pts { transition: none; } }
+.cd-s-game .cd-lin, .cd-s-game .cd-lin:is(*) { translate: 0 -4px; } /* barra mais alta: sobe um pouco para não encostar no tabuleiro */
+
+/* ganho de moedas no centro do tabuleiro (estrela, Overclock, habilidade): entra com um pulo, segura um instante e sobe sumindo */
+.cd-ganho { position: absolute; left: 50%; top: 50%; z-index: 30; display: flex; align-items: center; gap: 8px; padding: 8px 18px 8px 8px; border-radius: 99px; pointer-events: none; translate: -50% -50%;
+  background: linear-gradient(180deg, rgba(30, 16, 64, .92), rgba(12, 6, 30, .92)); box-shadow: inset 0 0 0 2px #fde047, 0 0 0 4px rgba(0, 0, 0, .35), 0 0 30px rgba(253, 224, 71, .55), 0 12px 26px rgba(0, 0, 0, .5);
+  animation: cdGanho 1.25s cubic-bezier(.2, .9, .3, 1) both; }
+.cd-ganho .cg-luz { position: absolute; inset: -40px -30px; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, rgba(253, 224, 71, .45), transparent); }
+.cd-ganho .cg-coin { display: grid; place-items: center; width: 44px; height: 44px; }
+.cd-ganho .cg-coin img { width: 42px; height: 42px; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .5)); animation: ocCashFlip2d .9s linear infinite; }
+.cd-ganho b { font-size: 30px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; color: #fde047; text-shadow: 0 2px 0 #92400e, 0 0 14px rgba(253, 224, 71, .6); }
+@keyframes cdGanho {
+  0% { opacity: 0; transform: scale(.35); }
+  16% { opacity: 1; transform: scale(1.12); }
+  26% { transform: scale(1); }
+  70% { opacity: 1; transform: translateY(-6px); }
+  100% { opacity: 0; transform: translateY(-70px) scale(.9); }
+}
+@media (prefers-reduced-motion: reduce) { .cd-ganho .cg-coin img { animation: none; } }

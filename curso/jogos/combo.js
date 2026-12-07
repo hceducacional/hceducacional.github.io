@@ -421,6 +421,21 @@
     const J = window.HC_jogos;
     view.innerHTML = `<div class="cd-root" id="cd-root"><div class="cd-dev" id="cd-dev"></div></div>`;
     const root = view.querySelector('#cd-root'), dev = root.querySelector('#cd-dev');
+    /* tamanho fixo da arte: no celular o jogo é desenhado sempre com 430 px de largura (igual ao
+       "aparelho" do computador) e a tela inteira é ampliada/reduzida por igual, sem reorganizar nada */
+    const LARG = 430;
+    const ajustaEscala = () => {
+      if (!root.isConnected) return ro?.disconnect();
+      const w = root.clientWidth, cel = w > 0 && w < 700, e = cel ? w / LARG : 1;
+      root.classList.toggle('esc', cel); root.style.setProperty('--oc-s', e.toFixed(4));
+      // a distância da barra do site (--tb-top) também é dividida pela escala, para cair no mesmo lugar da tela
+      const tb = getComputedStyle(document.documentElement).getPropertyValue('--tb-top').trim();
+      if (tb && cel) dev.style.setProperty('--tb-top', `calc((${tb}) / var(--oc-s, 1))`); else dev.style.removeProperty('--tb-top');
+    };
+    const ro = window.ResizeObserver ? new ResizeObserver(ajustaEscala) : null;
+    ro?.observe(root); ajustaEscala();
+    // medidas da tela (getBoundingClientRect) já vêm na escala; para posicionar dentro do jogo, divide por ela
+    const escTela = () => parseFloat(root.style.getPropertyValue('--oc-s')) || 1;
     document.body.classList.add('cd-open');
     // topo do iPhone: enquanto o jogo está aberto, a faixa da hora/bateria (que o iOS desfoca) fica
     // com a cor do céu do jogo, para o desfoque se misturar ao fundo; ao sair, volta como estava
@@ -534,6 +549,11 @@
        Fase ("solto"): sem moldura, flutuando na tela, e fica parada em jogadas/objetivos; só troca com um toque.
        Cada estrela conquistada gira a placa até o saldo, a animação do dinheiro acontece ali dentro e depois
        ela volta sozinha para jogadas/objetivos */
+    /* na fase, o cartão do saldo mostra os 7 prêmios da partida (5 estrelas, Superstar e Megastar) com o valor de cada um */
+    const trilhaHTML = () => `<span class="ocw-trilha" aria-label="Prêmios da fase">${[0, 1, 2, 3, 4, 'super', 'mega'].map((k) => {
+      const img = k === 'super' ? 'superstar' : k === 'mega' ? 'megastar' : 'amarela', v = k === 'super' ? SUPERSTAR : k === 'mega' ? MEGASTAR : POR_ESTRELA;
+      return `<i class="ocw-pip${typeof k === 'string' ? ' rk' : ''}" data-k="${k}" title="+${fmtC(v)}"><img src="assets/estrelas/estrela-${img}.png" alt=""></i>`;
+    }).join('')}</span>`;
     const swapHTML = (mini, info = '', solto = false, infoCls = '') => {
       const faces = [
         info && { t: 6000, h: `<div class="oc-info${infoCls ? ' ' + infoCls : ''}">${info}</div>` },
@@ -542,7 +562,8 @@
                 <div class="oc-wcard" aria-live="polite"><i class="ocw-shine" aria-hidden="true"></i>
                   <span class="cc-arrows" aria-hidden="true">${Array.from({ length: 7 }, (_, i) => `<i style="--x:${8 + i * 14}%;--dl:${(i * 0.17) % 0.7}s;--s:${0.7 + (i % 3) * 0.2}"><svg viewBox="0 0 24 24"><path d="m5 14 7-7 7 7"/></svg></i>`).join('')}</span>
                   <span class="ocw-coin"><i class="cc-ring"></i><i></i><img src="${COIN}" alt=""></span>
-                  <span class="ocw-t"><small>Saldo HC</small><b class="ocw-v">${fmtC(saldo())}</b>${mini ? '' : '<em>Vença fases para ganhar mais</em>'}</span>
+                  <span class="ocw-t"><small>Saldo HC</small><b class="ocw-v">${fmtC(saldo())}</b>${solto ? trilhaHTML() : mini ? '' : '<em>Vença fases para ganhar mais</em>'}</span>
+                  ${solto ? `<span class="ocw-fase"><small>Nesta fase</small><b class="ocw-fv">+${fmtC(0)}</b><em>máx. ${fmtC(MOEDAS)}</em></span>` : ''}
                   <span class="ocw-gain"><b>+0,00</b><i class="cc-up"><svg viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></i></span>
                 </div>` },
       ].filter(Boolean);
@@ -690,7 +711,7 @@
         SOM.decola(); musicaPara('jogar');
         const b = e.currentTarget.getBoundingClientRect(), d = dev.getBoundingClientRect();
         const w = document.createElement('div'); w.className = 'cd-warp';
-        w.style.setProperty('--wx', `${b.left + b.width / 2 - d.left}px`); w.style.setProperty('--wy', `${b.top + b.height / 2 - d.top}px`);
+        w.style.setProperty('--wx', `${(b.left + b.width / 2 - d.left) / escTela()}px`); w.style.setProperty('--wy', `${(b.top + b.height / 2 - d.top) / escTela()}px`);
         w.innerHTML = Array.from({ length: 22 }, (_, i) => `<i style="--a:${i * (360 / 22) + (i % 3) * 5}deg;--l:${(i * 7) % 4}"></i>`).join('');
         s.classList.add('cd-go'); s.appendChild(w);
         later(() => mapa(undefined, true), 640);
@@ -1399,7 +1420,7 @@
       listras: ['Crie Varreduras', 'Junte 4 peças iguais em fila para criar uma Varredura. Crie quantas o objetivo pede.', ['Na horizontal ela limpa a coluna; na vertical, a linha']],
       sobrecarga: ['Crie Sobrecargas', 'Junte peças iguais em formato de L ou T para criar uma Sobrecarga.', ['Ela explode tudo em volta (3×3)']],
       nuvem: ['Crie Nuvens', 'Junte 5 peças iguais em fila para criar a Nuvem.', ['Troque a Nuvem com uma peça e todas daquele tipo somem']],
-      virus: ['Limpe os vírus', 'Os vírus verdes ficam por baixo das peças. Combine peças em cima deles até não sobrar nenhum.', ['Os vírus escuros têm duas camadas: limpe duas vezes', 'Varreduras limpam muitos de uma vez']],
+      virus: ['Limpe os vírus', 'Os vírus turquesa ficam por baixo das peças. Combine peças em cima deles até não sobrar nenhum.', ['Os vírus escuros têm duas camadas: limpe duas vezes', 'Varreduras limpam muitos de uma vez']],
       blocos: ['Quebre os blocos', 'Os blocos corrompidos não deixam as peças passarem. Combine peças do lado deles para quebrar.', ['Os blocos duplos precisam de dois golpes', 'Especiais também quebram os blocos']],
       arquivos: ['Baixe os arquivos', 'Leve os arquivos até a saída embaixo do tabuleiro: abra espaço e eles descem sozinhos.', ['Eles só saem pela parte de baixo de cada coluna']],
       worms: ['Elimine os worms', 'Os worms são pragas que se copiam! Eles quebram como os blocos: com combinações ao lado ou especiais.', ['Se uma jogada termina sem destruir nenhum, um worm se copia para a casa vizinha', 'Ataque um pouco a cada jogada para eles não crescerem']],
@@ -1468,7 +1489,7 @@
       const PERS = window.HC_loja?.equipped?.('personagem'), HAB = PERS?.match?.pecas ? PERS.match : null;
       const heroiHTML = () => `<i class="och-bg" aria-hidden="true"><i class="och-glow"></i><i class="och-ray"></i><i class="och-dots"></i></i>
               <div class="och-l"><div class="cd-mov och-mov"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="t" cx="32" cy="32" r="28"/><circle class="a" id="och-arc" cx="32" cy="32" r="28" pathLength="100"/></svg><b id="cd-mov">${mov}</b><small>jogadas</small></div>
-                <span class="och-fase">Fase ${n} · ${esc(z.nome)}</span></div>
+                <span class="och-fase"><b>Fase ${n}</b><small>${esc(z.nome)}</small></span></div>
               <div class="och-m"><small class="och-k">Objetivos</small><div class="cd-objs" id="cd-objs"></div>
                 <div class="och-carga"><span class="och-pcs">${HAB.pecas.map((t) => `<img src="${IMG3D(t)}" alt="">`).join('')}</span><i class="och-trk"><i class="och-fill" id="och-fill"></i></i><b class="och-n" id="och-n">0/${HAB.carga}</b></div></div>
               <span class="och-buff" id="och-buff" hidden></span>
@@ -1488,11 +1509,9 @@
         <div class="cd-score">
           ${HAB ? swapHTML(true, heroiHTML(), true, 'oc-hero') : swapHTML(true, `<div class="cd-mov"><b id="cd-mov">${mov}</b><small>jogadas</small></div><div class="oc-info-fase"><small>Fase</small><b>${n}</b><em>${lv.zona + 1}. ${esc(z.nome)}</em></div><div class="oc-info-obj"><small>Objetivo</small><div class="cd-objs" id="cd-objs"></div></div>`, true)}
           <div class="cd-lin" id="cd-arc">
-            <div class="cd-lin-top">
-              <div class="cd-pts"><b id="cd-pts">0</b><small>pontos</small></div>
-            </div>
             <div class="cd-lbar">
-              <i class="trk"><i class="fill" id="cd-afill"></i></i>
+              <i class="trk"><i class="fill" id="cd-afill"></i>${MARCAS.slice(1, -1).map((t) => `<i class="tk" style="left:${barPct(t).toFixed(2)}%"></i>`).join('')}</i>
+              <span class="cd-pts fora" id="cd-ptag"><b id="cd-pts">0</b><small>pontos</small></span>
               ${MARCAS.slice(1).map((t, k) => { const id = k < 5 ? k : k === 5 ? 'super' : 'mega', img = k < 5 ? 'amarela' : k === 5 ? 'superstar' : 'megastar'; return `<span class="cd-sm${k >= 5 ? ' rk' : ''}" style="left:${barPct(t).toFixed(2)}%;--i:${k}" data-s="${id}"><img class="e" src="assets/estrelas/estrela-vazia.png" alt=""><img class="f" src="assets/estrelas/estrela-${img}.png" alt=""></span>`; }).join('')}
             </div>
           </div>
@@ -1582,7 +1601,7 @@
           tira(id) { const v = els.get(id); els.delete(id); return v; },
           todas: () => [...els.values()],
           preparaQueda() { void board.offsetHeight; }, // aplica a posição de partida das novas antes de animar
-          virus(r, c, v) { const el = board.querySelector(`[data-cl="${r}-${c}"]`); if (!el) return; el.classList.remove('v1', 'v2'); if (v) el.classList.add('v' + v); D.faisca(r, c, '#86efac', 5); },
+          virus(r, c, v) { const el = board.querySelector(`[data-cl="${r}-${c}"]`); if (!el) return; el.classList.remove('v1', 'v2'); if (v) el.classList.add('v' + v); D.faisca(r, c, '#67e8f9', 5); },
           bloco(r, c, b, w) { const el = board.querySelector(`[data-bk="${r}-${c}"]`); if (!el) return; if (!b) { el.classList.add('out'); setTimeout(() => el.remove(), 300); } else { el.className = `cd-blk b${b}${w ? ' wm' : ''} hit`; } D.faisca(r, c, w ? '#4ade80' : '#fdba74', w ? 9 : 7); },
           blocoNasce(r, c) { const b = document.createElement('i'); b.className = 'cd-blk b1 wm nasce'; b.dataset.bk = `${r}-${c}`; pos(b, r, c); board.appendChild(b); setTimeout(() => b.classList.remove('nasce'), 420); },
           blocoFx(r, c, nome) { board.querySelector(`[data-bk="${r}-${c}"]`)?.classList.add('och-' + nome + 'b'); },
@@ -1638,13 +1657,20 @@
         if (n > 2) { objPag = (objPag + 1) % Math.ceil(n / 2); objPagina(true); }
       }, 3200);
       function hud() {
-        s.querySelector('#cd-mov').textContent = mov;
+        const movEl = s.querySelector('#cd-mov');
+        if (movEl.textContent !== String(mov)) { movEl.textContent = mov; movEl.classList.remove('tic'); void movEl.offsetWidth; movEl.classList.add('tic'); } // o número dá um pulinho quando muda
         s.querySelector('.cd-mov').classList.toggle('low', mov <= 5);
+        // cor das jogadas: verde com folga, passa por amarelo e laranja e chega ao vermelho nas últimas
+        const folga = Math.max(0, Math.min(1, (mov - 3) / Math.max(1, lv.mov - 3))) ** .8; // muda aos poucos desde a 1ª jogada
+        s.style.setProperty('--mc', `hsl(${Math.round(folga * 135)} 92% ${Math.round(60 + folga * 4)}%)`);
         const arc = s.querySelector('#och-arc'); if (arc) arc.style.strokeDasharray = `${Math.max(0, Math.min(100, (mov / lv.mov) * 100)).toFixed(1)} 100`;
         s.querySelector('#cd-objs').innerHTML = objHTML(lv, M, O, pts13());
         objPagina(false);
         const p = pts13();
-        s.querySelector('#cd-afill').style.width = `${barPct(p).toFixed(2)}%`;
+        // a barra enche e a pontuação vai junto, na ponta; as estrelas acendem atrás dela
+        const pct = barPct(p), tag = s.querySelector('#cd-ptag');
+        s.querySelector('#cd-afill').style.width = `${pct.toFixed(2)}%`;
+        tag.style.left = `${pct.toFixed(2)}%`; tag.classList.toggle('fora', (tag.parentElement.clientWidth * pct) / 100 < tag.offsetWidth + 22); // cabe dentro da parte cheia? senão vai logo depois da ponta
         const st = starsOf(p);
         s.querySelectorAll('.cd-sm').forEach((m, i) => {
           const k = m.dataset.s, on = k === 'super' ? p >= SUPER_AT : k === 'mega' ? p >= MEGA_AT : +k < st;
@@ -1659,6 +1685,7 @@
           if (window.HC_xp) { window.HC_xp.add(XP_ESTRELA); xpFase += XP_ESTRELA; xpVoa(m); }
         });
         starsMostradas = st;
+        s.querySelectorAll('.oc-swap .ocw-pip').forEach((e) => { const k = e.dataset.k; e.classList.toggle('on', k === 'super' ? p >= SUPER_AT : k === 'mega' ? p >= MEGA_AT : +k < st); });
         const el = s.querySelector('#cd-pts'), de = ptsMostrado; ptsMostrado = p;
         const t0 = performance.now(); const run = (t) => { const k = Math.min(1, (t - t0) / 400); el.textContent = fmtP(de + (p - de) * k); if (k < 1 && el.isConnected) requestAnimationFrame(run); }; requestAnimationFrame(run);
       }
@@ -1667,60 +1694,26 @@
       function xpVoa(de) {
         const a = de.getBoundingClientRect(), b = s.getBoundingClientRect(), e = document.createElement('span');
         e.className = 'cd-xpfly'; e.innerHTML = `+${XP_ESTRELA}<small>XP</small>`;
-        e.style.left = (a.left - b.left + a.width / 2) + 'px'; e.style.top = (a.top - b.top) + 'px';
+        e.style.left = (a.left - b.left + a.width / 2) / escTela() + 'px'; e.style.top = (a.top - b.top) / escTela() + 'px';
         s.appendChild(e); setTimeout(() => e.remove(), 1500);
       }
       let filaMoedas = Promise.resolve();
       function setSaldo(v) { saldoTela = v; const b = s.querySelector('.oc-swap .ocw-v'); if (b) b.textContent = fmtC(v); }
+      // "Nesta fase": o quanto a partida já rendeu (estrelas + habilidade do personagem); sobe junto com as moedinhas
+      let faseTela = 0;
+      function setFase(v) { const b = s.querySelector('.oc-swap .ocw-fv'); if (b && v !== faseTela) { b.textContent = '+' + fmtC(v); b.classList.remove('tick'); void b.offsetWidth; b.classList.add('tick'); } faseTela = v; }
       function chuvaMoedas(de, valor) { filaMoedas = filaMoedas.then(() => vivo && moedasNoArco(de, valor)); }
-      /* moedas de uma estrela, dentro do widget do topo:
-         1) a placa vira do distintivo para o saldo (o mesmo giro da alternância);
-         2) a moeda gira, as moedinhas voam da estrela até ela, o "+0,00" sobe até o valor ganho, setas verdes
-            sobem na placa e o Saldo HC cresce;
-         3) o valor brilha, o "+" some e a placa volta para jogadas/objetivos */
+      /* moedas de uma estrela (e do Overclock / da habilidade do personagem): o banner do topo NÃO gira —
+         o valor ganho aparece rapidinho no centro do tabuleiro (moeda girando + "+7,00") e sobe sumindo;
+         o Saldo HC e o "Nesta fase" do banner são atualizados por baixo, sem chamar atenção */
       async function moedasNoArco(de, valor) {
-        const card = s.querySelector('.oc-swap .oc-wcard'), alvo = card?.querySelector('.ocw-coin');
-        if (!card || !de.isConnected || !swap) { setSaldo(saldoTela + valor); return; }
-        const vEl = card.querySelector('.ocw-gain b');
-        let ganho = 0; vEl.textContent = '+' + fmtC(0);
-        setSaldo(saldoTela);
-        card.classList.remove('fin', 'ganha');
-        await sleep(swap.saldo()); // 1) vira para o saldo
-        if (!vivo) return;
-        card.classList.add('ganha'); SOM.moeda(); vibra(15); // 2) o dinheiro entra
-        await sleep(300);
-        const sb0 = s.getBoundingClientRect(), a = de.getBoundingClientRect(), b = alvo.getBoundingClientRect();
-        const x0 = a.left + a.width / 2 - sb0.left, y0 = a.top + a.height / 2 - sb0.top;
-        const x1 = b.left + b.width / 2 - sb0.left, y1 = b.top + b.height / 2 - sb0.top;
-        const N = 7, parte = valor / N;
-        await new Promise((ok) => {
-          let falta = N;
-          for (let i = 0; i < N; i++) {
-            const c = document.createElement('img'); c.src = COIN; c.alt = ''; c.className = 'cd-coinfly';
-            c.style.left = x0 + 'px'; c.style.top = y0 + 'px'; s.appendChild(c);
-            const mx = (x1 - x0) / 2 + (i % 2 ? 1 : -1) * (18 + Math.random() * 30), my = Math.min(0, y1 - y0) / 2 - 40 - Math.random() * 30;
-            c.animate([
-              { transform: 'translate(-50%,-50%) translate(0,0) rotateY(0) scale(.3)', opacity: 0 },
-              { transform: `translate(-50%,-50%) translate(${mx}px,${my}px) rotateY(400deg) scale(1.15)`, opacity: 1, offset: .5 },
-              { transform: `translate(-50%,-50%) translate(${x1 - x0}px,${y1 - y0}px) rotateY(800deg) scale(.45)`, opacity: .9 },
-            ], { duration: 680, delay: i * 95, easing: 'cubic-bezier(.45,.05,.55,1)', fill: 'forwards' }).onfinish = () => {
-              c.remove();
-              ganho = Math.min(valor, Math.round((ganho + parte) * 100) / 100); vEl.textContent = '+' + fmtC(falta === 1 ? valor : ganho);
-              setSaldo(Math.round((saldoTela + parte) * 100) / 100);
-              alvo.classList.remove('hit'); void alvo.offsetWidth; alvo.classList.add('hit');
-              vEl.classList.remove('tick'); void vEl.offsetWidth; vEl.classList.add('tick');
-              if (i % 2 === 0) SOM.moeda();
-              if (--falta === 0) ok();
-            };
-          }
-        });
-        setSaldo(saldo()); // o valor exato da conta
-        card.classList.add('fin'); // 3) brilho final
-        await sleep(1100);
-        card.classList.remove('ganha');
-        await sleep(400);
-        card.classList.remove('fin');
-        swap.solta();
+        setSaldo(Math.round((saldoTela + valor) * 100) / 100); setFase(Math.min(ganhoFase, Math.round((faseTela + valor) * 100) / 100));
+        if (!vivo || !stage.isConnected) return;
+        const e = document.createElement('div'); e.className = 'cd-ganho'; e.setAttribute('aria-hidden', 'true');
+        e.innerHTML = `<i class="cg-luz"></i><span class="cg-coin"><img src="${COIN}" alt=""></span><b>+${fmtC(valor)}</b>`;
+        stage.appendChild(e); SOM.moeda(); vibra(15);
+        setTimeout(() => e.remove(), 1300);
+        await sleep(420); // o próximo ganho (se houver) entra logo em seguida, sem esperar este sumir
       }
 
       /* ---------- efeitos ---------- */
@@ -1777,7 +1770,7 @@
         raw += ev.pts; O.soma(ev); limpas += ev.clears.length;
         heroi?.carrega(ev);
         // a tecla precisa de tempo para saltar até o alvo antes das peças sumirem
-        if (ev.beams.length) { ev.beams.forEach(raio); await sleep(ev.beams.some((b) => b.k === 'k' && b.to) ? (rapido ? 620 : 860) : rapido ? 90 : 170); }
+        if (ev.beams.length) { ev.beams.forEach(raio); await sleep(ev.beams.some((b) => b.k === 'k' && b.to) ? (rapido ? 620 : 860) : rapido ? 90 : B.pixi ? 130 : 170); }
         const cores = COR_PECA;
         ev.clears.forEach((x, i) => {
           const v = B.tira(x.id); if (!v) return;
@@ -1788,7 +1781,7 @@
         atualizaFundo(ev);
         ev.created.forEach((x) => { B.peca(x, x.r, x.c).nasce(); SOM.esp(); });
         hud();
-        await sleep(rapido ? 170 : 290);
+        await sleep(rapido ? 170 : B.pixi ? 210 : 290); // em PixiJS as peças somem mais rápido
       }
       /* queda: o motor calcula a queda inteira e cada peça desliza de uma vez só até o lugar final
          (antes era casa por casa, aos trancos). Peças novas entram de cima, empilhadas por coluna. */
@@ -1807,7 +1800,8 @@
             for (const [id, [r, c]] of fim) {
               const v = B.get(id); if (!v) continue;
               const dist = Math.max(1, r - (ini.get(id)?.[0] ?? r));
-              const ms = Math.min(rapido ? 320 : 480, (rapido ? 110 : 160) + dist * (rapido ? 32 : 50));
+              const ms = B.pixi ? Math.min(rapido ? 260 : 380, (rapido ? 95 : 125) + dist * (rapido ? 26 : 40)) // PixiJS: queda mais rápida (o quique vem depois)
+                : Math.min(rapido ? 320 : 480, (rapido ? 110 : 160) + dist * (rapido ? 32 : 50));
               maior = Math.max(maior, ms);
               v.queda(r, c, ms); // em PixiJS: cai acelerando, achata ao bater e dá um pulinho
             }
@@ -1836,7 +1830,7 @@
         const pa = M.pc[a[0]][a[1]], pb = M.pc[b[0]][b[1]], ea = B.get(pa.id), eb = B.get(pb.id);
         SOM.troca();
         ea.troca(b[0], b[1]); eb.troca(a[0], a[1]);
-        await sleep(170);
+        await sleep(B.pixi ? 160 : 170);
         let ev = M.combo(a, b), mult = 1;
         if (ev) {
           mov--; vibra(20);
@@ -1933,7 +1927,7 @@
       function banner(t, cls = '', ms = 1500) {
         const b = s.querySelector('#cd-banner');
         const sr = s.getBoundingClientRect(), br = board.getBoundingClientRect();
-        if (br.height) b.style.top = (br.top - sr.top + br.height / 2) + 'px'; // centro do tabuleiro
+        if (br.height) b.style.top = (br.top - sr.top + br.height / 2) / escTela() + 'px'; // centro do tabuleiro
         b.className = 'cd-banner ' + cls; b.innerHTML = `<i class="bn-shine" aria-hidden="true"></i>${t}`;
         void b.offsetWidth; b.classList.add('in');
         clearTimeout(b._t); b._t = setTimeout(() => { b.classList.remove('in'); b.classList.add('out'); }, ms);
@@ -2047,7 +2041,7 @@
       }
 
       /* ---------- toque e arraste ---------- */
-      const casa = (e) => { const b = board.getBoundingClientRect(); return [Math.floor((e.clientY - b.top) / cell), Math.floor((e.clientX - b.left) / cell)]; };
+      const casa = (e) => { const b = board.getBoundingClientRect(), k = escTela(); return [Math.floor((e.clientY - b.top) / k / cell), Math.floor((e.clientX - b.left) / k / cell)]; };
       let marcada = null;
       const marca = () => { marcada?.sel(false); marcada = null; if (sel) { const p = M.pc[sel[0]][sel[1]]; marcada = B.get(p?.id) || null; marcada?.sel(true); } };
       let toque = null;
@@ -2061,7 +2055,7 @@
       board.addEventListener('pointermove', (e) => {
         if (!toque || toque.foi) return;
         const dx = e.clientX - toque.x, dy = e.clientY - toque.y;
-        if (Math.max(Math.abs(dx), Math.abs(dy)) < cell * .32) return;
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < cell * .32 * escTela()) return;
         toque.foi = true;
         const b = Math.abs(dx) > Math.abs(dy) ? [toque.r, toque.c + Math.sign(dx)] : [toque.r + Math.sign(dy), toque.c];
         jogada([toque.r, toque.c], b);
@@ -2118,8 +2112,8 @@
         const sr = s.getBoundingClientRect(), b = btn.getBoundingClientRect();
         const fx = document.createElement('div'); fx.className = 'cd-pwfx'; fx.setAttribute('role', 'status');
         fx.style.setProperty('--pc', pw.cor);
-        fx.style.setProperty('--dx', `${b.left + b.width / 2 - (sr.left + sr.width / 2)}px`);
-        fx.style.setProperty('--dy', `${b.top + b.height / 2 - (sr.top + sr.height / 2)}px`);
+        fx.style.setProperty('--dx', `${(b.left + b.width / 2 - (sr.left + sr.width / 2)) / escTela()}px`);
+        fx.style.setProperty('--dy', `${(b.top + b.height / 2 - (sr.top + sr.height / 2)) / escTela()}px`);
         fx.innerHTML = `<i class="pwf-bg"></i><i class="pwf-rays"></i><i class="pwf-ring"></i><i class="pwf-ring r2"></i>
           ${Array.from({ length: 12 }, (_, i) => `<i class="pwf-sp" style="--a:${i * 30 + (i % 2) * 12}deg;--d:${90 + (i % 3) * 36}px"></i>`).join('')}
           <img class="pwf-ic" src="${PW_IMG(pw)}" alt="">
@@ -2333,7 +2327,7 @@
               if (alvo) feitos.push(alvo);
             }
             const fr = fx.getBoundingClientRect(), cr = el.querySelector('.och-char').getBoundingClientRect();
-            const ox = cr.left + cr.width * .5 - fr.left, oy = cr.top + cr.height * .45 - fr.top;
+            const ox = (cr.left + cr.width * .5 - fr.left) / escTela(), oy = (cr.top + cr.height * .45 - fr.top) / escTela();
             for (const [r, c] of feitos) {
               const [x, y] = centro(r, c);
               fxAdd('och-mira', `left:${x}px;top:${y}px;--sz:${cell * 3}px`, 650); SOM.ui();
