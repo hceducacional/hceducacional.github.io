@@ -1134,11 +1134,13 @@
         s.style.setProperty('--h1', p.cores[0]); s.style.setProperty('--h2', p.cores[1]);
         s.querySelector('#pg-conta').textContent = `${meus()} de ${todos.length} são seus`;
         // personagem: o velho sai para o lado e o novo entra do outro
-        const velho = fig.querySelector('img');
-        if (velho && dir) { velho.classList.add(dir > 0 ? 'sai-l' : 'sai-r'); setTimeout(() => velho.remove(), 350); } else if (velho) velho.remove();
+        // trocas rápidas: o que ainda estava saindo da troca anterior some na hora (só 1 sai por vez, nada empilha)
+        fig.querySelectorAll('img.saindo').forEach((e) => e.remove());
+        fig.querySelectorAll('img').forEach((velho) => { if (!dir) return velho.remove(); velho.classList.add('saindo', dir > 0 ? 'sai-l' : 'sai-r'); setTimeout(() => velho.remove(), 350); });
         // elementos do poder: o conjunto velho some e o novo entra
-        const au = s.querySelector('#pg-aura'), auV = au.querySelector('.pa-set');
-        if (auV) { auV.classList.add('sai'); setTimeout(() => auV.remove(), 400); }
+        const au = s.querySelector('#pg-aura');
+        au.querySelectorAll('.pa-set.sai').forEach((e) => e.remove());
+        au.querySelectorAll('.pa-set').forEach((auV) => { auV.classList.add('sai'); setTimeout(() => auV.remove(), 400); });
         const set = document.createElement('div'); set.className = 'pa-set' + (tem ? '' : ' lock'); set.innerHTML = auraHTML(p); au.appendChild(set);
         const im = document.createElement('img'); im.src = p.img; im.alt = p.nome; im.draggable = false;
         im.className = (tem ? '' : 'lock ') + (dir > 0 ? 'vem-r' : dir < 0 ? 'vem-l' : 'vem');
