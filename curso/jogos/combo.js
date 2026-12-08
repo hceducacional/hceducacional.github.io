@@ -603,22 +603,29 @@
        os elementos novos de cada tela; a logo (SVG) também para as animações dela quando sai da tela. */
     if (window.IntersectionObserver) {
       const vistos = new Set();
-      /* pausa SÓ as animações infinitas do elemento (e dos ::before/::after dele). Nunca as de entrada: um banner
-         que desce de cima começa fora da tela e, pausado ali, ficava sumido para sempre */
+      /* pausa SÓ as animações infinitas (nunca as de entrada). Quem é observado é o BLOCO onde a animação está
+         (o pai), não o elemento que se mexe: uma peça que voa até a borda, pausada lá fora, nunca mais voltava;
+         e um banner que desce de cima, pausado antes de entrar, ficava sumido */
+      const filhos = new Map(); // bloco observado -> elementos com animação infinita dentro dele
       const io = new IntersectionObserver((es) => es.forEach((e) => {
         const el = e.target, fora = !e.isIntersecting;
         if (el.tagName === 'svg' && el.pauseAnimations) { if (fora) el.pauseAnimations(); else el.unpauseAnimations(); return; }
-        el.getAnimations({ subtree: true }).forEach((an) => {
-          if (an.effect?.target !== el || an.effect.getTiming().iterations !== Infinity) return;
+        (filhos.get(el) || []).forEach((f) => f.getAnimations({ subtree: true }).forEach((an) => {
+          if (an.effect?.target !== f || an.effect.getTiming().iterations !== Infinity) return;
           if (fora) { if (an.playState === 'running') an.pause(); } else if (an.playState === 'paused') an.play();
-        });
+        }));
       }), { rootMargin: '60px' });
       const olha = () => {
-        if (!root.isConnected) { clearInterval(tOlha); io.disconnect(); vistos.clear(); return; }
-        vistos.forEach((el) => { if (!el.isConnected) { io.unobserve(el); vistos.delete(el); } });
+        if (!root.isConnected) { clearInterval(tOlha); io.disconnect(); vistos.clear(); filhos.clear(); return; }
+        filhos.forEach((lista, b) => { if (!b.isConnected) { io.unobserve(b); filhos.delete(b); } });
+        vistos.forEach((el) => { if (!el.isConnected) vistos.delete(el); });
         root.getAnimations?.({ subtree: true }).forEach((an) => {
           const el = an.effect?.target;
-          if (el && !vistos.has(el) && an.effect.getTiming().iterations === Infinity) { vistos.add(el); io.observe(el); }
+          if (!el || vistos.has(el) || an.effect.getTiming().iterations !== Infinity) return;
+          vistos.add(el);
+          const b = an.effect.pseudoElement ? el : (el.parentElement || el); // ::before/::after não movem o próprio elemento: dá para olhar ele mesmo
+          if (!filhos.has(b)) { filhos.set(b, []); io.observe(b); }
+          filhos.get(b).push(el);
         });
         root.querySelectorAll('.oc-logo2 svg').forEach((el) => { if (!vistos.has(el)) { vistos.add(el); io.observe(el); } });
       };
