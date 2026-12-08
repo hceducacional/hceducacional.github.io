@@ -1171,9 +1171,7 @@ body.cd-open .cd-root { visibility: visible; }
 .oc-swap-dots i { width: 6px; height: 6px; border-radius: 99px; background: rgba(255, 255, 255, .3); transition: width .3s, background .3s; }
 .oc-swap-dots i.on { width: 16px; background: #fde047; }
 .cd-go .oc-swap { animation: cdGoUp .45s cubic-bezier(.55, 0, .8, .4) both; }
-/* botão de sair: no canto de cima, ao lado do cartão do perfil (embaixo ele sumia nos celulares mais baixos) */
 .cd-s-menu .cd-menu { position: relative; min-height: 0; }
-.cd-s-menu .oc-exit { position: absolute; top: 2px; left: 10px; z-index: 5; width: 40px; height: 40px; border-radius: 13px; }
 .cd-go .oc-exit { animation: cdGoUp .45s cubic-bezier(.55, 0, .8, .4) both; }
 @media (prefers-reduced-motion: reduce) { .oc-swap, .oc-swap-in { animation: none; transition: none; } }
 .oc-face:not(.on) { pointer-events: none; }
@@ -2253,12 +2251,12 @@ body.cd-open .cd-root { visibility: visible; }
 .cd-go .oc-elenco { animation: cdGoUp .5s cubic-bezier(.55, 0, .8, .4) both; }
 /* tela inicial: o palco dos personagens encolhe sozinho quando a tela é baixa (até 120px), para o JOGAR
    e a fileira de botões sempre caberem; os personagens acompanham a altura do palco */
-.cd-s-menu .oc-elenco { flex: 0 1 230px; height: auto; min-height: 120px; }
+.cd-s-menu .oc-elenco { flex: 1 1 260px; height: auto; min-height: 140px; max-height: 330px; width: min(100%, 400px); }
 .cd-s-menu .oce-p.p1 { height: 126%; }
 .cd-s-menu .oce-p.p0, .cd-s-menu .oce-p.p2 { height: 100%; }
 .cd-s-menu .oce-p.p1 img { height: 145%; }
 .cd-s-menu .oce-p.p0 img, .cd-s-menu .oce-p.p2 img { height: 156%; }
-@media (max-height: 740px) { .cd-s-menu .cd-menu { gap: 10px; padding-bottom: 9%; } .cd-s-menu .oc-swap { margin-bottom: 10px; } .cd-s-menu .cd-menu-row { margin-top: 0; } .cd-s-menu .oce-logo { margin-top: -66px; } .cd-s-menu .oce-logo .oc-logo { scale: .9; } }
+@media (max-height: 740px) { .cd-s-menu .cd-menu { gap: 10px; padding-bottom: 9%; } .cd-s-menu .cd-menu-row { margin-top: 0; } .cd-s-menu .oce-logo { margin-top: -66px; } .cd-s-menu .oce-logo .oc-logo { scale: .9; } }
 @media (prefers-reduced-motion: reduce) { .oce-raios, .oce-luz, .oce-p, .oce-p img, .oce-sp, .oce-logo { animation: none !important; } }
 
 /* com personagem equipado, as outras faces (perfil e saldo) viram cartões no mesmo estilo do banner */
@@ -3430,5 +3428,23 @@ nav.cd-dock .dk-breve { top: 4px; background: linear-gradient(180deg, #c4b5fd, #
 .ocx-logo .ocl-match { transform-box: fill-box; transform-origin: 70% 50%; animation: ocxMatch .45s .7s cubic-bezier(.3, 1.8, .5, 1) both; }
 @media (prefers-reduced-motion: reduce) { .ocx-logo .ocl-match { animation: none; } }
 
-/* economia: animação repetida fora da tela fica pausada (combo.js marca com .cd-fora) */
-.cd-fora, .cd-fora::before, .cd-fora::after { animation-play-state: paused !important; }
+
+/* ===================== tela inicial: topo de ponta a ponta (como o banner das fases, pedido do usuário dez/2026) =====================
+   O cartão do perfil/saldo encosta em cima e nas laterais, só os cantos de baixo arredondados, nas cores do
+   personagem (--h1/--h2, postas pelo menu()). O X de sair fica no canto esquerdo do banner. */
+.cd-s-menu { --oc-topo: max(var(--sat), 12px); padding-top: 0 !important; }
+@media (max-width: 699px) { .cd-s-menu { --oc-topo: max(var(--sat), var(--tb-top, 10px), 12px); } }
+.cd-dev:has(.cd-s-menu)::after { display: none; }
+.cd-s-menu > .oc-swap {
+  position: relative; z-index: 4 !important; flex: none; width: 100%; max-width: none; margin: 0; padding: calc(var(--oc-topo) + 6px) 60px 20px; border-radius: 0 0 30px 30px; overflow: hidden;
+  background: radial-gradient(rgba(255, 255, 255, .14) 1px, transparent 1.6px) 0 0 / 9px 9px, radial-gradient(90% 120% at 92% 100%, color-mix(in srgb, var(--h1) 70%, transparent), transparent 62%), linear-gradient(115deg, color-mix(in srgb, var(--h2) 50%, #150a35) 0%, color-mix(in srgb, var(--h2) 85%, #0b0620) 100%);
+  box-shadow: inset 0 -1.5px 0 rgba(255, 255, 255, .25), 0 12px 30px rgba(0, 0, 0, .45), 0 0 0 1px rgba(255, 255, 255, .06);
+  animation: ochDesce .6s .05s cubic-bezier(.25, 1.1, .4, 1) both; }
+.cd-s-menu > .oc-swap .oc-swap-in { max-width: 360px; margin: 0 auto; }
+.cd-s-menu > .oc-swap .oc-swap-dots { bottom: 8px; }
+.cd-s-menu > .oc-swap .oc-badge, .cd-s-menu > .oc-swap .oc-wcard { width: 100%; background: none; box-shadow: none; border-radius: 0; overflow: visible; padding: 4px 0; justify-content: center; }
+.cd-s-menu > .oc-swap .oc-badge::before, .cd-s-menu > .oc-swap .oc-badge::after, .cd-s-menu > .oc-swap .ocbd-shine, .cd-s-menu > .oc-swap .ocw-shine { display: none; }
+.cd-s-menu > .oc-swap .oc-face { filter: drop-shadow(0 3px 8px rgba(0, 0, 0, .45)); }
+.cd-scr.cd-s-menu > .oc-exit { position: absolute !important; z-index: 6 !important; top: calc(var(--oc-topo) + 14px); left: 12px; width: 40px; height: 40px; border-radius: 13px; } /* !important: a regra .cd-scr > :not(...) forçava relative */
+.cd-s-menu .cd-menu { padding-top: 6px; }
+@media (prefers-reduced-motion: reduce) { .cd-s-menu > .oc-swap { animation: none; } }

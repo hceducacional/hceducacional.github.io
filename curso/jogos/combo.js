@@ -603,10 +603,15 @@
        os elementos novos de cada tela; a logo (SVG) também para as animações dela quando sai da tela. */
     if (window.IntersectionObserver) {
       const vistos = new Set();
+      /* pausa SÓ as animações infinitas do elemento (e dos ::before/::after dele). Nunca as de entrada: um banner
+         que desce de cima começa fora da tela e, pausado ali, ficava sumido para sempre */
       const io = new IntersectionObserver((es) => es.forEach((e) => {
         const el = e.target, fora = !e.isIntersecting;
-        if (el.tagName === 'svg' && el.pauseAnimations) { if (fora) el.pauseAnimations(); else el.unpauseAnimations(); }
-        else el.classList.toggle('cd-fora', fora);
+        if (el.tagName === 'svg' && el.pauseAnimations) { if (fora) el.pauseAnimations(); else el.unpauseAnimations(); return; }
+        el.getAnimations({ subtree: true }).forEach((an) => {
+          if (an.effect?.target !== el || an.effect.getTiming().iterations !== Infinity) return;
+          if (fora) { if (an.playState === 'running') an.pause(); } else if (an.playState === 'paused') an.play();
+        });
       }), { rootMargin: '60px' });
       const olha = () => {
         if (!root.isConnected) { clearInterval(tOlha); io.disconnect(); vistos.clear(); return; }
@@ -967,66 +972,27 @@
           <i class="oce-sp s1"></i><i class="oce-sp s2"></i><i class="oce-sp s3"></i><i class="oce-sp s4"></i>
         </div>`;
     };
-    /* painel da tela inicial: estrelas, fases e Megastars (com barras de progresso e números que contam)
-       e uma faixa embaixo: o Hall da Fama (armazenamento e posição) ou a próxima fase a jogar */
-    function painelMenu() {
-      const f = prog(), N = FASES.length, feitas = Object.keys(f).length, est = totalEstrelas();
-      const megas = Object.values(f).filter((v) => rankOf(v) === 'mega').length, supers = Object.values(f).filter((v) => rankOf(v) === 'super').length;
-      const prox = FASES.findIndex((_, i) => !f[i + 1]) + 1; // 0 = todas concluídas
-      const pct = (a, b) => `${Math.min(100, (a / Math.max(1, b)) * 100).toFixed(1)}%`;
-      const st = (cls, img, v, max, nome, extra = '') => `<div class="ocp-st ${cls}">
-          ${img}<b><span data-conta="${v}">${v}</span></b><small>${nome}</small>
-          <i class="ocp-bar"><i style="--w:${pct(v, max)}"></i></i>${extra}</div>`;
-      let faixa;
-      if (hallAberto() && HST.ok) {
-        const k = nivelB(HST.bytes || 0);
-        faixa = `<div class="ocp-faixa hall" style="--u1:${UNID[k].c1};--u2:${UNID[k].c2}"><i class="ocp-fi">${ico('coroa')}</i>
-          <span><small>Hall da Fama</small><b>${HST.bytes ? fmtB(HST.bytes) : 'Comece a encher o seu armazenamento'}</b></span>
-          ${HST.posicao ? `<em class="ocp-pos">${HST.posicao}º lugar</em>` : `<em class="ocp-pos">${ico('infinito')}</em>`}</div>`;
-      } else if (prox) {
-        const z = ZONAS[FASES[prox - 1].zona];
-        faixa = `<div class="ocp-faixa prox"><i class="ocp-fi">${ico('play')}</i>
-          <span><small>Próxima fase</small><b>Fase ${prox} · ${esc(z.nome)}</b></span>
-          <em class="ocp-pos">${Math.max(0, N - feitas)} ${N - feitas === 1 ? 'falta' : 'faltam'}</em></div>`;
-      } else faixa = '';
-      return `<div class="cd-menu-stats oc-stats oc-painel">
-          <div class="ocp-linha">
-            ${st('e', '<img src="assets/estrelas/estrela-amarela.png" alt="">', est, N * 5, 'Estrelas')}
-            ${st('f', `<i class="ocp-ic">${ico('mapa')}</i>`, feitas, N, 'Fases')}
-            ${st('m', '<img src="assets/estrelas/estrela-megastar.png" alt="">', megas, N, 'Megastars', supers ? `<span class="ocp-tag">+${supers} Superstar${supers > 1 ? 's' : ''}</span>` : '')}
-          </div>
-          ${faixa}
-        </div>`;
-    }
-    /* os números do painel contam do zero até o valor (rápido, só na abertura) */
-    function contaPainel(s) {
-      const els = [...s.querySelectorAll('[data-conta]')], t0 = performance.now(), D = 900;
-      const passo = (t) => {
-        const k = Math.min(1, (t - t0) / D), e = 1 - (1 - k) ** 3;
-        els.forEach((el) => { el.textContent = Math.round(+el.dataset.conta * e); });
-        if (k < 1 && s.isConnected) requestAnimationFrame(passo);
-      };
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { els.forEach((el) => { el.textContent = '0'; }); setTimeout(() => requestAnimationFrame(passo), 350); }
-    }
     function menu() {
       musicaToca('menu');
+      /* topo: o cartão do perfil/saldo vira um banner de ponta a ponta, igual ao das fases (nas cores do
+         personagem equipado; sem nenhum, nas do Renan, que fica no meio do elenco) */
+      const corTopo = (window.HC_loja?.equipped?.('personagem') || window.HC_loja?.find?.('p-renan'))?.cores || ['#a855f7', '#6d28d9'];
       const s = tela(`
         ${cenario(8)}
+        ${swapHTML(false)}
+        <a class="cd-ib oc-exit" href="#informatica/cursos" aria-label="Sair do jogo">${ico('x')}</a>
         <div class="cd-menu">
-          ${swapHTML(false)}
           ${elencoHTML()}
           <div class="oce-logo">${logoOC(true)}</div>
-          ${painelMenu()}
           <button type="button" class="cd-btn big oc-play" data-a="jogar"><span class="oc-play-ic">${ico('play')}</span><span class="oc-play-t">JOGAR</span></button>
           <div class="cd-menu-row">
             <button type="button" class="cd-btn soft oc-sec" data-a="ajuda">${ico('ajuda')}Como jogar</button>
             <button type="button" class="cd-btn soft oc-sec oc-loja" data-a="loja">${ico('loja')}Loja</button>
             <button type="button" class="cd-btn soft sq oc-sec" data-a="som" aria-label="Som e volume">${ico(somOn ? 'som' : 'mudo')}</button>
           </div>
-          <a class="cd-ib oc-exit" href="#informatica/cursos" aria-label="Sair do jogo">${ico('x')}</a>
         </div>`, 'cd-s-menu');
+      s.style.setProperty('--h1', corTopo[0]); s.style.setProperty('--h2', corTopo[1] || corTopo[0]);
       ligaSwap(s.querySelector('.oc-swap'));
-      contaPainel(s);
       /* JOGAR: a tela inicial se desmonta (logo sobe, botões descem, terreno afunda), raios de luz saem do
          botão e um círculo do céu do mapa cobre tudo; aí o mapa entra com a sua própria animação */
       s.querySelector('[data-a="jogar"]').addEventListener('click', (e) => {
