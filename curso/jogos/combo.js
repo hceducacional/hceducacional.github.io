@@ -823,6 +823,9 @@
        Gráficos em "Baixa": a mesma logo, parada (sem as animações nem os brilhos que andam).
        Leve para o celular: nenhum desfoque (os brilhos são contornos transparentes) e só 6 luzes andando. */
     let ocLogoN = 0;
+    /* contornos de "OVERCLOCK" (62 px, de x 44 a 374, base 118) e "MATCH" (30 px, centrado em 204, base 189), gerados da fonte */
+    const OC_D = 'M71.8 86.4Q71.8 82.7 68.5 82.7H59.3Q56 82.7 56 86.4V106.2Q56 109.9 59.3 109.9H68.5Q71.8 109.9 71.8 106.2ZM81.6 106.2Q81.6 112.7 79 115.7Q76.4 118.6 70.7 118.6H57.1Q51.4 118.6 48.8 115.7Q46.2 112.7 46.2 106.2V86.4Q46.2 79.9 48.8 76.9Q51.4 74 57.1 74H70.7Q76.4 74 79 76.9Q81.6 79.9 81.6 86.4ZM103.1 105 112.4 74.6H123L108.6 118H97.7L83.2 74.6H93.9ZM156 118H125.7V74.6H156V83.3H135.5V91.7H151.6V100.3H135.5V109.3H156ZM160.3 74.6H183.2Q188.9 74.6 191.5 77.5Q194.1 80.5 194.1 87V92.6Q194.1 97.7 192.6 100.6Q191.1 103.4 187.9 104.4L194.7 118H184L177.8 105H170.1V118H160.3ZM184.3 87Q184.3 83.3 181 83.3H170.1V96.3H181Q184.3 96.3 184.3 92.6ZM229 117.4Q216.8 118.6 208.8 118.6Q203.5 118.6 201 115.8Q198.5 112.9 198.5 106.8V87Q198.5 80.5 201.1 77.5Q203.7 74.6 209.4 74.6H229V83.3H211.6Q208.3 83.3 208.3 87V106.8Q208.3 108.3 209 109.1Q209.8 109.9 210.9 109.9Q212.1 109.9 213.4 109.9Q214.8 109.9 216.2 109.8Q217.7 109.8 219.2 109.7Q220.7 109.6 223.1 109.4Q225.5 109.3 229 109ZM243.2 109.3H263.1V118H233.4V74.6H243.2ZM291.4 86.4Q291.4 82.7 288.1 82.7H278.9Q275.6 82.7 275.6 86.4V106.2Q275.6 109.9 278.9 109.9H288.1Q291.4 109.9 291.4 106.2ZM301.2 106.2Q301.2 112.7 298.6 115.7Q296 118.6 290.3 118.6H276.7Q271 118.6 268.4 115.7Q265.8 112.7 265.8 106.2V86.4Q265.8 79.9 268.4 76.9Q271 74 276.7 74H290.3Q296 74 298.6 76.9Q301.2 79.9 301.2 86.4ZM336.1 117.4Q323.9 118.6 315.9 118.6Q310.6 118.6 308.1 115.8Q305.6 112.9 305.6 106.8V87Q305.6 80.5 308.1 77.5Q310.7 74.6 316.5 74.6H336.1V83.3H318.6Q315.4 83.3 315.4 87V106.8Q315.4 108.3 316.1 109.1Q316.8 109.9 318 109.9Q319.1 109.9 320.5 109.9Q321.9 109.9 323.3 109.8Q324.8 109.8 326.3 109.7Q327.8 109.6 330.2 109.4Q332.5 109.3 336.1 109ZM350.2 118H340.4V74.6H350.2V91.7H355.1L363.6 74.6H374L363.3 96L373.9 118H363.6L355.1 100.3H350.2Z';
+    const MT_D = 'M164.2 177.3 159.3 184.8H154.4L149.4 177.3V189H143.1V168H149.8L156.8 179.1L163.9 168H170.6V189H164.2ZM179.2 189H172.3L181.7 168H188.7L198 189H191.2L189.6 185.2H180.8ZM182.4 181.3H188L185.2 174.3ZM211.7 189H205.4V172.2H198V168H219.1V172.2H211.7ZM240.6 188.7Q232.8 189.3 227.6 189.3Q224.1 189.3 222.5 187.9Q220.9 186.5 220.9 183.6V174Q220.9 170.8 222.6 169.4Q224.2 168 227.9 168H240.6V172.2H229.3Q227.2 172.2 227.2 174V183.6Q227.2 184.3 227.7 184.7Q228.2 185.1 228.9 185.1Q229.7 185.1 230.5 185.1Q231.4 185.1 232.4 185Q233.3 185 234.3 185Q235.3 184.9 236.8 184.9Q238.3 184.8 240.6 184.7ZM264.9 189H258.6V180.4H249.8V189H243.4V168H249.8V176.2H258.6V168H264.9Z';
     const logoOC = (big) => {
       const u = `ocl${++ocLogoN}-`, vivo = !window.HC_comboPixi?.baixa?.();
       const A = (s) => (vivo ? s : '');
@@ -857,7 +860,9 @@
       }).join('');
       /* o degradê cromado usa as coordenadas da logo (userSpaceOnUse), não a caixa do texto: no Safari do iPhone a caixa
          era medida antes de esticar o texto (textLength), e o "K" ficava fora dela, sem o degradê (parecia apagado) */
-      const TX = 'x="44" y="118" textLength="330" lengthAdjust="spacingAndGlyphs"';
+      /* as letras são desenhos fixos (contornos da fonte Russo One já esticados na largura da placa), não texto:
+         o Safari do iPhone errava o esticamento do texto (textLength) e o "K" de OVERCLOCK sumia, ficando só o fundo */
+      const L = (extra) => `<path d="${OC_D}" ${extra}/>`;
       return `
         <div class="oc-logo oc-logo2${big ? ' big' : ''}" role="img" aria-label="Overclock Match">
           <svg viewBox="-6 24 416 196" aria-hidden="true" focusable="false">
@@ -881,11 +886,11 @@
               <rect x="38" y="68" width="340" height="58" rx="8" fill="none" stroke="#ffd24a" stroke-opacity=".45" stroke-width="1.2"/>
               <circle cx="44" cy="74" r="2.2" fill="#ffd24a"/>
               <ellipse cx="208" cy="97" rx="160" ry="32" fill="url(#${u}nucleo)" opacity=".45">${A('<animate attributeName="opacity" values=".25;.6;.25" dur="1.6s" repeatCount="indefinite"/>')}</ellipse>
-              <text ${TX} fill="#0a0626" stroke="#0a0626" stroke-width="10" transform="translate(0 6)">OVERCLOCK</text>
-              <text ${TX} fill="#0a0626" stroke="#0a0626" stroke-width="8">OVERCLOCK</text>
-              <text ${TX} fill="#b2340f" transform="translate(0 5)">OVERCLOCK</text>
-              <text ${TX} fill="url(#${u}c)">OVERCLOCK</text>
-              <text ${TX} fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1">OVERCLOCK</text>
+              ${L('fill="#0a0626" stroke="#0a0626" stroke-width="10" transform="translate(0 6)"')}
+              ${L('fill="#0a0626" stroke="#0a0626" stroke-width="8"')}
+              ${L('fill="#b2340f" transform="translate(0 5)"')}
+              ${L(`fill="url(#${u}c)"`)}
+              ${L('fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1"')}
               <g class="ocl-match"><g transform="translate(107 0)">
                 <g fill="url(#${u}gold)" stroke="#0a0626" stroke-width="1.5">${Array.from({ length: 7 }, (_, i) => `<rect x="${142 + i * 20}" y="142" width="8" height="12" rx="2"/><rect x="${142 + i * 20}" y="198" width="8" height="12" rx="2"/>`).join('')}</g>
                 <g fill="none" stroke="#ff7a00" opacity="${vivo ? 0 : .5}"><rect x="122" y="150" width="164" height="52" rx="10" stroke-width="26" stroke-opacity=".12"/><rect x="122" y="150" width="164" height="52" rx="10" stroke-width="16" stroke-opacity=".18"/><rect x="122" y="150" width="164" height="52" rx="10" stroke-width="8" stroke-opacity=".3"/>${A('<animate attributeName="opacity" from="0" to=".45" dur=".6s" begin="1.4s" fill="freeze"/><animate attributeName="opacity" values=".45;1;.45" keyTimes="0;.5;1" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1" dur="2.4s" begin="2s" repeatCount="indefinite"/>')}</g>
@@ -893,7 +898,7 @@
                 <rect x="122" y="150" width="164" height="52" rx="10" fill="url(#${u}chip)" stroke="#0a0626" stroke-width="4"/>
                 <rect x="128" y="156" width="152" height="40" rx="7" fill="none" stroke="#ffd24a" stroke-opacity=".7" stroke-width="1.5"/>
                 <circle cx="136" cy="164" r="2.6" fill="#ffd24a"/>
-                <text x="204" y="189" text-anchor="middle" font-size="30" textLength="126" lengthAdjust="spacingAndGlyphs" fill="url(#${u}hotT)" stroke="#0a0626" stroke-width="5" paint-order="stroke">MATCH</text>
+                <path d="${MT_D}" fill="url(#${u}hotT)" stroke="#0a0626" stroke-width="5" paint-order="stroke"/>
               </g></g>
             </g></g>
           </svg>
