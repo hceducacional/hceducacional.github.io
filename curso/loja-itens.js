@@ -57,7 +57,7 @@
         frase: 'Programador de firewalls: nenhum vírus passa por ele.' },
       { id: 'p-leo', nome: 'Léo Turbo', img: P + 'aluno-celular.webp', preco: 2600, raridade: 'epico', cores: ['#7dd3fc', '#1d4ed8'], poder: 'xp2', dur: 30, recarga: 60,
         frase: 'Sempre conectado, acelera tudo o que você aprende.' },
-      { id: 'p-lia', nome: 'Lia Tablet', img: P + 'p-lia-tablet.webp', preco: 3200, raridade: 'epico', cores: ['#67e8f9', '#c026d3'], poder: 'combo', dur: 25, recarga: 70,
+      { id: 'p-lia', nome: 'Lia Touch', img: P + 'p-lia-tablet.webp', preco: 3200, raridade: 'epico', cores: ['#67e8f9', '#c026d3'], poder: 'combo', dur: 25, recarga: 70,
         frase: 'Organiza tudo no tablet: cada acerto seguido vira um combo.' },
       { id: 'p-kai', nome: 'Kai Fone', img: P + 'progresso.webp', preco: 3400, raridade: 'epico', cores: ['#fde68a', '#f97316'], poder: 'ima', dur: 25, recarga: 90,
         frase: 'Escuta o barulhinho das moedas de longe.' },

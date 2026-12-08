@@ -692,11 +692,15 @@
        guardado aqui até o mapa abrir e mostrar a ordem enchendo acima da barra de baixo */
     const OS = window.HC_comboOS || null;
     let osFeedback = null;
-    const osDot = () => document.querySelectorAll('.cd-dock [data-d="arquivos"]').forEach((b) => b.classList.toggle('alerta', !!OS?.pronto()));
+    let HM = null; // Missão do Hall: último estado lido do servidor (fica aqui em cima porque o osDot usa)
+    const osDot = () => document.querySelectorAll('.cd-dock [data-d="arquivos"]').forEach((b) => b.classList.toggle('alerta', !!OS?.pronto() || !!(HM && !HM.semScript && HM.feitas >= HM.pede)));
     OS?.carregar().then(() => vivo && osDot());
     /* Hall da Fama: o último estado guardado neste aparelho (o mapa abre na hora) e, logo depois, o do Supabase.
        HST.ok = o script 42 já está no Supabase; sem ele o bloco não aparece no mapa */
     let HST = J.hall?.local(COD) || { ok: false, bytes: 0, visto: false };
+    /* jornada infinita: as Fases Infinitas encadeadas sem sair da partida (n = fase da jornada, bytes = ganhos nela) */
+    let jornada = { n: 0, bytes: 0 };
+    const heroiJornada = () => { const P = window.HC_loja?.equipped?.('personagem'); return P?.img ? P : window.HC_loja?.find?.('p-renan') || null; };
     const hallBusca = () => (J.hall ? J.hall.estado(COD).then((h) => (HST = h), () => HST) : Promise.resolve(HST));
     hallBusca();
     const hallAberto = () => !!prog()[FASES.length]; // concluiu a última fase publicada
@@ -968,8 +972,8 @@
     /* ---------- 2. menu ---------- */
     /* elenco da tela inicial: 3 personagens da loja (o Renan Cyber no meio, maior) num palco de luz,
        com o logo do jogo por cima das pernas deles */
-    const ELENCO = ['p-lia', 'p-renan', 'p-glitch']; // Lia Tablet à esquerda, Renan no meio, o robô Glitch à direita
-    const ELENCO_HALL = ['p-theo', 'p-lia', 'p-nova']; // Hall da Fama: a Lia Tablet no meio, Theo VR e Nova Pixel dos lados
+    const ELENCO = ['p-lia', 'p-renan', 'p-glitch']; // Lia Touch à esquerda, Renan no meio, o robô Glitch à direita
+    const ELENCO_HALL = ['p-theo', 'p-lia', 'p-nova']; // Hall da Fama: a Lia Touch no meio, Theo VR e Nova Pixel dos lados
     const elencoHTML = (ids = ELENCO) => {
       const ps = ids.map((id) => window.HC_loja?.find?.(id)).filter(Boolean);
       if (ps.length < 3) return '';
@@ -1318,6 +1322,7 @@
       return '';
     }
     function carregaFase(n, inf) {
+      if (inf) return modoInfinito();
       const lv = FASES[n - 1], z = ZONAS[lv.zona];
       // objetivos da fase (para a dica certa)
       const ks = Object.keys(lv.obj || {}).flatMap((k) => (k === 'esp' ? Object.keys(lv.obj.esp) : [k]));
@@ -1343,6 +1348,54 @@
         <div class="cg-pe"><div class="cg-bar"><i style="--ms:${CARGA_MS}ms"></i></div><small>Carregando a fase…</small></div>`, 'cd-s-carga');
       requestAnimationFrame(() => s.classList.add('in'));
       return sleep(CARGA_MS).then(() => vivo && s.isConnected);
+    }
+
+    /* ---------- entrada da Fase Infinita: "o sistema está entrando em MODO INFINITO" ----------
+       Um túnel de anéis vem na direção da tela, o terminal digita três linhas, o ∞ se desenha e um cometa
+       corre por ele sem parar; o título entra e um clarão dourado abre a partida (que tira o clarão aos poucos).
+       Na jornada (2ª fase em diante) é mais curta e mostra o número da fase da jornada. */
+    const INF_D = 'M100 50C122 22 168 18 172 50 168 82 122 78 100 50 78 22 32 18 28 50 32 82 78 78 100 50Z';
+    function modoInfinito() {
+      const nj = Math.max(1, jornada.n), cont = nj > 1, quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const ms = quieto ? 1400 : 5500, P = heroiJornada();
+      const linhas = cont ? ['> jornada.continuar()', `> setor ${String(nj).padStart(2, '0')} sorteado`, '> MODO INFINITO: mantido']
+        : ['> hall_da_fama.exe', '> sorteando um setor…', '> MODO INFINITO: ativado'];
+      const s = tela(`
+        <div class="mi-bg" aria-hidden="true"><i class="mi-grade"></i><i class="mi-luz"></i>
+          <div class="mi-tunel">${Array.from({ length: 7 }, (_, k) => `<i style="--k:${k}"></i>`).join('')}</div>
+          <div class="mi-bits">${Array.from({ length: 18 }, (_, k) => `<i style="--a:${(k * 47) % 360}deg;--k:${k % 6}">${k % 3 ? 1 : 0}</i>`).join('')}</div></div>
+        ${P ? `<div class="mi-pers" aria-hidden="true" style="--pc:${P.cores?.[0] || '#fbbf24'};--pc2:${P.cores?.[1] || P.cores?.[0] || '#a855f7'}"><i class="mi-pers-luz"></i><img src="${P.img}" alt="" draggable="false"></div>` : ''}
+        <i class="mi-veu" aria-hidden="true"></i>
+        <div class="mi-term" aria-hidden="true">${linhas.map((l, k) => `<span style="--k:${k}">${esc(l)}</span>`).join('')}</div>
+        <div class="mi-sim" aria-hidden="true"><svg viewBox="0 0 200 100"><path class="g" d="${INF_D}" pathLength="1"/><path class="t" d="${INF_D}" pathLength="1"/><path class="c" d="${INF_D}" pathLength="1"/></svg></div>
+        <div class="mi-tit" role="status">
+          <small>${cont ? 'Jornada infinita' : 'Sistema entrando em'}</small>
+          <b class="mi-word"><span class="s">MODO INFINITO</span><span class="f">MODO INFINITO</span></b>
+          <em>${cont ? `<b>${nj}ª</b> fase da jornada` : 'Fase Infinita · Hall da Fama'}</em>
+        </div>
+        <div class="mi-load" style="--ms:${ms - 550}ms">
+          <div class="mi-load-top"><small data-ml>Conectando ao Hall da Fama…</small><b data-mp>0%</b></div>
+          <span class="mi-load-bar"><i></i></span>
+        </div>
+        <i class="mi-flash" aria-hidden="true" style="--fl:${ms - 420}ms"></i>`, 'cd-s-inf' + (cont ? ' cont' : '') + (quieto ? ' quieto' : ''));
+      requestAnimationFrame(() => s.classList.add('in'));
+      SOM.decola?.();
+      later(() => SOM.frase?.(), cont ? 700 : 1300);
+      later(() => SOM.sobe?.(), ms - 450);
+      /* barra de carregamento: o número sobe junto com a barra e a frase muda pelo caminho */
+      const ETAPAS = ['Conectando ao Hall da Fama…', 'Sorteando um setor…', 'Montando o tabuleiro…', 'Calibrando o objetivo…', 'Pronto!'];
+      const bar = s.querySelector('.mi-load-bar > i'), pc = s.querySelector('[data-mp]'), et = s.querySelector('[data-ml]'), t0 = performance.now(), dur = ms - 550;
+      let ultE = 0;
+      const anda = (t) => {
+        if (!vivo || !s.isConnected) return;
+        const k = Math.min(1, (t - t0) / dur), v = k < 1 ? Math.floor((1 - (1 - k) ** 1.3) * 100) : 100;
+        pc.textContent = v + '%'; bar.style.transform = `scaleX(${v / 100})`;
+        const e = v >= 100 ? ETAPAS.length - 1 : Math.min(ETAPAS.length - 2, Math.floor((v / 100) * (ETAPAS.length - 1)));
+        if (e !== ultE) { ultE = e; et.textContent = ETAPAS[e]; et.classList.remove('troca'); void et.offsetWidth; et.classList.add('troca'); }
+        if (k < 1) requestAnimationFrame(anda);
+      };
+      requestAnimationFrame(anda);
+      return sleep(ms).then(() => vivo && s.isConnected);
     }
 
     /* curiosidade nova: janela no centro com 10 s de leitura (anel contando); no fim, as 50 moedas
@@ -1480,6 +1533,31 @@
         </article>
         <small class="os-prox">${ico('rel')}Próxima ordem: ${OS.PEDE(e.n + 1)} peças · paga ${fmtC(OS.PAGA(e.n + 1))}</small>`;
     };
+    /* 2º evento: MISSÃO DO HALL, só para quem está no Hall da Fama. Cada missão pede N Fases Infinitas
+       concluídas (5★, as que dão bytes) e paga um prêmio em bytes (KB, depois MB) que soma no armazenamento
+       e no ranking. Tudo conferido no Supabase (script 43); sem o script, a vaga continua "Em breve". */
+    const HM_PEDE = (n) => Math.min(15, 3 + 2 * (Math.max(1, n) - 1)), HM_PAGA = (n) => Math.min(1024, 64 * Math.max(1, n)) * 1024;
+    const hmCard = () => {
+      if (!hallAberto() || !HST.ok) return `<div class="ar-breve hm-trancada"><i>${ico('lock')}</i><span><b>Missão do Hall</b><small>Libera quando você entrar no Hall da Fama</small></span></div>`;
+      if (!HM) return `<div class="ar-breve"><i>${ico('rel')}</i><span><b>Missão do Hall</b><small>Carregando…</small></span></div>`;
+      if (HM.semScript) return `<div class="ar-breve"><i>${ico('lock')}</i><span><b>Novo evento</b><small>Em breve</small></span></div>`;
+      const pr = HM.feitas >= HM.pede, pct = Math.min(100, (HM.feitas / HM.pede) * 100), k = nivelB(HM.paga);
+      return `<article class="os-card hm-card${pr ? ' pronta' : ''}" style="--pc:#38e1ff;--u1:${UNID[k].c1};--u2:${UNID[k].c2}">
+          <header class="os-top"><span class="os-tag">${ico('coroa')}Missão do Hall</span><b class="os-num">Nº ${String(HM.n).padStart(3, '0')}</b></header>
+          <div class="os-body">
+            <div class="os-peca hm-ic"><i class="os-luz" aria-hidden="true"></i>${ico('infinito')}</div>
+            <div class="os-info">
+              <small>Desafio do armazenamento</small>
+              <b>Conclua <span class="os-q">${HM.pede}</span> Fases Infinitas</b>
+              <div class="os-bar"><i style="width:${pct.toFixed(1)}%"></i><span>${HM.feitas} / ${HM.pede}</span></div>
+            </div>
+          </div>
+          <div class="os-pag"><span>Prêmio</span><b class="hm-premio">${seloB(HM.paga)}+${fmtB(HM.paga)}</b></div>
+          ${pr ? '<span class="os-carimbo" aria-hidden="true">Concluída</span><button type="button" class="cd-btn big oc-play os-receber" data-a="hm-receber"><span class="oc-play-t">RECEBER</span></button>'
+            : '<p class="os-dica">Faça <b>5 estrelas</b> nas Fases Infinitas do Hall da Fama: cada uma conta na missão.</p>'}
+        </article>
+        <small class="os-prox">${ico('rel')}Próxima missão: ${HM_PEDE(HM.n + 1)} fases · prêmio ${fmtB(HM_PAGA(HM.n + 1))}</small>`;
+    };
     function telaArquivos() {
       SOM.ui();
       const { m, fecha } = modal(`
@@ -1487,9 +1565,9 @@
         <button type="button" class="cd-x" data-x aria-label="Fechar">${ico('x')}</button>
         <span class="ar-ic">${DOCK_ICO.arquivos()}</span>
         <h3 class="ar-t">Arquivos</h3>
-        <p class="ar-sub">Mini eventos: cumpra e ganhe moedas</p>
+        <p class="ar-sub">Mini eventos: cumpra e ganhe prêmios</p>
         <div class="os-wrap" data-os>${osCard()}</div>
-        <div class="ar-breve"><i>${ico('lock')}</i><span><b>Novo evento</b><small>Em breve</small></span></div>`, 'cd-pre cd-arq');
+        <div class="os-wrap hm-wrap" data-hm>${hmCard()}</div>`, 'cd-pre cd-arq');
       m.querySelector('.cd-sheet').style.setProperty('--zc', '250, 204, 21');
       m.querySelector('[data-x]').addEventListener('click', fecha);
       const liga = () => m.querySelector('[data-a="receber"]')?.addEventListener('click', (ev) => {
@@ -1504,6 +1582,19 @@
         later(() => { const w = m.querySelector('[data-os]'); w.innerHTML = osCard(); w.querySelector('.os-card').classList.add('nova'); SOM.abre(); liga(); }, 1100);
       });
       liga();
+      /* Missão do Hall: busca o estado no servidor e liga o RECEBER (o servidor confere e soma os bytes) */
+      const hmPinta = () => { const w = m.querySelector('[data-hm]'); if (!w) return; w.innerHTML = hmCard(); ligaHm(); };
+      const ligaHm = () => m.querySelector('[data-a="hm-receber"]')?.addEventListener('click', async (ev) => {
+        const b = ev.currentTarget; if (b.disabled) return; b.disabled = true;
+        try {
+          const r = await J.hall.missaoReceber(COD);
+          HST = { ...HST, bytes: r.bytes, posicao: r.posicao };
+          SOM.kb(2); later(() => SOM.kb(3), 200); vibra([15, 30, 25]);
+          const card = m.querySelector('.hm-card'); card?.classList.add('paga');
+          later(async () => { HM = await J.hall.missao(COD).catch(() => null) || HM; hmPinta(); m.querySelector('.hm-card')?.classList.add('nova'); SOM.abre(); osDot(); }, 1100);
+        } catch (e) { b.disabled = false; aviso(m, esc(e.message), 'ruim'); }
+      });
+      if (hallAberto() && HST.ok && J.hall?.missao) J.hall.missao(COD).then((r) => { HM = r || { semScript: true }; if (m.isConnected) hmPinta(); osDot(); });
     }
     /* volta ao mapa depois de uma partida: a ordem sobe de dentro do botão Arquivos, o anel enche com as
        peças entregues (o número conta junto) e ela volta para dentro do botão. Completou: anel dourado,
@@ -1890,10 +1981,10 @@
           <span class="oc-word hf-word"><span class="oc-s">HALL</span><span class="oc-f">HALL</span><span class="oc-g">HALL</span></span>
           <span class="oc-match hf-match">${ico('coroa')}DA FAMA</span>
         </div>`;
-    const hdHTML = (b, pos) => { const pr = proxB(b); return `
+    const hdHTML = (b, pos, rot = 'Meu armazenamento') => { const pr = proxB(b); return `
         <div class="hf-hd" style="--u1:${UNID[pr.k].c1};--u2:${UNID[pr.k].c2}">
           <i class="hf-hd-scr" aria-hidden="true"><i></i><i></i><i></i></i>
-          <div class="hf-hd-top"><i class="hf-hd-led" aria-hidden="true"></i><small>Meu armazenamento</small>${seloB(b)}</div>
+          <div class="hf-hd-top"><i class="hf-hd-led" aria-hidden="true"></i><small>${rot}</small>${seloB(b)}</div>
           <b class="hf-hd-v" data-hv>${fmtB(b)}</b>
           <span class="hf-hd-bar" aria-hidden="true"><i data-hb style="width:${Math.max(1.5, pr.pct).toFixed(2)}%"></i></span>
           <div class="hf-hd-meta"><small data-ht>${pr.txt}</small><em data-hp>${pos ? `Sua posição: <b>${ordinal(pos)}</b>` : 'Ainda fora do ranking'}</em></div>
@@ -1999,12 +2090,21 @@
         <p>Agora jogue as <b>Fases Infinitas</b> e ganhe <b>bytes</b> para encher o seu armazenamento.</p>`, 'acesso');
     }
     /* JOGAR FASE INFINITA: pede ao Supabase a fase sorteada (sempre a mesma até fazer 5 estrelas) */
-    async function jogarInfinita(btn) {
+    /* sem pré-tela: a entrada "MODO INFINITO" (modoInfinito) já começa a fase; o objetivo aparece no banner da partida.
+       continua = vindo da tela "Continuar jornada infinita?" (a jornada segue contando) */
+    async function jogarInfinita(btn, continua = false) {
       if (!hallAberto() || btn?.classList.contains('esp')) return;
       btn?.classList.add('esp');
-      try { const n = await J.hall.sortear(COD, FASES.length); if (n >= 1 && n <= FASES.length && vivo) antes(n, true); }
-      catch (e) { const { m, fecha } = modal(`<h3>Ops!</h3><p>${esc(e.message || 'Não deu para abrir a fase. Tente de novo.')}</p><button type="button" class="cd-btn" data-x>Entendi</button>`); m.querySelector('[data-x]').addEventListener('click', fecha); }
-      finally { btn?.classList.remove('esp'); }
+      try {
+        const n = await J.hall.sortear(COD, FASES.length);
+        if (!(n >= 1 && n <= FASES.length) || !vivo) return;
+        if (!continua || !jornada.n) jornada = { n: 1, bytes: 0 };
+        SOM.entrar(); musicaPara('jogar'); iniciar(n, true);
+      } catch (e) {
+        const foraDoMapa = !dev.querySelector('.cd-s-map');
+        const { m, fecha } = modal(`<h3>Ops!</h3><p>${esc(e.message || 'Não deu para abrir a fase. Tente de novo.')}</p><button type="button" class="cd-btn" data-x>Entendi</button>`, foraDoMapa ? 'fixo' : '');
+        m.querySelector('[data-x]').addEventListener('click', () => { fecha(); if (foraDoMapa) later(() => mapa('hall'), 200); });
+      } finally { btn?.classList.remove('esp'); }
     }
 
     /* ---------- 4. antes da fase ---------- */
@@ -2571,8 +2671,11 @@
          direto para o fim: as jogadas extras e os especiais são calculados na hora e a tela de pontuação
          já abre pronta, sem contagem. 'pico' é o momento do clarão, quando a tela de pontuação entra. */
       function botaoTurbo() {
-        const b = turboBtn(); b.setAttribute('aria-label', 'Turbo: pular para o resultado');
-        s.appendChild(b); later(() => b.classList.add('in'), 60);
+        const b = turboBtn('tb-jogo'); b.setAttribute('aria-label', 'Turbo: pular para o resultado');
+        // véu em degradê por cima da bandeja de poderes (no Overclock eles não servem mais) + o TURBO em destaque
+        const veu = document.createElement('div'); veu.className = 'cd-tbveu'; veu.setAttribute('aria-hidden', 'true');
+        veu.innerHTML = '<small class="tbveu-t">Toque para pular para o resultado</small>';
+        s.appendChild(veu); s.appendChild(b); later(() => { veu.classList.add('in'); b.classList.add('in'); }, 60);
         let liga = null;
         const pico = new Promise((ok) => { liga = ok; });
         b.addEventListener('click', () => {
@@ -2582,7 +2685,7 @@
           setTimeout(() => { calado = true; }, 30); // o som do TURBO já foi agendado; o resto fica em silêncio
         });
         let feito = false;
-        const fim = () => { if (feito) return; feito = true; b.classList.add('out'); setTimeout(() => b.remove(), 350); };
+        const fim = () => { if (feito) return; feito = true; b.classList.add('out'); veu.classList.remove('in'); setTimeout(() => { b.remove(); veu.remove(); }, 350); };
         return { fim, pico };
       }
       /* desenho do botão TURBO (o mesmo na partida e na tela de pontuação) */
@@ -2685,14 +2788,14 @@
         const p = pts13();
         const recorde = (prog()[n] || 0);
         // fase infinita: não mexe nas estrelas nem no progresso da fase original; o resultado vai para o Hall
-        const hallRes = inf ? hallResultado(p) : null;
+        const bAntes = HST.bytes, hallRes = inf ? hallResultado(p) : null;
         if (!inf) J.salvar(COD, n, p);
         await filaMoedas; await aguarda(250); // deixa as últimas moedas entrarem no saldo
         if (pulando) await tb.pico; // TURBO: a tela de pontuação entra no clarão
         if (!vivo) { tb?.fim(); return; }
         window.HC_xp?.flush();
         osFecha();
-        if (inf) telaInfinita(p, ganhoFase, hallRes, pulando); else telaVitoria(p, recorde, ganhoFase, pulando);
+        if (inf) telaJornada(p, ganhoFase, hallRes, bAntes); else telaVitoria(p, recorde, ganhoFase, pulando);
         tb?.fim();
       }
       /* TURBO na tela de pontuação: tocado, o botão faz a animação dele e, no clarão, a tela pula para o
@@ -2799,6 +2902,89 @@
           .then((r) => { HST = { ...HST, bytes: r.bytes, posicao: r.posicao, fase: r.ganho ? null : HST.fase }; return { ...r, de }; })
           .catch((e) => ({ de, bytes: de, ganho: 0, erro: e.message || 'Não deu para guardar os bytes.' }));
       }
+      /* ---------- jornada infinita: depois do Overclock, o personagem equipado pergunta se continua ----------
+         CONTINUAR sorteia a próxima (no Supabase) e entra direto nela; CONFERIR ARMAZENAMENTO abre o resultado
+         detalhado (telaInfinita); SAIR volta ao Hall. Os bytes só são gravados pelo servidor (hallResultado). */
+      function telaJornada(p, moedas, resP, bAntes) {
+        const st = starsOf(p), rk = rankOf(p), kind = rk === 'mega' ? 'megastar' : rk === 'super' ? 'superstar' : 'amarela';
+        const ganhou = st >= HALL.MIN_ESTRELAS, total = bytesDe(p), nj = Math.max(1, jornada.n), P = heroiJornada();
+        const falta = HALL.MIN_ESTRELAS - st;
+        const fala = ganhou ? (rk === 'mega' ? 'Megastar! Que jornada!' : rk === 'super' ? 'Superstar! Tá voando!' : 'Mandou bem! Fase limpa.')
+          : `Faltou ${falta === 1 ? '1 estrela' : `${falta} estrelas`}. A mesma fase te espera!`;
+        const c1 = P?.cores?.[0] || '#fbbf24', c2 = P?.cores?.[1] || c1;
+        const { m } = modal(`
+          <div class="hfj-bg" aria-hidden="true"><i class="hfj-grade"></i><i class="hfj-luz"></i>
+            <div class="hfj-tunel">${Array.from({ length: 5 }, (_, k) => `<i style="--k:${k}"></i>`).join('')}</div></div>
+          <span class="hfj-k">${ico('infinito')}Jornada infinita · <b>${nj}ª fase</b> ${ganhou ? 'concluída' : 'quase lá'}</span>
+          <div class="hfj-palco" style="--pc:${c1};--pc2:${c2}">
+            <i class="hfj-aura" aria-hidden="true"></i><i class="hfj-chao" aria-hidden="true"></i>
+            ${P ? `<img class="hfj-p" src="${P.img}" alt="${esc(P.nome)}" draggable="false">` : ''}
+            <div class="hfj-balao">
+              ${P ? `<small class="hfj-nome">${esc(P.nome)}</small>` : ''}
+              <b class="hfj-q">Continuar jornada infinita?</b>
+              <span class="hfj-fala">${fala}</span>
+            </div>
+          </div>
+          <div class="hfj-res">
+            <span class="hfj-st">${Array.from({ length: 5 }, (_, k) => `<img src="assets/estrelas/estrela-${k < st ? kind : 'vazia'}.png" alt="" style="--k:${k}">`).join('')}</span>
+            ${ganhou ? `<span class="hfj-ganho">${seloB(total, 'mini')}<b>+${fmtB(total)}</b></span>` : `<span class="hfj-ganho off">${ico('lock')}<b>5★ liberam bytes</b></span>`}
+            ${moedas ? `<span class="hfj-moe"><img src="${COIN}" alt="">+${fmtC(moedas)}</span>` : ''}
+          </div>
+          <div class="hfj-hd" data-hd>${hdHTML(bAntes, HST.posicao, 'Armazenamento total')}</div>
+          <small class="hfj-nj" data-nj>${jornada.bytes ? `Nesta jornada: <b>+${fmtB(jornada.bytes)}</b>` : '&nbsp;'}</small>
+          <div class="hfj-act">
+            <button type="button" class="cd-btn big hf-play" data-a="cont"><span class="oc-play-ic">${ico('infinito')}</span><span class="oc-play-t">CONTINUAR</span></button>
+            <div class="hf-row">
+              <button type="button" class="cd-btn soft hf-sec" data-a="conf">${ico('disco')}Conferir armazenamento</button>
+              <button type="button" class="cd-btn soft hf-sec hfj-sair" data-a="sair">${ico('x')}Sair</button>
+            </div>
+          </div>`, 'cd-win rs fixo hfj');
+        SOM.vitoria(); vibra(20);
+        const box = m.querySelector('[data-hd]');
+        /* o total conta do antigo ao novo assim que o servidor responde (cores e selo trocam junto com a unidade) */
+        resP.then((r) => {
+          if (!vivo || !m.isConnected) return;
+          if (r.erro) return box.insertAdjacentHTML('beforeend', `<p class="hf-erro">${esc(r.erro)}</p>`);
+          if (!r.ganho) return;
+          jornada.bytes += r.ganho;
+          const nj2 = m.querySelector('[data-nj]'); nj2.innerHTML = `Nesta jornada: <b>+${fmtB(jornada.bytes)}</b>`; nj2.classList.add('in');
+          const de = r.de, ate = r.bytes, t0 = performance.now(), dur = 1400;
+          let kAtual = nivelB(de), ult = -1;
+          setTimeout(() => {
+            box.classList.add('enche');
+            const passo = (t) => {
+              if (!vivo || !m.isConnected) return;
+              const k = Math.min(1, (t - t0 - 650) / dur); if (k < 0) return requestAnimationFrame(passo);
+              const v = de + (ate - de) * (1 - (1 - k) ** 3), pr = proxB(v);
+              if (pr.k !== kAtual) { kAtual = pr.k; box.innerHTML = hdHTML(v, HST.posicao, 'Armazenamento total'); SOM.sobe?.(); vibra(30); }
+              box.querySelector('[data-hv]').textContent = fmtB(v);
+              box.querySelector('[data-hb]').style.width = Math.max(1.5, pr.pct).toFixed(2) + '%';
+              box.querySelector('[data-ht]').textContent = pr.txt;
+              const q = Math.floor(k * 16); if (q !== ult) { ult = q; SOM.tique(q % 12); }
+              if (k < 1) return requestAnimationFrame(passo);
+              box.classList.remove('enche'); box.innerHTML = hdHTML(ate, r.posicao, 'Armazenamento total');
+              box.classList.add('pronto'); SOM.kb?.(2);
+            };
+            requestAnimationFrame(passo);
+          }, 0);
+        });
+        m.querySelector('[data-a="cont"]').addEventListener('click', (e) => continuaJornada(m, e.currentTarget, ganhou, resP));
+        m.querySelector('[data-a="conf"]').addEventListener('click', async (e) => {
+          e.currentTarget.classList.add('esp'); await resP; if (!vivo) return;
+          m.classList.add('sai'); later(() => { m.remove(); telaInfinita(p, moedas, resP, false, bAntes); }, 260);
+        });
+        m.querySelector('[data-a="sair"]').addEventListener('click', async () => { await resP; jornada = { n: 0, bytes: 0 }; m.remove(); mapa('hall'); });
+      }
+      /* CONTINUAR: a tela é sugada para o centro (túnel) e a próxima Fase Infinita entra com o "MODO INFINITO" */
+      async function continuaJornada(m, btn, ganhou, resP) {
+        if (btn.classList.contains('esp')) return;
+        btn.classList.add('esp');
+        await resP; if (!vivo || !m.isConnected) return;
+        if (ganhou) jornada.n = Math.max(1, jornada.n) + 1;
+        m.classList.add('vai'); SOM.decola?.(); vibra(15);
+        await sleep(420); if (!vivo) return;
+        m.remove(); jogarInfinita(null, true);
+      }
       /* ---------- tela de resultado da fase infinita: uma "transferência de dados" ----------
          1) as estrelas acendem uma a uma; de cada uma sai um pacote "+1024" que entra no contador e conta
             os bytes de 0 a 1024; em 1024 o número vira "1 KB" e desce para um chip do pente de memória
@@ -2807,7 +2993,8 @@
             1024 (bytes → KB → MB → GB) mostra "1024 KB", vira "1 MB" (cor e selo novos) e continua contando
          Sem feixes girando: brilho que respira e bits (0 e 1) subindo. Um toque na tela acelera tudo.
          Com menos de 5 estrelas, os bytes contam "em espera", o cadeado fecha e eles escoam. */
-      function telaInfinita(p, moedas, resP, pulado = false) {
+      function telaInfinita(p, moedas, resP, pulado = false, bAntes = HST.bytes) {
+        const nj = Math.max(1, jornada.n), P = heroiJornada();
         const st = starsOf(p), rk = rankOf(p), kind = rk === 'mega' ? 'megastar' : rk === 'super' ? 'superstar' : 'amarela';
         const ganhou = st >= HALL.MIN_ESTRELAS, total = bytesDe(p);
         const titulo = !ganhou ? 'QUASE!' : rk === 'mega' ? 'PERFEITO!' : rk === 'super' ? 'INCRÍVEL!' : 'MUITO BEM!';
@@ -2816,7 +3003,10 @@
         const bits = Array.from({ length: 26 }, (_, k) => `<i style="left:${(k * 37 + 11) % 100}%;--d:${5 + (k % 5)}s;--dl:${-(k * .83).toFixed(2)}s;--s:${.7 + (k % 4) * .18}">${k % 3 ? 1 : 0}</i>`).join('');
         const { m } = modal(`
           <div class="hfr-bg" aria-hidden="true"><i class="hfr-grade"></i><i class="hfr-luz"></i><div class="hfr-bits">${bits}</div></div>
-          <span class="lv-zone hf-zone hfr-zona"><b>${ico('coroa')}</b>Fase Infinita · Hall da Fama</span>
+          ${P ? `<div class="hfr-pers" aria-hidden="true" style="--pc:${P.cores?.[0] || '#fbbf24'};--pc2:${P.cores?.[1] || P.cores?.[0] || '#a855f7'}"><i class="hfr-pers-luz"></i><img src="${P.img}" alt="" draggable="false"></div>` : ''}
+          <i class="hfr-veu" aria-hidden="true"></i>
+          <span class="lv-zone hf-zone hfr-zona"><b>${ico('infinito')}</b>Jornada infinita · ${nj}ª fase</span>
+          <i class="hfr-esp" aria-hidden="true"></i>
           <div class="rs-title hfr-t"><span class="s">${titulo}</span><span class="f">${titulo}</span></div>
           <div class="hfr-stars" data-stars>
             ${Array.from({ length: 5 }, (_, k) => `<span class="hfr-st" data-st="${k}" style="--i:${k}"><img class="e" src="assets/estrelas/estrela-vazia.png" alt=""><img class="f" src="assets/estrelas/estrela-${k < st ? 'amarela' : 'vazia'}.png" alt=""><img class="fs" src="assets/estrelas/estrela-superstar.png" alt=""><img class="fm" src="assets/estrelas/estrela-megastar.png" alt=""><i class="hfr-st-luz"></i></span>`).join('')}
@@ -2831,14 +3021,13 @@
             : `<div class="hfr-fila" aria-hidden="true">${Array.from({ length: 5 }, (_, k) => `<i class="${k < st ? 'tem' : ''}" data-fila="${k}">${k + 1}</i>`).join('')}</div>
               <div class="hfr-tranca" data-tranca><i>${ico('lock')}</i><b>Faltam ${5 - st} ${5 - st === 1 ? 'estrela' : 'estrelas'}</b></div>`}
           </section>
-          ${ganhou ? `<div class="hfr-drive" data-hd>${hdHTML(HST.bytes, HST.posicao)}</div>` : `<div class="hf-falta"><b>Consiga 5 estrelas para ganhar bytes!</b><small>A mesma fase continua até você conseguir.</small></div>`}
+          <div class="hfr-total"><div class="hfr-drive" data-hd>${hdHTML(bAntes, HST.posicao, 'Armazenamento total')}</div></div>
           ${moedas ? `<span class="hf-moedas"><img src="${COIN}" alt="">Moedas ganhas <b>+${fmtC(moedas)}</b></span>` : ''}
-          <div class="rs-act">
-            ${ganhou ? `<button type="button" class="cd-btn big hf-play" data-a="inf-prox"><span class="oc-play-ic">${ico('infinito')}</span><span class="oc-play-t">PRÓXIMA FASE INFINITA</span></button>`
-              : `<button type="button" class="cd-btn big oc-play" data-a="de-novo"><span class="oc-play-ic">${ico('refresh')}</span><span class="oc-play-t">TENTAR DE NOVO</span></button>`}
-            <div class="cd-menu-row"><button type="button" class="cd-btn soft oc-sec" data-a="mapa">${ico('coroa')}Hall da Fama</button></div>
+          <div class="rs-act hfr-act">
+            <button type="button" class="cd-btn big hf-play" data-a="inf-prox"><span class="oc-play-ic">${ico('infinito')}</span><span class="oc-play-t">CONTINUAR</span></button>
+            <button type="button" class="cd-btn soft hf-sec hfr-sair" data-a="mapa">${ico('x')}<span>Sair</span></button>
           </div>
-          ${pulado ? '' : `<button type="button" class="cd-turbo hfr-pula in" data-pula aria-label="Turbo: pular para o resultado"><i class="tb-anel" aria-hidden="true"></i><i class="tb-led" aria-hidden="true"></i><span class="tb-t">TURBO</span><svg class="tb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l7 7-7 7M12 5l7 7-7 7"/></svg></button>`}`, 'cd-win rs fixo hf-rs hfr');
+          ${pulado ? '' : `<button type="button" class="cd-turbo hfr-pula in" data-pula aria-label="Turbo: pular para o resultado"><i class="tb-anel" aria-hidden="true"></i><i class="tb-led" aria-hidden="true"></i><span class="tb-t">TURBO</span><svg class="tb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l7 7-7 7M12 5l7 7-7 7"/></svg></button>`}`, 'cd-win rs fixo hf-rs hfr hfr-pg');
         const sheet = m.querySelector('.cd-sheet'), $ = (q) => m.querySelector(q);
         const num = $('[data-num]'), un = $('[data-un]'), sub = $('[data-sub]'), cont = $('[data-cont]'), tot = $('[data-tot]');
         /* velocidade: um toque acelera (as esperas e contagens ficam 5× mais curtas) */
@@ -2902,13 +3091,13 @@
             // passou de 1024: "1024 KB" bate, se desfaz e vira "1 MB" com a cor e o selo novos
             pisca(box, 'cheio'); SOM.kb(4); await espera(520);
             k++; de = lim;
-            box.innerHTML = hdHTML(lim, HST.posicao); box.classList.add('vira'); pisca(box, 'vira');
+            box.innerHTML = hdHTML(lim, HST.posicao, 'Armazenamento total'); box.classList.add('vira'); pisca(box, 'vira');
             SOM.sobe(); vibra(40);
             expandeAqui(k);
             await espera(900);
           }
           box.classList.remove('enche');
-          box.innerHTML = hdHTML(r.bytes, r.posicao); pisca(box, 'pronto');
+          box.innerHTML = hdHTML(r.bytes, r.posicao, 'Armazenamento total'); pisca(box, 'pronto');
         }
         /* "Armazenamento expandido!" em cima do disco, sem tirar o jogador da tela */
         function expandeAqui(k) {
@@ -2985,9 +3174,8 @@
           fimTela();
         })();
 
-        m.querySelector('[data-a="inf-prox"]')?.addEventListener('click', async (e) => { e.currentTarget.classList.add('esp'); await resP; m.remove(); jogarInfinita(); });
-        m.querySelector('[data-a="de-novo"]')?.addEventListener('click', () => { musicaPara('jogar'); m.remove(); iniciar(n, true); });
-        m.querySelector('[data-a="mapa"]').addEventListener('click', async () => { await resP; m.remove(); mapa('hall'); });
+        m.querySelector('[data-a="inf-prox"]').addEventListener('click', (e) => continuaJornada(m, e.currentTarget, ganhou, resP));
+        m.querySelector('[data-a="mapa"]').addEventListener('click', async () => { await resP; jornada = { n: 0, bytes: 0 }; m.remove(); mapa('hall'); });
       }
       function derrota() {
         osFecha(); SOM.derrota();
@@ -3516,6 +3704,7 @@
       // entrada: a tela se monta em sequência (topo desce, arco se desenha e as estrelas acendem,
       // as casas do tabuleiro aparecem em onda, as peças caem, os poderes sobem); só depois dá para jogar
       s.classList.add('monta'); B.intro(true); ocupado = true; SOM.montaFase();
+      if (inf) { s.insertAdjacentHTML('beforeend', '<i class="mi-saida" aria-hidden="true"></i>'); later(() => s.querySelector('.mi-saida')?.remove(), 1200); }
       // objetivo que o jogador nunca viu: a tela de explicação aparece antes de liberar o tabuleiro
       const explica = new Promise((ok) => later(() => telaNovoObj(lv, O).then(ok), 1300));
       later(() => { B.intro(false); s.classList.remove('monta'); explica.then(() => { if (!vivo) return; ocupado = false; ocioso(); }); }, 2100);

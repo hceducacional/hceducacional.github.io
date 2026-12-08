@@ -172,6 +172,21 @@
       }
       throw new Error('Sem conexão: não deu para guardar os bytes.');
     },
+    /* Missão do Hall (script 43): n, fases feitas, pedidas e prêmio em bytes. null = sem script/sem conexão */
+    async missao(cod) {
+      if (!online()) return null;
+      const { data, error } = await rpc('hall_missao', { cod });
+      if (error) return semScript(error) ? { semScript: true } : null;
+      const r = (Array.isArray(data) ? data[0] : data) || {};
+      return { n: +r.n || 1, feitas: +r.feitas || 0, pede: +r.pede || 3, paga: +r.paga || 0 };
+    },
+    async missaoReceber(cod) {
+      const { data, error } = await rpc('hall_missao_receber', { cod });
+      if (error) throw new Error(error.message === 'tempo' ? 'Sem conexão. Tente de novo.' : error.message);
+      const r = (Array.isArray(data) ? data[0] : data) || {};
+      hallGuarda(cod, { bytes: +r.bytes || 0, posicao: r.posicao || null });
+      return { bytes: +r.bytes || 0, ganho: +r.ganho || 0, posicao: r.posicao || null, n: +r.n || 1 };
+    },
     visto(cod) { hallGuarda(cod, { visto: true }); if (online()) rpc('hall_visto', { cod }).then(() => {}, () => {}); },
     async ranking(cod) {
       if (!online()) return [];
