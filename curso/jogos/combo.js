@@ -979,7 +979,10 @@
       const corTopo = (window.HC_loja?.equipped?.('personagem') || window.HC_loja?.find?.('p-renan'))?.cores || ['#a855f7', '#6d28d9'];
       const s = tela(`
         ${cenario(8)}
-        ${swapHTML(false)}
+        <div class="oc-topo">
+          ${swapHTML(false)}
+          <button type="button" class="oc-aba" aria-expanded="false" aria-label="Mostrar perfil e saldo"><i class="oc-aba-pega"></i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+        </div>
         <a class="cd-ib oc-exit" href="#informatica/cursos" aria-label="Sair do jogo">${ico('x')}</a>
         <div class="cd-menu">
           ${elencoHTML()}
@@ -993,6 +996,7 @@
         </div>`, 'cd-s-menu');
       s.style.setProperty('--h1', corTopo[0]); s.style.setProperty('--h2', corTopo[1] || corTopo[0]);
       ligaSwap(s.querySelector('.oc-swap'));
+      ligaAba(s.querySelector('.oc-topo'));
       /* JOGAR: a tela inicial se desmonta (logo sobe, botões descem, terreno afunda), raios de luz saem do
          botão e um círculo do céu do mapa cobre tudo; aí o mapa entra com a sua própria animação */
       s.querySelector('[data-a="jogar"]').addEventListener('click', (e) => {
@@ -1009,6 +1013,32 @@
       s.querySelector('[data-a="ajuda"]').addEventListener('click', ajuda);
       s.querySelector('[data-a="loja"]').addEventListener('click', () => loja());
       s.querySelector('[data-a="som"]').addEventListener('click', (e) => somMenu(e.currentTarget));
+    }
+    /* tela inicial: o banner do perfil/saldo fica recolhido lá em cima (só a aba aparece) para não cobrir os
+       personagens. Tocar na aba abre/fecha; também dá para puxar a aba para baixo (abrir) ou o banner para cima (fechar).
+       Aberto, ele fecha sozinho depois de 8 s sem toque. */
+    function ligaAba(topo) {
+      if (!topo) return;
+      const aba = topo.querySelector('.oc-aba');
+      let aberto = false, tFecha = 0, y0 = null, arrastou = false;
+      const poe = (v) => {
+        aberto = v; topo.classList.toggle('aberto', v); aba.setAttribute('aria-expanded', String(v));
+        aba.setAttribute('aria-label', v ? 'Esconder perfil e saldo' : 'Mostrar perfil e saldo');
+        clearTimeout(tFecha); if (v) tFecha = setTimeout(() => topo.isConnected && poe(false), 8000);
+      };
+      aba.addEventListener('click', () => { if (arrastou) { arrastou = false; return; } SOM.abre?.(); poe(!aberto); });
+      // o movimento é ouvido na janela (o dedo sai logo da aba); sem capturar o toque, para os cliques continuarem normais
+      const move = (e) => {
+        if (y0 === null) return;
+        const dy = e.clientY - y0;
+        if (!aberto && dy > 18) { arrastou = true; y0 = null; poe(true); }
+        else if (aberto && dy < -18) { arrastou = true; y0 = null; poe(false); }
+      };
+      const fim = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', fim); window.removeEventListener('pointercancel', fim); if (y0 !== null && aberto) poe(true); y0 = null; }; // um toque no banner aberto reinicia os 8 s
+      topo.addEventListener('pointerdown', (e) => {
+        y0 = e.clientY; arrastou = false;
+        window.addEventListener('pointermove', move); window.addEventListener('pointerup', fim); window.addEventListener('pointercancel', fim);
+      });
     }
     function modal(html, cls = '') {
       const m = document.createElement('div'); m.className = 'cd-modal ' + cls;
