@@ -77,10 +77,10 @@
 
       <aside class="pg-side" aria-label="Conquistas">
         <article class="pg-tile t-star" style="--i:2">
-          <img class="pg-tile-img" src="assets/estrelas/estrela-${d.megastar ? 'megastar' : d.superstar ? 'superstar' : 'amarela'}.png" alt="" draggable="false">
+          <img class="pg-tile-img" src="assets/estrelas/estrela-${d.ultrastar ? 'ultrastar' : d.megastar ? 'megastar' : 'amarela'}.png?v=2" alt="" draggable="false">
           <p class="pg-tile-t">Estrelas</p>
           <p class="pg-tile-v">${num(d.estrelas)}<small>de ${n(d.estrelasMax)}</small></p>
-          <p class="pg-tile-s">${[d.megastar && `${d.megastar} Megastar`, d.superstar && `${d.superstar} Superstar`].filter(Boolean).join(' · ') || 'Conclua lições para ganhar estrelas'}</p>
+          <p class="pg-tile-s">${[d.ultrastar && `${d.ultrastar} Ultrastar`, d.megastar && `${d.megastar} Megastar`].filter(Boolean).join(' · ') || 'Conclua lições para ganhar estrelas'}</p>
         </article>
         <article class="pg-tile t-cash" style="--i:3">
           <img class="pg-tile-img" src="assets/moeda/moeda.webp" alt="" draggable="false">

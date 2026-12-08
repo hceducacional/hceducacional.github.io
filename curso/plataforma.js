@@ -152,8 +152,8 @@ window.HC_xp = (() => {
 
 /* =========================================================
    SALDO HC (moeda do jogo)
-   Cada lição concluída rende moedas pelas conquistas da pontuação: 35,27 por estrela, +87,76 ao chegar no Superstar
-   e mais +97,43 ao chegar no Megastar (quem chega no Megastar passou pelo Superstar: 176,35 + 87,76 + 97,43 = 361,54 no máximo).
+   Cada lição concluída rende moedas pelas conquistas da pontuação: 35,27 por estrela, +87,76 ao chegar no Megastar
+   e mais +97,43 ao chegar no Ultrastar (quem chega no Ultrastar passou pelo Megastar: 176,35 + 87,76 + 97,43 = 361,54 no máximo).
    Valores com centavos: sempre arredondados para 2 casas. Rende toda vez que a lição é concluída, inclusive ao refazer.
    Guardado como dois totais que só crescem — "ganho" e "gasto" — e saldo = ganho − gasto; assim, ao juntar
    aparelho e conta, fica o maior de cada um e nenhum aparelho apaga moedas (nem compras) de outro.
@@ -178,7 +178,7 @@ window.HC_cash = (() => {
   const env = (b) => (prof() ? 0 : b.enviado);
   const extra = () => { const b = banco(); return c2(b.recebido - env(b)); };
   const online = () => auth?.user && typeof sb !== 'undefined' && sb;
-  /* quanto uma lição rende: estrelas (0–5) e o título (''/'super'/'mega'); o Megastar soma também o bônus do Superstar */
+  /* quanto uma lição rende: estrelas (0–5) e o título (''/'super'/'mega'); o Ultrastar soma também o bônus do Megastar */
   const ganhoDe = (estrelas, rank) => c2(estrelas * POR_ESTRELA + (rank === 'mega' ? SUPERSTAR + MEGASTAR : rank === 'super' ? SUPERSTAR : 0));
 
   let timer = 0;
@@ -1197,16 +1197,16 @@ window.HC_cashFmt = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR', {
   // a mesma abertura, usada também na saída da tela de resultado ("Retornando à plataforma")
   window.HC_intro = { play: (n, l, opt) => introStart(n, l, opt), end: () => introEnd(), PEAK: INTRO_PEAK, MIN: INTRO_MIN };
   // progresso salvo de cada lição (para mostrar no card); antes de abrir a 1ª lição ainda não há nada
-  // estrelas do card (mesmas metas da tela de resultado): quantas o aluno pegou e se são amarelas, Superstar ou Megastar
+  // estrelas do card (mesmas metas da tela de resultado): quantas o aluno pegou e se são amarelas, Megastar ou Ultrastar
   const PTS_MAX = 13000, STAR_AT = [2000, 4000, 6000, 8000, 10000], SUPER_AT = 11000, MEGA_AT = 12000;
   function cardStars(p) {
     if (!p) return '';
     const pts = Math.min(PTS_MAX, (p.levelPts || []).reduce((t, x) => t + (x || 0), 0));
     const n = STAR_AT.filter((t) => pts >= t).length;
     if (!n && !p.done) return '';
-    const kind = pts >= MEGA_AT ? 'megastar' : pts >= SUPER_AT ? 'superstar' : 'amarela';
-    const label = `${n} de 5 estrelas${kind === 'megastar' ? ' · Megastar' : kind === 'superstar' ? ' · Superstar' : ''}`;
-    return `<span class="pf-lesson-stars" role="img" aria-label="${label}" title="${label}">${STAR_AT.map((_, i) => `<img src="assets/estrelas/estrela-${i < n ? kind : 'vazia'}.png" alt="" draggable="false"${i < n ? '' : ' class="off"'}>`).join('')}</span>`;
+    const kind = pts >= MEGA_AT ? 'ultrastar' : pts >= SUPER_AT ? 'megastar' : 'amarela';
+    const label = `${n} de 5 estrelas${kind === 'ultrastar' ? ' · Ultrastar' : kind === 'megastar' ? ' · Megastar' : ''}`;
+    return `<span class="pf-lesson-stars" role="img" aria-label="${label}" title="${label}">${STAR_AT.map((_, i) => `<img src="assets/estrelas/estrela-${i < n ? kind : 'vazia'}.png?v=2" alt="" draggable="false"${i < n ? '' : ' class="off"'}>`).join('')}</span>`;
   }
   const progress = (n) => { try { return JSON.parse(localStorage.getItem(`hc:info:${auth?.user?.id || 'anon'}:licao-${n}`) || 'null'); } catch { return null; } };
 
@@ -1244,7 +1244,7 @@ window.HC_cashFmt = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR', {
                 <span class="pill">Saldo HC</span>
                 <strong class="pfb-cash-val" data-cash="${Math.round(c.saldo * 100)}" aria-hidden="true"></strong>
                 <p class="pfb-sub">${lastTxt}</p>
-                <div class="pfb-rates"><span><img src="assets/estrelas/estrela-amarela.png" alt="">${window.HC_cashFmt(C.POR_ESTRELA)}</span><span><img src="assets/estrelas/estrela-superstar.png" alt="">+${window.HC_cashFmt(C.SUPERSTAR)}</span><span><img src="assets/estrelas/estrela-megastar.png" alt="">+${window.HC_cashFmt(C.MEGASTAR)}</span></div>
+                <div class="pfb-rates"><span><img src="assets/estrelas/estrela-amarela.png?v=2" alt="">${window.HC_cashFmt(C.POR_ESTRELA)}</span><span><img src="assets/estrelas/estrela-megastar.png?v=2" alt="">+${window.HC_cashFmt(C.SUPERSTAR)}</span><span><img src="assets/estrelas/estrela-ultrastar.png?v=2" alt="">+${window.HC_cashFmt(C.MEGASTAR)}</span></div>
               </div>
             </div>
             ${admPen('bsaldo')}
@@ -2153,20 +2153,20 @@ window.HC_cashFmt = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR', {
   async function progressData() {
     const lessons = HC_CURSO.modulos.flatMap((m) => m.licoes).map((l, i) => ({ l, n: i + 1 })).filter((x) => x.l.arquivo);
     await Promise.all(lessons.map((x) => load(x.l.arquivo).catch(() => {})));
-    let estrelas = 0, superstar = 0, megastar = 0, nivTot = 0, nivFeitos = 0, licoesFeitas = 0;
+    let estrelas = 0, megastar = 0, ultrastar = 0, nivTot = 0, nivFeitos = 0, licoesFeitas = 0;
     lessons.forEach(({ n }) => {
       const L = window.HC_LICOES?.[`licao-${n}`], p = progress(n), tot = L?.niveis.length || 30;
       nivTot += tot; nivFeitos += p?.done ? tot : Math.min(p?.lvl || 0, tot);
       if (p?.done) licoesFeitas++;
       const pts = Math.min(PTS_MAX, (p?.levelPts || []).reduce((t, x) => t + (x || 0), 0));
-      if (p?.done || pts) { estrelas += STAR_AT.filter((t) => pts >= t).length; if (pts >= MEGA_AT) megastar++; else if (pts >= SUPER_AT) superstar++; }
+      if (p?.done || pts) { estrelas += STAR_AT.filter((t) => pts >= t).length; if (pts >= MEGA_AT) ultrastar++; else if (pts >= SUPER_AT) megastar++; }
     });
     const all = conts(), aulas = all.filter((c) => c.tipo !== 'prova'), provas = all.filter((c) => c.tipo === 'prova');
     const tentou = (c) => (contProg(c.id)?.hist || []).length > 0;
     const x = window.HC_xp.get();
     return {
       nome: meName(), perfil: auth.profile, xp: x, patente: window.HC_xp.rankOf(x.xp), saldo: window.HC_cash.get().saldo,
-      estrelas, estrelasMax: lessons.length * 5, superstar, megastar,
+      estrelas, estrelasMax: lessons.length * 5, megastar, ultrastar,
       aulas: { feitas: aulas.filter((c) => contDone(c.id)).length, total: aulas.length },
       questionarios: { feitos: aulas.filter(tentou).length, tentativas: aulas.reduce((t, c) => t + (contProg(c.id)?.hist || []).length, 0), total: aulas.length },
       provas: { feitas: provas.filter(tentou).length, aprovadas: provas.filter((c) => contDone(c.id)).length, total: provas.length },

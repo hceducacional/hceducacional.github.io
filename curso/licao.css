@@ -113,11 +113,11 @@
 .lc-best-stars img + img { margin-left: -68px; } /* mesmo tamanho e encaixe das estrelas da barra da tela de resultado */
 .lc-best-txt { display: grid; justify-items: start; gap: 2px; }
 .lc-best-num { display: flex; align-items: baseline; gap: 8px; }
-/* número do recorde: gradiente na cor da conquista (dourado, azul Superstar ou lilás Megastar), inclinado como o título,
+/* número do recorde: gradiente na cor da conquista (dourado, roxo Megastar ou verde Ultrastar), inclinado como o título,
    com um reflexo branco passando de tempos em tempos e um "pulo" quando a contagem termina */
 .lc-best { --n1: #fff7d1; --n2: #fbbf24; --n3: #f59e0b; --nglow: rgba(251, 191, 36, .45); }
-.lc-best.super { --n1: #f0f9ff; --n2: #7dd3fc; --n3: #0ea5e9; --nglow: rgba(56, 189, 248, .5); }
-.lc-best.mega { --n1: #fdf4ff; --n2: #f0abfc; --n3: #a855f7; --nglow: rgba(192, 132, 252, .55); }
+.lc-best.super { --n1: #fdf4ff; --n2: #d8b4fe; --n3: #a855f7; --nglow: rgba(168, 85, 247, .5); }
+.lc-best.mega { --n1: #f0fdf4; --n2: #86efac; --n3: #22c55e; --nglow: rgba(74, 222, 128, .55); }
 .lc-best-num b { display: inline-block; animation-play-state: paused !important; padding: 0 .06em; font-size: clamp(36px, 3.4vw, 50px); font-weight: 700; letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums;
   transform: skewX(-8deg); color: transparent; -webkit-background-clip: text; background-clip: text;
   background-image: linear-gradient(100deg, rgba(255, 255, 255, 0) 38%, rgba(255, 255, 255, .95) 50%, rgba(255, 255, 255, 0) 62%), linear-gradient(100deg, var(--n1) 0%, var(--n2) 45%, var(--n3) 100%); background-size: 250% 100%, 100% 100%; background-repeat: no-repeat; background-position: 100% 0, 0 0;
@@ -410,7 +410,7 @@
 .lc-g-star.pulse .lc-g-edge { animation: gEdge 1.3s ease-in-out; }
 @keyframes gPulse { 0%, 100% { transform: none; } 45% { transform: scale(1.06); } }
 @keyframes gEdge { 0%, 100% { opacity: 0; transform: scale(1.04); } 45% { opacity: .75; transform: scale(1.12); } }
-/* Superstar/Megastar: clarão branco, estrelas grandes e faíscas */
+/* Megastar/Ultrastar: clarão branco, estrelas grandes e faíscas */
 .lc-g-flash { position: absolute; left: 0; right: 0; top: 0; bottom: 0; pointer-events: none; opacity: 0; z-index: 4;
   background: radial-gradient(60% 45% at 50% 60%, #fff, rgba(255, 255, 255, .85) 40%, transparent 75%); }
 .lc-g-flash.go { animation: gFlash 1s ease-out; }
@@ -430,8 +430,8 @@
 .lc-g-word span { display: block; opacity: 0; transform: scale(.2) translateY(-8px); animation: gLetter .35s cubic-bezier(.2, .9, .3, 1.4) forwards; animation-delay: calc(var(--i) * .07s); }
 .lc-g-word.instant span { animation: none; opacity: 1; transform: none; }
 @keyframes gLetter { to { opacity: 1; transform: none; } }
-.lc-g-word.super span { color: #e9f9ff; -webkit-text-stroke: 1px #5ec4ec; text-shadow: 0 0 6px rgba(125, 211, 252, .95); }
-.lc-g-word.mega span { color: #c48bff; -webkit-text-stroke: 1px #ffc94d; text-shadow: 0 0 6px rgba(216, 120, 255, .95); }
+.lc-g-word.super span { color: #f3e8ff; -webkit-text-stroke: 1px #c084fc; text-shadow: 0 0 6px rgba(192, 132, 252, .95); }
+.lc-g-word.mega span { color: #86efac; -webkit-text-stroke: 1px #38bdf8; text-shadow: 0 0 6px rgba(52, 211, 153, .95); }
 /* erro: a moldura pisca vermelho */
 .lc-gauge.hurt .lc-g-frame { animation: lcHurt .35s ease; }
 @keyframes lcHurt { 30% { border-color: #f43f5e; box-shadow: 0 0 14px rgba(244, 63, 94, .6); } }
@@ -444,8 +444,8 @@
 .lc-stars5 i { width: 22px; height: 22px; }
 .lc-stars5 i svg { width: 100%; height: 100%; }
 .lc-stars5 i.on { color: #facc15; filter: drop-shadow(0 0 6px rgba(250, 204, 21, .7)); }
-.lc-stars5.super i.on { color: #38bdf8; filter: drop-shadow(0 0 6px rgba(56, 189, 248, .7)); }
-.lc-stars5.mega i.on { color: #a855f7; filter: drop-shadow(0 0 6px rgba(168, 85, 247, .7)); }
+.lc-stars5.super i.on { color: #a855f7; filter: drop-shadow(0 0 6px rgba(168, 85, 247, .7)); }
+.lc-stars5.mega i.on { color: #22c55e; filter: drop-shadow(0 0 6px rgba(34, 197, 94, .7)); }
 .lc-stars5.big { gap: 8px; }
 .lc-stars5.big i { width: 46px; height: 46px; animation: lcStarPop .7s cubic-bezier(.18, .89, .32, 1.28) both; animation-delay: calc(.12s + var(--i) * .1s); }
 .lc-done { text-align: center; }
@@ -456,8 +456,8 @@
 .lc-sum .lc-stars5 { color: #2d2a3d; }
 .lc-sum .lc-stars5 i svg { stroke: rgba(255, 255, 255, .2); stroke-width: 1.2; }
 .lc-sum strong { margin-top: 4px; font-size: 26px; letter-spacing: -.02em; animation: lcRank .9s cubic-bezier(.18, .89, .32, 1.28) .8s both; }
-.lc-sum.super strong { color: #7dd3fc; text-shadow: 0 0 14px rgba(125, 211, 252, .7); }
-.lc-sum.mega strong { color: #d8b4fe; text-shadow: 0 0 14px rgba(192, 132, 252, .8); }
+.lc-sum.super strong { color: #d8b4fe; text-shadow: 0 0 14px rgba(192, 132, 252, .7); }
+.lc-sum.mega strong { color: #bbf7d0; text-shadow: 0 0 14px rgba(74, 222, 128, .8); }
 .lc-sum span { font-size: 14px; color: rgba(255, 255, 255, .65); }
 .lc-sum span b { font-size: 17px; color: #fff; font-variant-numeric: tabular-nums; }
 
@@ -799,13 +799,13 @@
    ========================================================= */
 .lc-gauge { position: relative; isolation: isolate; }
 .lc-g-frame { display: none; }
-/* estrelas: as imagens do site (vazia na próxima meta; amarela, Superstar ou Megastar quando conquistada) */
+/* estrelas: as imagens do site (vazia na próxima meta; amarela, Megastar ou Ultrastar quando conquistada) */
 .lc-g-star img { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity .45s ease; pointer-events: none; user-select: none; }
 .lc-g-star.next .s-vazia { opacity: 1; }
 .lc-g-star.on .s-amarela { opacity: 1; }
 .lc-gauge.super .lc-g-star.on .s-amarela, .lc-gauge.mega .lc-g-star.on .s-amarela { opacity: 0; }
-.lc-gauge.super .lc-g-star.on .s-superstar { opacity: 1; }
-.lc-gauge.mega .lc-g-star.on .s-megastar { opacity: 1; }
+.lc-gauge.super .lc-g-star.on .s-megastar { opacity: 1; }
+.lc-gauge.mega .lc-g-star.on .s-ultrastar { opacity: 1; }
 .lc-g-area, .lc-gauge-pts, .lc-gauge > small { position: relative; z-index: 1; }
 .lc-g-sky { position: absolute; inset: 0; z-index: 0; pointer-events: none;
   background:
@@ -875,7 +875,7 @@
   box-shadow: -18px 0 40px -20px rgba(0, 0, 0, .35); }
 .lr-panel::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 6%; background: linear-gradient(90deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .06)); }
 .lr.in .lr-panel { animation: lrPanel 1.8s var(--e) 1.2s both; }
-/* brilho de conquista na faixa do nome (disparado pelo JS a cada estrela e no Superstar/Megastar):
+/* brilho de conquista na faixa do nome (disparado pelo JS a cada estrela e no Megastar/Ultrastar):
    uma faixa de luz suave atravessa da esquerda para a direita (o fundo de 300% anda de 100% até 0%) */
 .lr-flash { position: absolute; z-index: 0; top: 0; bottom: 0; left: 22%; right: 0; border-radius: 0 26px 26px 0; opacity: 0; pointer-events: none;
   background: linear-gradient(90deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, .16) 42%, rgba(255, 255, 255, .42) 50%, rgba(255, 255, 255, .16) 58%, rgba(255, 255, 255, 0) 70%) 100% 0 / 300% 100% no-repeat; }
@@ -919,8 +919,8 @@
 .lr-tab::before, .lr-tab::after { content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity .9s ease; }
 .lr-tab::before { background: linear-gradient(90deg, #38bdf8, #c7f0ff); }
 .lr-tab::after { background: linear-gradient(90deg, #a855f7, #f0abfc); }
-.lr.super .lr-tab::before { opacity: 1; } .lr.super .lr-tab { box-shadow: 8px 0 26px -10px rgba(56, 189, 248, .9); }
-.lr.mega .lr-tab::after { opacity: 1; } .lr.mega .lr-tab { box-shadow: 8px 0 28px -10px rgba(192, 132, 252, .95); }
+.lr.super .lr-tab::before { opacity: 1; } .lr.super .lr-tab { box-shadow: 8px 0 26px -10px rgba(168, 85, 247, .9); }
+.lr.mega .lr-tab::after { opacity: 1; } .lr.mega .lr-tab { box-shadow: 8px 0 28px -10px rgba(74, 222, 128, .95); }
 .lr .avatar.lr-av { width: 78px; height: 78px; border-radius: 20px; overflow: hidden; display: grid; place-items: center; background: rgba(255, 255, 255, .25);
   box-shadow: 0 0 0 3px #fff, 0 12px 24px -12px rgba(0, 0, 0, .6); font-size: 26px; font-weight: 800; color: #fff; transform: scale(.4); opacity: 0; }
 .lr .avatar.lr-av img { width: 100%; height: 100%; object-fit: cover; }
@@ -935,8 +935,8 @@
 .lr-fill::before { background: linear-gradient(90deg, #38bdf8, #e0f7ff); }
 .lr-fill::after { background: linear-gradient(90deg, #a855f7, #f0abfc); }
 .lr.super .lr-fill::before, .lr.mega .lr-fill::after { opacity: 1; }
-.lr.super .lr-fill { box-shadow: 0 0 18px rgba(125, 211, 252, .9); }
-.lr.mega .lr-fill { box-shadow: 0 0 20px rgba(216, 120, 255, .95); }
+.lr.super .lr-fill { box-shadow: 0 0 18px rgba(192, 132, 252, .9); }
+.lr.mega .lr-fill { box-shadow: 0 0 20px rgba(52, 211, 153, .95); }
 /* feixe de brilho que corre da esquerda para a direita na parte cheia, a cada estrela conquistada */
 .lr-fill { overflow: hidden; }
 .lr-beam { position: absolute; z-index: 1; top: 0; bottom: 0; left: -40%; width: 40%; opacity: 0; pointer-events: none;
@@ -954,7 +954,7 @@
 .lr-rstar img { position: absolute; top: 0; right: 0; width: 124px; height: 124px; opacity: 0; transition: opacity .6s ease; }
 .lr-rstar .s-amarela { opacity: 1; }
 .lr.super .lr-rstar .s-amarela, .lr.mega .lr-rstar .s-amarela { opacity: 0; }
-.lr.super .lr-rstar .s-superstar, .lr.mega .lr-rstar .s-megastar { opacity: 1; }
+.lr.super .lr-rstar .s-megastar, .lr.mega .lr-rstar .s-ultrastar { opacity: 1; }
 .lr-rstar::after { content: ""; position: absolute; top: -68px; right: -68px; width: 260px; height: 260px; border-radius: 50%; opacity: 0;
   background: radial-gradient(closest-side, rgba(255, 255, 255, .95), rgba(255, 236, 150, .5) 45%, rgba(255, 255, 255, 0)); }
 .lr-rstar.on::after { animation: lrFlash .9s ease-out; }
@@ -979,7 +979,7 @@
 .lr-score { display: grid; justify-items: end; gap: 4px; opacity: 0; }
 .lr.in .lr-score { animation: lrFade 1s ease 2.5s both; }
 .lr-stars { display: flex; margin: -26px -8px -6px 0; filter: drop-shadow(0 6px 12px rgba(0, 0, 0, .25)); } /* maiores que a faixa e encostadas */
-/* estrelas da tela final: imagens empilhadas (vazia, amarela, Superstar, Megastar); a do momento aparece */
+/* estrelas da tela final: imagens empilhadas (vazia, amarela, Megastar, Ultrastar); a do momento aparece */
 .lr-star { position: relative; width: 62px; height: 62px; display: block; opacity: 0; transform: scale(0); }
 .lr.lr.land .lr-star.lr-star { animation: lrLand .9s cubic-bezier(.34, 1.4, .64, 1) calc(var(--i) * 140ms) both; }
 .lr.lr.land .lr-star.lr-star.on::after { animation: lrFlash 1s ease-out calc(var(--i) * 140ms) both; }
@@ -990,8 +990,8 @@
 .lr-star.on .s-vazia { opacity: 0; }
 .lr-star.on .s-amarela { opacity: 1; }
 .lr.super .lr-star.on .s-amarela, .lr.mega .lr-star.on .s-amarela { opacity: 0; }
-.lr.super .lr-star.on .s-superstar { opacity: 1; }
-.lr.mega .lr-star.on .s-megastar { opacity: 1; }
+.lr.super .lr-star.on .s-megastar { opacity: 1; }
+.lr.mega .lr-star.on .s-ultrastar { opacity: 1; }
 /* acende: entra girando com um pulo e um clarão */
 .lr-star.on { animation: lrStar 1s cubic-bezier(.34, 1.35, .64, 1); }
 .lr-star::after { content: ""; position: absolute; inset: -40%; border-radius: 50%; pointer-events: none; opacity: 0;
@@ -999,15 +999,15 @@
 .lr-star.on::after { animation: lrFlash 1s ease-out; }
 @keyframes lrStar { 0% { transform: scale(.2) rotate(-90deg); } 55% { transform: scale(1.45) rotate(12deg); } 100% { transform: none; } }
 @keyframes lrFlash { 0% { opacity: 0; transform: scale(.4); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(1.3); } }
-/* ao virar Superstar/Megastar, as estrelas trocam de cor em onda, uma depois da outra */
+/* ao virar Megastar/Ultrastar, as estrelas trocam de cor em onda, uma depois da outra */
 .lr.super .lr-star.on { animation: lrStarUp 1.2s cubic-bezier(.34, 1.3, .64, 1) calc(var(--i) * 130ms) both; }
 .lr.mega .lr-star.on { animation: lrStarUp2 1.2s cubic-bezier(.34, 1.3, .64, 1) calc(var(--i) * 130ms) both; }
 .lr.super .lr-star.on::after { animation: lrFlash 1.2s ease-out calc(var(--i) * 130ms) both; }
 .lr.mega .lr-star.on::after { animation: lrFlash2 1.2s ease-out calc(var(--i) * 130ms) both; }
 @keyframes lrStarUp2 { 0% { transform: none; } 45% { transform: scale(1.4) rotate(8deg); } 100% { transform: none; } }
 @keyframes lrFlash2 { 0% { opacity: 0; transform: scale(.4); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(1.4); } }
-.lr.super .lr-star::after { background: radial-gradient(closest-side, rgba(255, 255, 255, .95), rgba(125, 211, 252, .55) 45%, rgba(255, 255, 255, 0)); }
-.lr.mega .lr-star::after { background: radial-gradient(closest-side, rgba(255, 255, 255, .95), rgba(216, 120, 255, .6) 45%, rgba(255, 255, 255, 0)); }
+.lr.super .lr-star::after { background: radial-gradient(closest-side, rgba(255, 255, 255, .95), rgba(192, 132, 252, .55) 45%, rgba(255, 255, 255, 0)); }
+.lr.mega .lr-star::after { background: radial-gradient(closest-side, rgba(255, 255, 255, .95), rgba(52, 211, 153, .6) 45%, rgba(255, 255, 255, 0)); }
 @keyframes lrStarUp { 0% { transform: none; } 45% { transform: scale(1.35) rotate(-8deg); } 100% { transform: none; } }
 /* no fim, um brilho suave que pulsa nas estrelas conquistadas */
 /* brilho que pulsa atrás de cada estrela no fim: uma luz própria que só muda de opacidade
@@ -1020,22 +1020,22 @@
 .lr-num { opacity: 0; transform: scale(.4) skewX(-8deg); transition: opacity .6s ease, transform .8s cubic-bezier(.34, 1.4, .64, 1); }
 .lr.land .lr-num { opacity: 1; transform: skewX(-8deg); transition-delay: .5s; }
 .lr-num { padding: 0 .06em; font-size: clamp(32px, 3vw, 44px); font-weight: 700; letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums; }
-/* pontos da tela de resultado: o mesmo número do recorde da lição — gradiente na cor da conquista (dourado → azul Superstar → lilás Megastar),
+/* pontos da tela de resultado: o mesmo número do recorde da lição — gradiente na cor da conquista (dourado → roxo Megastar → verde Ultrastar),
    inclinado, com brilho e um reflexo passando; a cor muda junto com as estrelas durante a contagem */
 .lr { --n1: #fffbeb; --n2: #fde68a; --n3: #fbbf24; --nglow: rgba(251, 191, 36, .55); }
-.lr.super { --n1: #f0f9ff; --n2: #bae6fd; --n3: #7dd3fc; --nglow: rgba(56, 189, 248, .6); }
-.lr.mega { --n1: #fdf4ff; --n2: #f5d0fe; --n3: #e9a8ff; --nglow: rgba(192, 132, 252, .7); }
+.lr.super { --n1: #fdf4ff; --n2: #f5d0fe; --n3: #d8b4fe; --nglow: rgba(168, 85, 247, .6); }
+.lr.mega { --n1: #f0fdf4; --n2: #bbf7d0; --n3: #86efac; --nglow: rgba(74, 222, 128, .7); }
 .lr-num, .lr-rnum { color: transparent; text-shadow: none; -webkit-background-clip: text; background-clip: text;
   background-image: linear-gradient(100deg, rgba(255, 255, 255, 0) 38%, rgba(255, 255, 255, .95) 50%, rgba(255, 255, 255, 0) 62%), linear-gradient(100deg, var(--n1) 0%, var(--n2) 45%, var(--n3) 100%); background-size: 250% 100%, 100% 100%; background-repeat: no-repeat; background-position: 100% 0, 0 0;
   filter: drop-shadow(0 3px 0 rgba(40, 0, 60, .45)) drop-shadow(0 0 16px var(--nglow)) drop-shadow(0 6px 14px rgba(0, 0, 0, .3)); }
 .lr.done .lr-num { animation: lcNumShine 4s ease-in-out 1.2s infinite; }
-/* título Superstar/Megastar grande, ocupando a largura das estrelas até quase encostar na barra (pode vazar da faixa) */
+/* título Megastar/Ultrastar grande, ocupando a largura das estrelas até quase encostar na barra (pode vazar da faixa) */
 .lr-badge:has(img) { justify-self: stretch; position: relative; height: 30px; }
 .lr-badge img { position: absolute; top: -2px; right: -6px; display: block; width: calc(100% + 20px); height: auto; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .3)); }
 .lr-badge { font-size: 13px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; opacity: 0; transform: translateY(8px); transition: opacity .9s ease, transform .9s var(--e); }
 .lr.done .lr-badge { opacity: 1; transform: none; }
-.lr.super .lr-badge { color: #bae6fd; } .lr.mega .lr-badge { color: #f5d0fe; }
-/* explosão do Superstar / Megastar */
+.lr.super .lr-badge { color: #f5d0fe; } .lr.mega .lr-badge { color: #f5d0fe; }
+/* explosão do Megastar / Ultrastar */
 .lr-burst { position: absolute; right: 330px; top: 50%; width: 0; height: 0; z-index: 3; pointer-events: none; }
 .lr-word { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%) scale(2); opacity: 0; line-height: 0; }
 .lr-word img { display: block; height: clamp(58px, 6vw, 92px); width: auto; filter: drop-shadow(0 6px 18px rgba(0, 0, 0, .35)); }
@@ -1259,14 +1259,14 @@
 }
 
 /* =========================================================
-   Barra de estrelas: reta final rumo ao Superstar / Megastar
+   Barra de estrelas: reta final rumo ao Megastar / Ultrastar
    ========================================================= */
 /* a cor da conquista vai tomando a barra (camadas por cima da cor sorteada; só a opacidade muda) */
 .lc-g-tint { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity .6s ease; }
 .lc-g-tint.s { background: linear-gradient(0deg, #0284c7, #38bdf8 45%, #bae6fd 85%, #f0f9ff); }
 .lc-g-tint.m { background: linear-gradient(0deg, #6b21a8, #a855f7 40%, #e879f9 75%, #fde68a); }
-.lc-gauge.super .lc-g-bar { box-shadow: 0 0 16px rgba(56, 189, 248, .65); }
-.lc-gauge.mega .lc-g-bar { box-shadow: 0 0 18px rgba(192, 132, 252, .75); }
+.lc-gauge.super .lc-g-bar { box-shadow: 0 0 16px rgba(168, 85, 247, .65); }
+.lc-gauge.mega .lc-g-bar { box-shadow: 0 0 18px rgba(74, 222, 128, .75); }
 
 /* feixes finos subindo (cada um na sua velocidade; o JS acelera todos juntos, de forma lisa) */
 .lc-g-streaks { position: absolute; inset: 0; z-index: 1; opacity: 0; pointer-events: none; transition: opacity .6s ease; }
@@ -1284,8 +1284,8 @@
 /* aura atrás da barra: aparece forte na chegada e fica um brilho leve depois */
 .lc-g-halo { position: absolute; left: 21px; bottom: 0; width: 106px; height: 0; opacity: 0; pointer-events: none; transition: height .45s var(--ease), opacity .8s ease;
   background: radial-gradient(closest-side, var(--gc, rgba(56, 189, 248, .55)), transparent); }
-.lc-gauge.super .lc-g-halo { --gc: rgba(56, 189, 248, .5); opacity: .45; }
-.lc-gauge.mega .lc-g-halo { --gc: rgba(192, 132, 252, .55); opacity: .5; }
+.lc-gauge.super .lc-g-halo { --gc: rgba(168, 85, 247, .5); opacity: .45; }
+.lc-gauge.mega .lc-g-halo { --gc: rgba(74, 222, 128, .55); opacity: .5; }
 .lc-gauge.arrive-super .lc-g-halo, .lc-gauge.arrive-mega .lc-g-halo { animation: gHalo 2.2s ease-out; }
 @keyframes gHalo { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: .45; } }
 
@@ -1294,8 +1294,8 @@
 .lc-g-word span { animation: gLetter .35s cubic-bezier(.2, .9, .3, 1.4) calc(var(--i) * .07s) forwards, gSway 3.2s ease-in-out calc(1.2s + var(--i) * .1s) infinite; }
 .lc-g-word.instant span { animation: gSway 3.2s ease-in-out calc(var(--i) * .1s) infinite; }
 @keyframes gSway { 0%, 30%, 100% { transform: none; } 8% { transform: translateX(3px) rotate(5deg); } 18% { transform: translateX(-2.5px) rotate(-4deg); } }
-.lc-g-word.super span { color: #f0fbff; -webkit-text-stroke: 1.4px #0ea5e9; text-shadow: 0 2px 0 #075985, 0 0 12px rgba(56, 189, 248, .85); }
-.lc-g-word.mega span { color: #f3e8ff; -webkit-text-stroke: 1.4px #f5b83d; text-shadow: 0 2px 0 #6b21a8, 0 0 12px rgba(192, 132, 252, .9); }
+.lc-g-word.super span { color: #fdf4ff; -webkit-text-stroke: 1.4px #a855f7; text-shadow: 0 2px 0 #6b21a8, 0 0 12px rgba(168, 85, 247, .85); }
+.lc-g-word.mega span { color: #f0fdf4; -webkit-text-stroke: 1.4px #38bdf8; text-shadow: 0 2px 0 #166534, 0 0 12px rgba(74, 222, 128, .9); }
 
 @media (prefers-reduced-motion: reduce) {
   .lc-g-word span, .lc-g-word.instant span { animation: none !important; opacity: 1; transform: none; }
@@ -1306,8 +1306,8 @@
    (gradiente na cor da conquista, inclinado, com reflexo passando). Branco antes da 1ª estrela. */
 .lc-gauge { --n1: #ffffff; --n2: #f4f4f5; --n3: #c4c4cc; --nglow: rgba(255, 255, 255, .22); }
 .lc-gauge.starred { --n1: #fff7d1; --n2: #fbbf24; --n3: #f59e0b; --nglow: rgba(251, 191, 36, .45); }
-.lc-gauge.super { --n1: #f0f9ff; --n2: #7dd3fc; --n3: #0ea5e9; --nglow: rgba(56, 189, 248, .5); }
-.lc-gauge.mega { --n1: #fdf4ff; --n2: #f0abfc; --n3: #a855f7; --nglow: rgba(192, 132, 252, .55); }
+.lc-gauge.super { --n1: #fdf4ff; --n2: #d8b4fe; --n3: #a855f7; --nglow: rgba(168, 85, 247, .5); }
+.lc-gauge.mega { --n1: #f0fdf4; --n2: #86efac; --n3: #22c55e; --nglow: rgba(74, 222, 128, .55); }
 .lc-gauge-pts { display: inline-block; padding: 0 .08em; font-size: 22px; font-weight: 800; letter-spacing: -.03em; line-height: 1.1; font-variant-numeric: tabular-nums;
   transform: skewX(-8deg); color: transparent; -webkit-background-clip: text; background-clip: text;
   background-image: linear-gradient(100deg, rgba(255, 255, 255, 0) 38%, rgba(255, 255, 255, .95) 50%, rgba(255, 255, 255, 0) 62%), linear-gradient(100deg, var(--n1) 0%, var(--n2) 45%, var(--n3) 100%);
@@ -1317,7 +1317,7 @@
 .lc-gauge-pts.hit { animation: lcNumHit .6s cubic-bezier(.34, 1.5, .64, 1), lcNumShine 4s ease-in-out .6s infinite; }
 @media (prefers-reduced-motion: reduce) { .lc-gauge-pts, .lc-gauge-pts.hit { animation: none; } }
 
-/* número da contagem: branco até a 1ª estrela; depois dourado, Superstar e Megastar */
+/* número da contagem: branco até a 1ª estrela; depois dourado, Megastar e Ultrastar */
 .lr:not(.starred) { --n1: #ffffff; --n2: #f4f4f5; --n3: #d4d4d8; --nglow: rgba(255, 255, 255, .35); }
 
 /* =========================================================

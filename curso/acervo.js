@@ -556,12 +556,12 @@
     {
       id: 'pc', titulo: 'Peças de toda lição', sub: 'Aparecem em todas as lições, em volta dos níveis. Mudou aqui, muda em todas.',
       itens: [
-        { cod: 'PC-01', nome: 'Barra de estrelas', icon: 'star', desc: 'A barra vertical à esquerda que enche com os pontos do nível. Tem 5 estrelas e as conquistas Superstar (azul) e Megastar (roxa), com feixes subindo na reta final.' },
+        { cod: 'PC-01', nome: 'Barra de estrelas', icon: 'star', desc: 'A barra vertical à esquerda que enche com os pontos do nível. Tem 5 estrelas e as conquistas Megastar (roxa) e Ultrastar (verde), com feixes subindo na reta final.' },
         { cod: 'PC-02', nome: 'Medidor de velocidade', icon: 'clock', desc: 'Embaixo do cartão: a tecla com a logo do HC cresce e muda de cor (branca → amarela → laranja → vermelha), a barra enche com a cor do estágio e, a partir de Rápido, um reflexo corre por ela. Estágios: Velocidade, Aquecendo (10 PPM), Rápido (22) e Pegando fogo (35). Versão leve: só efeitos que a placa de vídeo faz sozinha, sem pesar na digitação.' },
         { cod: 'PC-03', nome: 'Teclado virtual', icon: 'monitor', desc: 'Janela suspensa embaixo da tela que só abre pelo botão "Ver teclado virtual". Cores por dedo, a próxima tecla acesa, o dedo certo escrito em cima e fecha sozinha em 10 s (barrinha de tempo, × ou Esc).' },
         { cod: 'PC-04', nome: 'Nível concluído', icon: 'check', desc: 'A medalha com o número do nível é "apertada" e solta ondas de radar; frase de comemoração letra por letra, pontos contando, tempo no nível e o quadro "A seguir" com a barra da lição.' },
         { cod: 'PC-05', nome: 'Tela de XP e patentes', icon: 'trophy', teste: { auto: 'xp' }, desc: 'No fim da lição: "Você está subindo de nível!", o aro de XP enchendo, a patente atual (25 patentes) e a próxima.' },
-        { cod: 'PC-06', nome: 'Resultado e Saldo HC', icon: 'party', teste: { auto: 'moedas' }, desc: 'A tela final com estrelas, pontuação e recorde. As moedas voam das estrelas para o Saldo HC: 35,27 por estrela, +87,76 no Superstar e +97,43 no Megastar. O saldo pode ser gasto para reviver nos minijogos com vidas (MJ-01 a MJ-11).' },
+        { cod: 'PC-06', nome: 'Resultado e Saldo HC', icon: 'party', teste: { auto: 'moedas' }, desc: 'A tela final com estrelas, pontuação e recorde. As moedas voam das estrelas para o Saldo HC: 35,27 por estrela, +87,76 no Megastar e +97,43 no Ultrastar. O saldo pode ser gasto para reviver nos minijogos com vidas (MJ-01 a MJ-11).' },
         { cod: 'PC-07', nome: 'Cenários de cor', icon: 'sun', desc: 'Cada vez que a lição começa, um cenário é sorteado (Aurora boreal, Oceano profundo, Pôr do sol, Galáxia, Lavanda, Coral, Meia-noite) e pinta o cartão, as formas flutuantes, a folha e o teclado.' },
         { cod: 'PC-08', nome: 'Suporte (pular nível)', icon: 'lock', desc: 'O cadeado no topo do nível: com a senha do suporte, o professor escolhe "Ir para…" qualquer nível ou o resultado. Administradores já entram liberados.' },
         { cod: 'PC-09', nome: 'Ritmo adaptativo', icon: 'clock', desc: 'Vale para todos os minijogos das lições: o ritmo já começa 10% mais calmo que o original e, quando o aluno erra muito, o jogo desacelera (cada erro −7%, cada vida perdida −10%, até 55% do ritmo), com o selo "Ritmo mais calmo para você". A cada 4 acertos seguidos o ritmo sobe 5% até voltar ao normal. No minijogo seguinte, parte do ajuste continua.' },
@@ -572,7 +572,7 @@
       itens: [
         {
           cod: 'JC-01', nome: 'Overclock Match', prev: 'combo', fases: 30, abrir: '#informatica/jogo-JC-01',
-          desc: 'Jogo de combinar 3 peças iguais no universo da informática: cartão de memória, cursor, chip, pendrive, disquete e monitor, em 3D. Tem 30 fases em 6 zonas (Placa-mãe, Memória RAM, Rede Wi-Fi, Nuvem, Servidor Central e Firewall), especiais, objetivos variados e estrelas até o Megastar. Cada vitória rende até 49,57 moedas do Saldo HC, conforme as estrelas.',
+          desc: 'Jogo de combinar 3 peças iguais no universo da informática: cartão de memória, cursor, chip, pendrive, disquete e monitor, em 3D. Tem 30 fases em 6 zonas (Placa-mãe, Memória RAM, Rede Wi-Fi, Nuvem, Servidor Central e Firewall), especiais, objetivos variados e estrelas até o Ultrastar. Cada vitória rende até 49,57 moedas do Saldo HC, conforme as estrelas.',
           como: [
             'Tela de carregamento com curiosidades de informática, menu (Jogar, Como jogar, som) e mapa das fases com o caminho e as estrelas de cada uma',
             'Arrastar uma peça (ou tocar em duas vizinhas) troca de lugar; 3 ou mais iguais em linha somem e as de cima caem',
@@ -580,14 +580,14 @@
             'Especiais juntos: Varredura + Varredura faz uma cruz; Varredura + Sobrecarga limpa 3 linhas e 3 colunas; Sobrecarga + Sobrecarga explode 5×5; Nuvem + especial transforma todas daquele tipo; Nuvem + Nuvem limpa o tabuleiro',
             'Objetivos das fases: pontos, juntar peças, criar especiais, limpar vírus (1 ou 2 camadas), quebrar blocos corrompidos, baixar arquivos (levar até a saída embaixo) e eliminar worms (ver a lista de objetivos abaixo)',
             'Regra dos objetivos novos: cada tipo de objetivo novo entra só nas fases criadas junto com ele, daquela fase em diante; as fases antigas não mudam',
-            'Pontos na escala de 13.000: 5 estrelas a cada 2.000, Superstar em 11.000 e Megastar em 12.000; vencer a fase garante pelo menos 1 estrela',
-            'Moedas a cada vitória: 7,00 por estrela, +6,57 no Superstar e +8,00 no Megastar (até 49,57). A barra enche mais rápido que a do robô de calibragem (FACIL = 0,62 em combo.js)',
+            'Pontos na escala de 13.000: 5 estrelas a cada 2.000, Megastar em 11.000 e Ultrastar em 12.000; vencer a fase garante pelo menos 1 estrela',
+            'Moedas a cada vitória: 7,00 por estrela, +6,57 no Megastar e +8,00 no Ultrastar (até 49,57). A barra enche mais rápido que a do robô de calibragem (FACIL = 0,62 em combo.js)',
             'Sobrou jogada? "Overclock": cada uma vira uma Varredura que dispara e soma pontos',
             'Poderes comprados em quantidade na Loja de itens (categoria Poderes): Caneta Laser (12,00, apaga uma peça), Desfragmentador (8,00, o HD gira e reorganiza o tabuleiro; antes se chamava Loop Infinito) e Pulso Elétrico (18,00, descarga em cruz). Cada uso gasta 1. Quando as jogadas acabam, +5 jogadas por 25,00 do saldo',
             'Progresso salvo na conta do aluno (informatica_progresso, linha "jogo-JC-01"): melhor pontuação de cada fase',
             'Hall da Fama: bloco no alto do mapa, acima do "Novos níveis em breve!". Libera ao concluir a última fase publicada; com fases novas fica cinza com cadeado até o jogador concluí-las (os bytes ficam guardados)',
             'Fases Infinitas (no Hall da Fama): sorteia uma das fases publicadas (sem repetir as 3 últimas), com o nome escondido e as mesmas regras e estrelas; não muda o progresso do mapa, gasta vida e paga moedas como as fases normais',
-            'BYTES (armazenamento do jogador, separado das estrelas e das moedas): com 5 estrelas ou mais, cada estrela vale 1024 bytes (5 KB), Superstar +8 KB e Megastar +16 KB (até 29 KB por fase); com menos de 5, repete a mesma fase. 1024 bytes = 1 KB, 1024 KB = 1 MB, 1024 MB = 1 GB; cada unidade tem cor e selo (bytes prata, KB azul, MB roxo, GB dourado)',
+            'BYTES (armazenamento do jogador, separado das estrelas e das moedas): com 5 estrelas ou mais, cada estrela vale 1024 bytes (5 KB), Megastar +8 KB e Ultrastar +16 KB (até 29 KB por fase); com menos de 5, repete a mesma fase. 1024 bytes = 1 KB, 1024 KB = 1 MB, 1024 MB = 1 GB; cada unidade tem cor e selo (bytes prata, KB azul, MB roxo, GB dourado)',
             'Hall da Fama no Supabase: script 42 (tabela jogo_hall com o total em bytes e a fase sorteada; funções hall_estado, hall_sortear, hall_resultado, hall_visto e hall_ranking). Valores dos bytes na constante HALL de combo.js e em hall_resultado',
           ],
           campos: [['mov', 'Jogadas da fase'], ['cores', 'Quantos tipos de peça (5 ou 6)'], ['mapa', 'O tabuleiro, linha por linha: . casa, # buraco, v/V vírus, b/B bloco, f arquivo, w worm'], ['obj', 'pontos, coletar, esp (especiais), virus, blocos, arquivos, worms'], ['teto', 'Pontos brutos que valem 13.000 (calibrado por um robô de teste)']],

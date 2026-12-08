@@ -10,7 +10,7 @@
 -- que conferem a fase sorteada e o máximo de bytes por fase (29 KB).
 --
 -- Recompensa (5 estrelas ou mais): cada estrela 1024 bytes (5 = 5 KB),
--- Superstar +8 KB, Megastar +16 KB. Máximo 29 KB por fase.
+-- Megastar +8 KB, Ultrastar +16 KB. Máximo 29 KB por fase.
 -- Precisa dos scripts 07, 08 e 31 antes.
 -- Cole no SQL Editor do Supabase e clique em "Run". Pode rodar de novo.
 -- =========================================================
@@ -77,7 +77,7 @@ begin
 end $$;
 
 -- resultado da fase infinita. Com 5 estrelas ou mais soma os bytes e libera um novo sorteio;
--- com menos, nada muda (o jogador repete a mesma fase). nivel: 0 nada, 1 Superstar, 2 Megastar
+-- com menos, nada muda (o jogador repete a mesma fase). nivel: 0 nada, 1 Megastar, 2 Ultrastar
 create or replace function public.hall_resultado(cod text, fase int, estrelas int, nivel int)
 returns table (bytes bigint, ganho bigint, posicao int)
 language plpgsql volatile security definer set search_path = public as $$

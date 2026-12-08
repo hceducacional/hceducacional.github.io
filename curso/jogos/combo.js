@@ -3,9 +3,9 @@
    tabuleiro, especiais, vitória e derrota). As regras ficam em combo-motor.js
    e as fases em combo-fases.js.
 
-   Pontuação: na escala de 13.000 do site (5 estrelas a cada 2.000, Superstar em 11.000
-   e Megastar em 12.000). As estrelas rendem moedas do Saldo HC na hora
-   em que acendem no arco (7,00 cada, +6,57 no Superstar e +8,00 no Megastar: até 49,57 por
+   Pontuação: na escala de 13.000 do site (5 estrelas a cada 2.000, Megastar em 11.000
+   e Ultrastar em 12.000). As estrelas rendem moedas do Saldo HC na hora
+   em que acendem no arco (7,00 cada, +6,57 no Megastar e +8,00 no Ultrastar: até 49,57 por
    partida); as moedas descem girando até o saldo, embaixo no centro.
    Reforços pagos com o Saldo HC: Caneta Laser, Desfragmentador (embaralha), Pulso e +5 jogadas (quando acabam),
    comprados na Loja do jogo (pacotes com desconto). 5 vidas: cada fase começada gasta 1 (volta se vencer); recarga de 30 min.
@@ -14,7 +14,7 @@
   const Mo = window.HC_comboMotor, { FASES, ZONAS } = window.HC_comboFases;
   const COD = 'JC-01', MOEDAS = 49.57;
   const POR_ESTRELA = 7, SUPERSTAR = 6.57, MEGASTAR = 8; // 5 × 7,00 + 6,57 + 8,00 = 49,57
-  const XP_ESTRELA = 123; // XP da plataforma por estrela acesa na partida (as 5 + Superstar + Megastar)
+  const XP_ESTRELA = 123; // XP da plataforma por estrela acesa na partida (as 5 + Megastar + Ultrastar)
   const moedasDe = (p) => { const st = STAR_AT.filter((t) => p >= t).length, rk = p >= MEGA_AT ? 2 : p >= SUPER_AT ? 1 : 0; return Math.round((st * POR_ESTRELA + (rk >= 1 ? SUPERSTAR : 0) + (rk >= 2 ? MEGASTAR : 0)) * 100) / 100; };
   /* facilidade: a barra enche mais rápido que a do robô de calibragem (teto × FACIL) */
   const FACIL = .88; // 1 = tão difícil quanto o robô de calibragem; menor = mais fácil (era .62 e ficou fácil demais)
@@ -44,7 +44,7 @@
   const fmtC = (v) => (window.HC_cashFmt ? window.HC_cashFmt(v) : (+v).toFixed(2).replace('.', ','));
   const fmtP = (v) => Math.round(v).toLocaleString('pt-BR');
   const starsOf = (p) => STAR_AT.filter((t) => p >= t).length;
-  /* posição na barra: as 5 estrelas, o Superstar e o Megastar com o mesmo espaço entre si */
+  /* posição na barra: as 5 estrelas, o Megastar e o Ultrastar com o mesmo espaço entre si */
   const MARCAS = [0, ...STAR_AT, SUPER_AT, MEGA_AT];
   /* ponto do arco (0 a 100% da esquerda para a direita), em % da caixa do arco */
   const barPct = (p) => { if (p >= MEGA_AT) return 100; const i = MARCAS.findIndex((t) => t > p) - 1; const k = (p - MARCAS[i]) / (MARCAS[i + 1] - MARCAS[i]); return ((i + k) / (MARCAS.length - 1)) * 100; };
@@ -679,6 +679,7 @@
          (o pai), não o elemento que se mexe: uma peça que voa até a borda, pausada lá fora, nunca mais voltava;
          e um banner que desce de cima, pausado antes de entrar, ficava sumido */
       const filhos = new Map(); // bloco observado -> elementos com animação infinita dentro dele
+      const SEM_PAUSA = '.cd-sm, .cd-lbar, .vt-s, .vt-bar, .hfr-st, .hfr-stars, .cd-nst, .lv-stars, .rs-rank, .lv-rank, .ocw-pip, .mh-e, .ocp-st, .hf-tab-i, [class*="estrela"], [class*="star"]';
       const io = new IntersectionObserver((es) => es.forEach((e) => {
         const el = e.target, fora = !e.isIntersecting;
         if (el.tagName === 'svg' && el.pauseAnimations) { if (fora) el.pauseAnimations(); else el.unpauseAnimations(); return; }
@@ -695,6 +696,7 @@
           const el = an.effect?.target;
           if (!el || vistos.has(el) || an.effect.getTiming().iterations !== Infinity) return;
           vistos.add(el);
+          if (el.closest(SEM_PAUSA)) return; // estrelas e seus brilhos nunca pausam (travavam ao voltar para a tela)
           const b = an.effect.pseudoElement ? el : (el.parentElement || el); // ::before/::after não movem o próprio elemento: dá para olhar ele mesmo
           if (!filhos.has(b)) { filhos.set(b, []); io.observe(b); }
           filhos.get(b).push(el);
@@ -924,10 +926,10 @@
        Fase ("solto"): sem moldura, flutuando na tela, e fica parada em jogadas/objetivos; só troca com um toque.
        Cada estrela conquistada gira a placa até o saldo, a animação do dinheiro acontece ali dentro e depois
        ela volta sozinha para jogadas/objetivos */
-    /* na fase, o cartão do saldo mostra os 7 prêmios da partida (5 estrelas, Superstar e Megastar) com o valor de cada um */
+    /* na fase, o cartão do saldo mostra os 7 prêmios da partida (5 estrelas, Megastar e Ultrastar) com o valor de cada um */
     const trilhaHTML = () => `<span class="ocw-trilha" aria-label="Prêmios da fase">${[0, 1, 2, 3, 4, 'super', 'mega'].map((k) => {
-      const img = k === 'super' ? 'superstar' : k === 'mega' ? 'megastar' : 'amarela', v = k === 'super' ? SUPERSTAR : k === 'mega' ? MEGASTAR : POR_ESTRELA;
-      return `<i class="ocw-pip${typeof k === 'string' ? ' rk' : ''}" data-k="${k}" title="+${fmtC(v)}"><img src="assets/estrelas/estrela-${img}.png" alt=""></i>`;
+      const img = k === 'super' ? 'megastar' : k === 'mega' ? 'ultrastar' : 'amarela', v = k === 'super' ? SUPERSTAR : k === 'mega' ? MEGASTAR : POR_ESTRELA;
+      return `<i class="ocw-pip${typeof k === 'string' ? ' rk' : ''}" data-k="${k}" title="+${fmtC(v)}"><img src="assets/estrelas/estrela-${img}.png?v=2" alt=""></i>`;
     }).join('')}</span>`;
     const swapHTML = (mini, info = '', solto = false, infoCls = '') => {
       const faces = [
@@ -1003,7 +1005,7 @@
           <small id="cd-lt">Carregando 0%</small>
           <p class="cd-tip"><b>Você sabia?</b> ${esc(DICAS[Math.floor(Math.random() * DICAS.length)])}</p>
         </div>`, 'cd-s-load');
-      const imgs = ['estrela-vazia', 'estrela-amarela', 'estrela-superstar', 'estrela-megastar', 'titulo-superstar', 'titulo-megastar'].map((n) => `assets/estrelas/${n}.png`).concat(COIN);
+      const imgs = ['estrela-vazia', 'estrela-amarela', 'estrela-megastar', 'estrela-ultrastar', 'titulo-megastar', 'titulo-ultrastar', 'selo-megastar', 'selo-ultrastar'].map((n) => `assets/estrelas/${n}.png?v=${n.startsWith('selo') ? 3 : 2}`).concat(COIN);
       let feitos = 0; imgs.forEach((src) => { const im = new Image(); im.onload = im.onerror = () => feitos++; im.src = src; });
       /* as músicas da tela inicial e do mapa baixam aqui (com o progresso real na barra), para a da tela
          inicial já entrar na hora. Se a internet estiver lenta, depois de 9 s o jogo segue e ela entra quando chegar */
@@ -1348,7 +1350,7 @@
        Logo depois do JOGAR: um personagem sorteado conta uma DICA de jogada (com o desenho do formato e
        quantas peças precisa, como Varredura, Sobrecarga e Nuvem) ou uma CURIOSIDADE de informática.
        Metade das vezes a dica é sobre um objetivo da própria fase. */
-    const CARGA_MS = 6000;
+    const CARGA_MS = 4500;
     const CARGA_PERS = ['p-renan', 'p-lia', 'p-theo', 'p-nova', 'p-glitch', 'p-mel', 'p-davi', 'p-duda', 'p-leo', 'p-diretor', 'p-bia', 'p-kai', 'p-kai-lenda', 'p-bia-amor'];
     // dicas: chave (objetivo que ela explica), título, texto, desenho: forma (X = peça igual) e o especial que nasce
     const CARGA_DICAS = [
@@ -1421,8 +1423,48 @@
           ${item.dica ? cargaDesenho(item.dica) : ''}
         </div>
         <div class="cg-pe"><div class="cg-bar"><i style="--ms:${CARGA_MS}ms"></i></div><small>Carregando a fase…</small></div>`, 'cd-s-carga');
-      requestAnimationFrame(() => s.classList.add('in'));
+      requestAnimationFrame(() => { s.classList.add('in'); cargaVariada(s.querySelector('.cg-bar i'), CARGA_MS); });
       return sleep(CARGA_MS).then(() => vivo && s.isConnected);
+    }
+
+    /* barra de "Carregando a fase…" com ritmo de carregamento de verdade: arranca, empaca, dá um salto, anda
+       devagar... sorteado a cada vez, mas sempre chegando ao fim no tempo configurado (CARGA_MS).
+       Usa a própria animação do navegador (só transform), então continua leve */
+    function cargaVariada(el, ms) {
+      if (!el?.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const n = 5 + Math.floor(Math.random() * 3), pesos = Array.from({ length: n }, () => .25 + Math.random() ** 2 * 2.2); // trechos de progresso desiguais
+      const soma = pesos.reduce((a, b) => a + b, 0), frames = [{ transform: 'scaleX(0)', offset: 0 }];
+      let p = 0, t = 0;
+      pesos.forEach((w, k) => {
+        p += w / soma;
+        t = k === n - 1 ? 1 : Math.min(.97, t + (.5 + Math.random()) / n); // tempo de cada trecho também varia
+        const pausa = k < n - 1 && Math.random() < .35; // às vezes empaca um pouco antes de seguir
+        frames.push({ transform: `scaleX(${Math.min(1, p).toFixed(4)})`, offset: +t.toFixed(4), easing: Math.random() < .5 ? 'cubic-bezier(.2,.7,.3,1)' : 'cubic-bezier(.5,0,.6,1)' });
+        if (pausa) { t = Math.min(.98, t + .04 + Math.random() * .05); frames.push({ transform: `scaleX(${Math.min(1, p).toFixed(4)})`, offset: +t.toFixed(4) }); }
+      });
+      frames[frames.length - 1].offset = 1; frames[frames.length - 1].transform = 'scaleX(1)';
+      for (let k = 1; k < frames.length; k++) if (frames[k].offset < frames[k - 1].offset) frames[k].offset = frames[k - 1].offset; // ordem garantida
+      el.style.animation = 'none';
+      el.animate(frames, { duration: ms, fill: 'forwards' });
+    }
+
+    /* mesmo sorteio de ritmo, como função: recebe o tempo (0–1) e devolve o progresso (0–1), sempre subindo */
+    function curvaVariada() {
+      const n = 5 + Math.floor(Math.random() * 3), pesos = Array.from({ length: n }, () => .25 + Math.random() ** 2 * 2.2);
+      const soma = pesos.reduce((a, b) => a + b, 0), pts = [[0, 0]];
+      let p = 0, t = 0;
+      pesos.forEach((w, k) => {
+        p = Math.min(1, p + w / soma);
+        t = k === n - 1 ? 1 : Math.min(.97, t + (.5 + Math.random()) / n);
+        pts.push([t, p]);
+        if (k < n - 1 && Math.random() < .35) { t = Math.min(.98, t + .04 + Math.random() * .05); pts.push([t, p]); }
+      });
+      pts[pts.length - 1] = [1, 1];
+      return (k) => {
+        let i = 1; while (i < pts.length - 1 && pts[i][0] < k) i++;
+        const [t0, p0] = pts[i - 1], [t1, p1] = pts[i], u = t1 > t0 ? Math.min(1, Math.max(0, (k - t0) / (t1 - t0))) : 1;
+        return p0 + (p1 - p0) * (u * u * (3 - 2 * u)); // suave em cada trecho
+      };
     }
 
     /* ---------- entrada da Fase Infinita: "o sistema está entrando em MODO INFINITO" ----------
@@ -1432,7 +1474,7 @@
     const INF_D = 'M100 50C122 22 168 18 172 50 168 82 122 78 100 50 78 22 32 18 28 50 32 82 78 78 100 50Z';
     function modoInfinito() {
       const nj = Math.max(1, jornada.n), cont = nj > 1, quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const ms = quieto ? 1400 : 5500, P = heroiJornada();
+      const ms = quieto ? 1400 : 4500, P = heroiJornada();
       const linhas = cont ? ['> jornada.continuar()', `> setor ${String(nj).padStart(2, '0')} sorteado`, '> MODO INFINITO: mantido']
         : ['> hall_da_fama.exe', '> sorteando um setor…', '> MODO INFINITO: ativado'];
       const s = tela(`
@@ -1462,9 +1504,10 @@
       const ETAPAS = ['Conectando ao Hall da Fama…', 'Sorteando um setor…', 'Montando o tabuleiro…', 'Calibrando o objetivo…', 'Pronto!'];
       const bar = s.querySelector('.mi-load-bar > i'), pc = s.querySelector('[data-mp]'), et = s.querySelector('[data-ml]'), t0 = performance.now(), dur = ms - 550;
       let ultE = 0;
+      const curva = quieto ? (k) => k : curvaVariada(); // ritmo sorteado (arranca, empaca, dá saltos), mas termina no tempo
       const anda = (t) => {
         if (!vivo || !s.isConnected) return;
-        const k = Math.min(1, (t - t0) / dur), v = k < 1 ? Math.floor((1 - (1 - k) ** 1.3) * 100) : 100;
+        const k = Math.min(1, (t - t0) / dur), v = k < 1 ? Math.min(99, Math.floor(curva(k) * 100)) : 100;
         pc.textContent = v + '%'; bar.style.transform = `scaleX(${v / 100})`;
         const e = v >= 100 ? ETAPAS.length - 1 : Math.min(ETAPAS.length - 2, Math.floor((v / 100) * (ETAPAS.length - 1)));
         if (e !== ultE) { ultE = e; et.textContent = ETAPAS[e]; et.classList.remove('troca'); void et.offsetWidth; et.classList.add('troca'); }
@@ -1876,7 +1919,7 @@
             <button type="button" class="cd-ib mh-back" data-a="menu" aria-label="Menu">${ico('back')}</button>
             <div class="mh-res">
               <span class="mh-cap mh-v">${vidasChip()}<i class="mh-mais" aria-hidden="true">+</i></span>
-              <span class="mh-cap mh-e"><img class="mh-ico" src="assets/estrelas/estrela-amarela.png" alt=""><b>${totalEstrelas()}</b></span>
+              <span class="mh-cap mh-e"><img class="mh-ico" src="assets/estrelas/estrela-amarela.png?v=2" alt=""><b>${totalEstrelas()}</b></span>
               <span class="mh-cap mh-c"><span class="cd-wallet-s"><img src="${COIN}" alt="">${fmtC(saldo())}</span><button type="button" class="mh-mais" data-a="loja" aria-label="Loja">+</button></span>
             </div>
           </div>
@@ -1927,18 +1970,17 @@
       h += `<svg class="cd-road cd-road-fim" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"><path d="M ${px(N - 1)} ${yFim} C ${px(N - 1)} ${yFim - 80}, ${W / 2} ${yFim - 60}, ${W / 2} ${yFim - 120}"/></svg>
         <div class="cd-breve" style="top:${yFim - 105}px">
           <img class="cd-bv-p p1" src="${IMG3D(5)}" alt=""><img class="cd-bv-p p2" src="${IMG3D(0)}" alt=""><img class="cd-bv-p p3" src="${IMG3D(3)}" alt=""><img class="cd-bv-p p4" src="${IMG3D(1)}" alt="">
-          <div class="cd-bv-card"><span class="cd-bv-ico">${ico('mais')}</span><strong>Novos níveis em breve!</strong><small>${!temHall ? 'Estamos montando a próxima zona. Enquanto isso, busque o Megastar em todas as fases.' : hallAberto() ? 'Estamos montando a próxima zona. Enquanto isso, suba para o <b>Hall da Fama</b>, jogue as Fases Infinitas e encha o seu armazenamento!' : 'Estamos montando a próxima zona. Conclua todas as fases para entrar no <b>Hall da Fama</b>, logo acima.'}</small></div>
+          <div class="cd-bv-card"><span class="cd-bv-ico">${ico('mais')}</span><strong>Novos níveis em breve!</strong><small>${!temHall ? 'Estamos montando a próxima zona. Enquanto isso, busque o Ultrastar em todas as fases.' : hallAberto() ? 'Estamos montando a próxima zona. Enquanto isso, suba para o <b>Hall da Fama</b>, jogue as Fases Infinitas e encha o seu armazenamento!' : 'Estamos montando a próxima zona. Conclua todas as fases para entrar no <b>Hall da Fama</b>, logo acima.'}</small></div>
         </div>`;
       // acima de tudo: o Hall da Fama (o caminho pontilhado continua do "Novos níveis" até ele)
       if (temHall) h += `<svg class="cd-road cd-road-fim" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"><path d="M ${W / 2} ${yFim - 270} V ${yFim - 340}"/></svg>${hallHTML(yFim - 330)}`;
       // as fases
       h += FASES.map((lv, i) => {
         const pts = f[lv.n] || 0, ok = pts > 0, livre = lv.n <= lib, cur = lv.n === lib && !ok, z = ZONAS[lv.zona];
-        const st = starsOf(pts), rk = rankOf(pts), kind = rk === 'mega' ? 'megastar' : rk === 'super' ? 'superstar' : 'amarela';
-        return `<button type="button" class="cd-node${ok ? ' ok' : ''}${livre ? '' : ' lock'}${cur ? ' cur' : ''}${rk ? ' ' + rk : ''}" style="left:${xDe(i)}%;top:${yDe(i)}px;--zc:${z.cor};--i:${i};--e:${Math.min(9, Math.abs(i - alvoI))}" data-f="${lv.n}" ${livre ? '' : 'disabled'} aria-label="Fase ${lv.n}${ok ? `, ${st} estrelas` : livre ? '' : ', trancada'}">
+        const st = starsOf(pts), rk = rankOf(pts), kind = rk === 'mega' ? 'ultrastar' : rk === 'super' ? 'megastar' : 'amarela';
+        return `<button type="button" class="cd-node${ok ? ' ok' : ''}${livre ? '' : ' lock'}${cur ? ' cur' : ''}${rk ? ' ' + rk : ok ? ' ouro' : ''}" style="left:${xDe(i)}%;top:${yDe(i)}px;--zc:${z.cor};--i:${i};--e:${Math.min(9, Math.abs(i - alvoI))}" data-f="${lv.n}" ${livre ? '' : 'disabled'} aria-label="Fase ${lv.n}${ok ? `, ${st} estrelas` : livre ? '' : ', trancada'}">
           <i class="cd-nshadow"></i>
           <span class="cd-nb"><span class="cd-nn">${livre ? lv.n : ico('lock')}</span></span>
-          ${ok ? `<span class="cd-nst">${Array.from({ length: 5 }, (_, k) => `<img src="assets/estrelas/estrela-${k < st ? kind : 'vazia'}.png" alt="" style="--a:${(k - 2) * 24}deg">`).join('')}</span>` : ''}
         </button>`;
       }).join('');
       // curiosidades: botões "Você sabia?" no espaço livre ao lado das fases (no meio entre a borda e o caminho)
@@ -2136,9 +2178,9 @@
         <h3>Como funciona</h3>
         <p class="hf-como-l"><b>Faça 5 estrelas ou mais para ganhar bytes.</b> Quanto mais estrelas, mais bytes!</p>
         <div class="hf-tab">
-          <div><span class="hf-tab-i">${Array.from({ length: 5 }, () => '<img src="assets/estrelas/estrela-amarela.png" alt="">').join('')}</span><span>Cada estrela = <b>1024 bytes</b><small>5 estrelas = 5 KB</small></span></div>
-          <div><span class="hf-tab-i"><img src="assets/estrelas/estrela-superstar.png" alt=""></span><span>Superstar = <b>+8 KB</b></span></div>
-          <div><span class="hf-tab-i"><img src="assets/estrelas/estrela-megastar.png" alt=""></span><span>Megastar = <b>+16 KB</b></span></div>
+          <div><span class="hf-tab-i">${Array.from({ length: 5 }, () => '<img src="assets/estrelas/estrela-amarela.png?v=2" alt="">').join('')}</span><span>Cada estrela = <b>1024 bytes</b><small>5 estrelas = 5 KB</small></span></div>
+          <div><span class="hf-tab-i"><img src="assets/estrelas/estrela-megastar.png?v=2" alt=""></span><span>Megastar = <b>+8 KB</b></span></div>
+          <div><span class="hf-tab-i"><img src="assets/estrelas/estrela-ultrastar.png?v=2" alt=""></span><span>Ultrastar = <b>+16 KB</b></span></div>
         </div>
         <div class="hf-escada">
           ${[[0, '1024 bytes', '1 KB'], [1, '1024 KB', '1 MB'], [2, '1024 MB', '1 GB']].map(([k, a, b]) => `<div style="--u1:${UNID[k + 1].c1};--u2:${UNID[k + 1].c2}"><small>${a}</small><i>${ico('back')}</i><b>${ico('disco')}${b}</b></div>`).join('')}
@@ -2195,7 +2237,7 @@
     function antes(n, inf = false) {
       const lv = FASES[n - 1], z = ZONAS[lv.zona], pts = inf ? 0 : prog()[n] || 0;
       const M = Mo.criar(JSON.parse(JSON.stringify(lv))), O = Mo.objetivo(JSON.parse(JSON.stringify(lv)), M);
-      const st = starsOf(pts), rk = rankOf(pts), kind = rk === 'mega' ? 'megastar' : rk === 'super' ? 'superstar' : 'amarela';
+      const st = starsOf(pts), rk = rankOf(pts), kind = rk === 'mega' ? 'ultrastar' : rk === 'super' ? 'megastar' : 'amarela';
       const enfeite = [2, 0, 1, 5, 4, 3][lv.zona] ?? 2;
       const { m, fecha } = modal(`
         <i class="lv-glow" aria-hidden="true"></i>
@@ -2205,8 +2247,8 @@
         <div class="lv-num hf-num-t"><small>Fase</small><span class="lv-n"><span class="s">Infinita</span><span class="f">Infinita</span></span></div>
         <span class="lv-rec new hf-rec">${ico('disco')}Faça <b>5 estrelas</b> para ganhar até <b>29 KB</b></span>` : `<span class="lv-zone"><b>${lv.zona + 1}</b>${esc(z.nome)}</span>
         <div class="lv-num"><small>Fase</small><span class="lv-n"><span class="s">${n}</span><span class="f">${n}</span></span></div>
-        <div class="lv-stars${st ? '' : ' none'}">${Array.from({ length: 5 }, (_, k) => `<img src="assets/estrelas/estrela-${k < st ? kind : 'vazia'}.png" alt="" style="--k:${k}">`).join('')}</div>
-        ${rk ? `<img class="lv-rank" src="assets/estrelas/titulo-${kind}.png" alt="${rk === 'mega' ? 'Megastar' : 'Superstar'}">` : ''}
+        <div class="lv-stars${st ? '' : ' none'}">${Array.from({ length: 5 }, (_, k) => `<img src="assets/estrelas/estrela-${k < st ? kind : 'vazia'}.png?v=2" alt="" style="--k:${k}">`).join('')}</div>
+        ${rk ? `<img class="lv-rank" src="assets/estrelas/selo-${kind}.png?v=3" alt="${rk === 'mega' ? 'Ultrastar' : 'Megastar'}">` : ''}
         ${pts ? `<span class="lv-rec">${ico('star')}Recorde <b>${fmtP(pts)}</b></span>` : `<span class="lv-rec new"><img src="${COIN}" alt="">Até <b>${fmtC(MOEDAS)}</b> moedas por vitória</span>`}`}
         <div class="lv-sec"><small>Objetivo</small><div class="cd-objs big">${objHTML(lv, M, O, 0, true)}</div></div>
         <p class="lv-dica"><i>${ico('luz')}</i><span>${esc(lv.dica)}</span></p>
@@ -2309,14 +2351,14 @@
       let osPegou = 0;
       const osFecha = () => { if (!OS || !osPegou) return; const r = OS.soma(osPegou); osPegou = 0; osFeedback = osFeedback ? { ...r, de: osFeedback.de } : r; };
       let raw = 0, piso = 0, ganhoFase = 0, saldoTela = saldo(), mov = lv.mov, limpas = 0, xpFase = 0, ocupado = false, acabou = false, modo = '', sel = null, ociosoT = 0;
-      const pts13 = () => Math.max(piso, Math.round((raw * PTS_MAX) / (lv.teto * FACIL))); // passa de 13.000 à vontade (as conquistas vão até o Megastar)
+      const pts13 = () => Math.max(piso, Math.round((raw * PTS_MAX) / (lv.teto * FACIL))); // passa de 13.000 à vontade (as conquistas vão até o Ultrastar)
       /* personagem equipado na loja: o topo vira o banner dele (jogadas, objetivos e a barra da habilidade) */
       const PERS = window.HC_loja?.equipped?.('personagem'), HAB = PERS?.match?.pecas ? PERS.match : null;
       const heroiHTML = () => `<i class="och-bg" aria-hidden="true"><i class="och-glow"></i><i class="och-ray"></i><i class="och-dots"></i></i>
               <div class="och-l"><div class="cd-mov och-mov"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="t" cx="32" cy="32" r="28"/><circle class="a" id="och-arc" cx="32" cy="32" r="28" pathLength="100"/></svg><b id="cd-mov">${mov}</b><small>jogadas</small></div>
                 <span class="och-fase">${inf ? '<b>Fase Infinita</b><small>Hall da Fama</small>' : `<b>Fase ${n}</b><small>${esc(z.nome)}</small>`}</span></div>
               <div class="och-m"><small class="och-k">Objetivos</small><div class="cd-objs" id="cd-objs"></div>
-                <div class="och-carga"><span class="och-pcs">${HAB.pecas.map((t) => `<img src="${IMG3D(t)}" alt="">`).join('')}</span><i class="och-trk"><i class="och-fill" id="och-fill"></i></i><b class="och-n" id="och-n">0/${HAB.carga}</b></div></div>
+                <div class="och-carga"><span class="och-pcs">${HAB.pecas.map((t) => `<img src="${IMG3D(t)}" alt="">`).join('')}</span><i class="och-trk"><i class="och-fill" id="och-fill"></i><b class="och-n" id="och-n">0/${HAB.carga}</b></i></div></div>
               <span class="och-buff" id="och-buff" hidden></span>
               <span class="och-char"><img src="${PERS.img}" alt="${esc(PERS.nome)}" draggable="false"></span>
               <span class="och-pronto">Arraste no trilho ↓</span>
@@ -2330,18 +2372,17 @@
           <g class="tr" fill="none" stroke-width="2" stroke-linecap="round"><path d="M28 148 h46 v-12 h36"/><path d="M262 154 h52 v-14 h46"/></g>
           <g class="tp"><circle cx="110" cy="136" r="3.5"/><circle cx="360" cy="140" r="3.5"/></g>
         </svg>
-        ${[[6, 8, 0], [38, 6, 3.6], [-10, 18, 7.1]].map(([x, y, dl], k) => `<i class="cd-shoot" style="left:${x}%;top:${y}%;--dl:${dl}s;--t:${9 + k * 2.5}s"></i>`).join('')}
         <div class="cd-score">
           ${HAB ? swapHTML(true, heroiHTML(), true, 'oc-hero') : swapHTML(true, `<div class="cd-mov"><b id="cd-mov">${mov}</b><small>jogadas</small></div><div class="oc-info-fase${inf ? ' inf' : ''}"><small>Fase</small><b>${inf ? '∞' : n}</b><em>${inf ? 'Infinita' : `${lv.zona + 1}. ${esc(z.nome)}`}</em></div><div class="oc-info-obj"><small>Objetivo</small><div class="cd-objs" id="cd-objs"></div></div>`, true)}
           <div class="cd-lin" id="cd-arc">
             <div class="cd-lbar">
-              <i class="trk"><i class="fill" id="cd-afill"></i>${MARCAS.slice(1, -1).map((t) => `<i class="tk" style="left:${barPct(t).toFixed(2)}%"></i>`).join('')}</i>
+              <i class="trk"><i class="fill" id="cd-afill"><i class="cor" aria-hidden="true"></i>${Array.from({ length: 7 }, (_, k) => `<i class="pp" style="--y:${[22, 62, 40, 78, 30, 55, 70][k]}%;--d:${(1.5 + (k % 3) * .35).toFixed(2)}s;--dl:${(-k * .41).toFixed(2)}s;--s:${[5, 3, 4, 3, 6, 4, 3][k]}px"></i>`).join('')}</i>${MARCAS.slice(1, -1).map((t) => `<i class="tk" style="left:${barPct(t).toFixed(2)}%"></i>`).join('')}<img class="cd-lselo" id="cd-lselo" alt="" aria-hidden="true"></i>
               <span class="cd-pts fora" id="cd-ptag" aria-label="Pontos"><b id="cd-pts">0</b></span>
               ${/* as 5 estrelas ficam juntinhas no meio, acima da barra (como na pontuação final das lições);
-                   no Superstar e no Megastar as próprias 5 mudam de cor. Os marcadores super/mega ficam invisíveis
+                   no Megastar e no Ultrastar as próprias 5 mudam de cor. Os marcadores super/mega ficam invisíveis
                    no centro, só para o ganho de moedas sair dali */ ''}
               ${MARCAS.slice(1).map((t, k) => { const id = k < 5 ? k : k === 5 ? 'super' : 'mega'; return k < 5
-                ? `<span class="cd-sm" style="--k:${k - 2};--i:${k}" data-s="${id}"><img class="f" src="assets/estrelas/estrela-amarela.png" alt=""><img class="fs" src="assets/estrelas/estrela-superstar.png" alt=""><img class="fm" src="assets/estrelas/estrela-megastar.png" alt=""></span>`
+                ? `<span class="cd-sm" style="--k:${k - 2};--i:${k}" data-s="${id}"><img class="f" src="assets/estrelas/estrela-amarela.png?v=2" alt=""><img class="fs" src="assets/estrelas/estrela-megastar.png?v=2" alt=""><img class="fm" src="assets/estrelas/estrela-ultrastar.png?v=2" alt=""></span>`
                 : `<span class="cd-sm rk oculta" data-s="${id}" aria-hidden="true"></span>`; }).join('')}
             </div>
           </div>
@@ -2514,8 +2555,11 @@
           const k = m.dataset.s, on = k === 'super' ? p >= SUPER_AT : k === 'mega' ? p >= MEGA_AT : +k < st;
           if (!on || m.classList.contains('on')) return;
           m.classList.add('on'); SOM.estrela(i);
-          // Superstar / Megastar: as 5 estrelas da barra mudam de cor de uma vez, com um quique
-          if (k === 'super' || k === 'mega') { const lin = s.querySelector('#cd-arc'); lin.classList.add(k); lin.querySelectorAll('.cd-sm:not(.oculta)').forEach((e) => { e.classList.remove('vira'); void e.offsetWidth; e.classList.add('vira'); }); }
+          // Megastar / Ultrastar: as 5 estrelas da barra mudam de cor de uma vez, com um quique
+          if (k === 'super' || k === 'mega') { const lin = s.querySelector('#cd-arc'); lin.classList.add(k);
+            // selo reduzido (Megastar / Ultrastar) entra deslizando no começo da barra
+            const sl = s.querySelector('#cd-lselo');
+            if (sl) { sl.src = `assets/estrelas/selo-${k === 'mega' ? 'ultrastar' : 'megastar'}.png?v=3`; sl.classList.remove('in'); void sl.offsetWidth; sl.classList.add('in'); } lin.querySelectorAll('.cd-sm:not(.oculta)').forEach((e) => { e.classList.remove('vira'); void e.offsetWidth; e.classList.add('vira'); }); }
           // cada conquista rende moedas na hora: elas saem girando da estrela e descem até o saldo
           const v = k === 'super' ? SUPERSTAR : k === 'mega' ? MEGASTAR : POR_ESTRELA;
           ganhoFase = Math.round((ganhoFase + v) * 100) / 100;
@@ -2890,10 +2934,17 @@
       }
       /* tela de resultado (no estilo da do Hall da Fama, na cor da zona): brilho que respira, grade e bits subindo;
          a pontuação conta numa barra com as marcas das estrelas, e cada estrela acende quando a contagem passa
-         pela marca dela; no Superstar e no Megastar as mesmas 5 mudam de cor. Depois as moedas e os botões.
+         pela marca dela; no Megastar e no Ultrastar as mesmas 5 mudam de cor. Depois as moedas e os botões.
          Um toque na tela acelera a contagem. */
+      /* banner da conquista na tela de pontuação: aparece no Megastar e troca para Ultrastar quando a contagem chega lá */
+      function mostraRank(m, cls) {
+        const b = m.querySelector('.rs-rank'); if (!b) return;
+        const nome = cls === 'mega' ? 'ultrastar' : 'megastar';
+        b.src = `assets/estrelas/titulo-${nome}.png?v=2`; b.alt = nome === 'ultrastar' ? 'Ultrastar' : 'Megastar';
+        b.classList.remove('in'); void b.offsetWidth; b.classList.add('in');
+      }
       function telaVitoria(p, recorde, ganho, pulado = false) {
-        const st = starsOf(p), rk = rankOf(p), kind = rk === 'mega' ? 'megastar' : rk === 'super' ? 'superstar' : 'amarela';
+        const st = starsOf(p), rk = rankOf(p), kind = rk === 'mega' ? 'ultrastar' : rk === 'super' ? 'megastar' : 'amarela';
         const ultima = n >= FASES.length, novo = recorde && p > recorde;
         const titulo = rk === 'mega' ? 'PERFEITO!' : rk === 'super' ? 'INCRÍVEL!' : st >= 4 ? 'MUITO BEM!' : st >= 2 ? 'BOA!' : 'VENCEU!';
         const bits = Array.from({ length: 22 }, (_, k) => `<i style="left:${(k * 37 + 11) % 100}%;--d:${5 + (k % 5)}s;--dl:${-(k * .83).toFixed(2)}s;--s:${.7 + (k % 4) * .18}">${k % 3 ? 1 : 0}</i>`).join('');
@@ -2901,20 +2952,20 @@
           <div class="hfr-bg" aria-hidden="true"><i class="hfr-grade"></i><i class="hfr-luz"></i><div class="hfr-bits">${bits}</div></div>
           <span class="lv-zone rs-zone hfr-zona"><b>${lv.zona + 1}</b>Fase ${n} · ${esc(z.nome)}</span>
           <div class="rs-title hfr-t"><span class="s">${titulo}</span><span class="f">${titulo}</span></div>
-          ${rk ? `<img class="rs-rank" src="assets/estrelas/titulo-${kind}.png" alt="${rk === 'mega' ? 'Megastar' : 'Superstar'}">` : ''}
+          ${rk ? `<img class="rs-rank" src="assets/estrelas/titulo-megastar.png?v=2" alt="Megastar">` : ''}
           <section class="hfr-card vt-card">
             <header class="hfr-card-h"><small>Pontuação</small><span class="hfr-tot vt-rec${novo ? ' novo' : ''}" data-rec>${novo ? 'Novo recorde!' : recorde ? `Recorde ${fmtP(recorde)}` : 'Primeira vez!'}</span></header>
             <div class="hfr-cont vt-cont" data-cont><span class="hfr-val"><b class="hfr-num" data-num>0</b></span><small class="hfr-sub" data-sub>&nbsp;</small><i class="hfr-cont-flash" aria-hidden="true"></i></div>
             <div class="vt-bar" data-stars aria-hidden="true"><i class="vt-trk"><i class="vt-fill" data-fill></i></i>
-              ${Array.from({ length: 5 }, (_, k) => `<span class="vt-s" data-st="${k}" style="--k:${k - 2};--i:${k}"><img class="e" src="assets/estrelas/estrela-vazia.png" alt=""><img class="f" src="assets/estrelas/estrela-amarela.png" alt=""><img class="fs" src="assets/estrelas/estrela-superstar.png" alt=""><img class="fm" src="assets/estrelas/estrela-megastar.png" alt=""><i class="hfr-st-luz"></i></span>`).join('')}
+              ${Array.from({ length: 5 }, (_, k) => `<span class="vt-s" data-st="${k}" style="--k:${k - 2};--i:${k}"><img class="e" src="assets/estrelas/estrela-vazia.png?v=2" alt=""><img class="f" src="assets/estrelas/estrela-amarela.png?v=2" alt=""><img class="fs" src="assets/estrelas/estrela-megastar.png?v=2" alt=""><img class="fm" src="assets/estrelas/estrela-ultrastar.png?v=2" alt=""><i class="hfr-st-luz"></i></span>`).join('')}
             </div>
           </section>
           ${ganho ? `<div class="rs-coin vt-coin">
             <div class="rs-coin-top"><span class="cd-wc"><img src="${COIN}" alt=""></span><span><small>Moedas ganhas</small><b>+${fmtC(ganho)}</b></span></div>
             <div class="rs-coin-chips">
-              <span><img src="assets/estrelas/estrela-amarela.png" alt="">${st}× <b>${fmtC(st * POR_ESTRELA)}</b></span>
-              ${rk ? `<span class="s"><img src="assets/estrelas/estrela-superstar.png" alt="">Superstar <b>+${fmtC(SUPERSTAR)}</b></span>` : ''}
-              ${rk === 'mega' ? `<span class="m"><img src="assets/estrelas/estrela-megastar.png" alt="">Megastar <b>+${fmtC(MEGASTAR)}</b></span>` : ''}
+              <span><img src="assets/estrelas/estrela-amarela.png?v=2" alt="">${st}× <b>${fmtC(st * POR_ESTRELA)}</b></span>
+              ${rk ? `<span class="s"><img src="assets/estrelas/estrela-megastar.png?v=2" alt="">Megastar <b>+${fmtC(SUPERSTAR)}</b></span>` : ''}
+              ${rk === 'mega' ? `<span class="m"><img src="assets/estrelas/estrela-ultrastar.png?v=2" alt="">Ultrastar <b>+${fmtC(MEGASTAR)}</b></span>` : ''}
               ${xpFase ? `<span class="xp"><i>XP</i>Plataforma <b>+${xpFase.toLocaleString('pt-BR')}</b></span>` : ''}
             </div>
             <div class="rs-coin-saldo"><img src="${COIN}" alt="">Seu Saldo HC <em>${fmtC(saldo())}</em></div>
@@ -2933,9 +2984,9 @@
         ligaTurboTela(m, pulado, () => { vel = 1e6; esperas.forEach((f) => f()); });
         const vivoM = () => vivo && m.isConnected;
         const pisca = (el, cls) => { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
-        const nomeNivel = (v) => (v >= MEGA_AT ? 'Megastar!' : v >= SUPER_AT ? 'Superstar!' : `${starsOf(v)} ${starsOf(v) === 1 ? 'estrela' : 'estrelas'}`);
-        const proxMeta = (v) => { const t = MARCAS.find((x) => x > v); return t ? `faltam ${fmtP(t - v)} para ${t >= MEGA_AT ? 'Megastar' : t >= SUPER_AT ? 'Superstar' : `${STAR_AT.indexOf(t) + 1}ª estrela`}` : ''; };
-        const viraEstrelas = (cls) => { const row = $('[data-stars]'); row.classList.add(cls); row.querySelectorAll('.vt-s').forEach((e) => pisca(e, 'vira')); };
+        const nomeNivel = (v) => (v >= MEGA_AT ? 'Ultrastar!' : v >= SUPER_AT ? 'Megastar!' : `${starsOf(v)} ${starsOf(v) === 1 ? 'estrela' : 'estrelas'}`);
+        const proxMeta = (v) => { const t = MARCAS.find((x) => x > v); return t ? `faltam ${fmtP(t - v)} para ${t >= MEGA_AT ? 'Ultrastar' : t >= SUPER_AT ? 'Megastar' : `${STAR_AT.indexOf(t) + 1}ª estrela`}` : ''; };
+        const viraEstrelas = (cls) => { const row = $('[data-stars]'); row.classList.add(cls); row.querySelectorAll('.vt-s').forEach((e) => pisca(e, 'vira')); mostraRank(m, cls); };
         (async () => {
           await espera(700); if (!vivoM()) return;
           // a pontuação conta de 0 até p; ao passar por cada marca, a estrela dela acende
@@ -2962,7 +3013,6 @@
           if (!vivoM()) return;
           pisca(cont, 'forma'); cont.classList.add('fim'); $('.vt-card').classList.add('cheia');
           if (novo) { pisca($('[data-rec]'), 'bate'); SOM.kb?.(4); }
-          if (rk) { $('.rs-rank')?.classList.add('in'); }
           await espera(rk ? 550 : 300); if (!vivoM()) return;
           if (ganho) { const c = $('.rs-coin'); c.querySelector('em').textContent = fmtC(saldo()); c.classList.add('in'); SOM.moeda(); await espera(350); }
           $('.rs-act')?.classList.add('in'); $('[data-pula]')?.classList.add('fim');
@@ -2984,10 +3034,10 @@
          CONTINUAR sorteia a próxima (no Supabase) e entra direto nela; CONFERIR ARMAZENAMENTO abre o resultado
          detalhado (telaInfinita); SAIR volta ao Hall. Os bytes só são gravados pelo servidor (hallResultado). */
       function telaJornada(p, moedas, resP, bAntes) {
-        const st = starsOf(p), rk = rankOf(p), kind = rk === 'mega' ? 'megastar' : rk === 'super' ? 'superstar' : 'amarela';
+        const st = starsOf(p), rk = rankOf(p), kind = rk === 'mega' ? 'ultrastar' : rk === 'super' ? 'megastar' : 'amarela';
         const ganhou = st >= HALL.MIN_ESTRELAS, total = bytesDe(p), nj = Math.max(1, jornada.n), P = heroiJornada();
         const falta = HALL.MIN_ESTRELAS - st;
-        const fala = ganhou ? (rk === 'mega' ? 'Megastar! Que jornada!' : rk === 'super' ? 'Superstar! Tá voando!' : 'Mandou bem! Fase limpa.')
+        const fala = ganhou ? (rk === 'mega' ? 'Ultrastar! Que jornada!' : rk === 'super' ? 'Megastar! Tá voando!' : 'Mandou bem! Fase limpa.')
           : `Faltou ${falta === 1 ? '1 estrela' : `${falta} estrelas`}. A mesma fase te espera!`;
         const c1 = P?.cores?.[0] || '#fbbf24', c2 = P?.cores?.[1] || c1;
         const { m } = modal(`
@@ -3004,7 +3054,7 @@
             </div>
           </div>
           <div class="hfj-res">
-            <span class="hfj-st">${Array.from({ length: 5 }, (_, k) => `<img src="assets/estrelas/estrela-${k < st ? kind : 'vazia'}.png" alt="" style="--k:${k}">`).join('')}</span>
+            <span class="hfj-st">${Array.from({ length: 5 }, (_, k) => `<img src="assets/estrelas/estrela-${k < st ? kind : 'vazia'}.png?v=2" alt="" style="--k:${k}">`).join('')}</span>
             ${ganhou ? `<span class="hfj-ganho">${seloB(total, 'mini')}<b>+${fmtB(total)}</b></span>` : `<span class="hfj-ganho off">${ico('lock')}<b>5★ liberam bytes</b></span>`}
             ${moedas ? `<span class="hfj-moe"><img src="${COIN}" alt="">+${fmtC(moedas)}</span>` : ''}
           </div>
@@ -3066,14 +3116,14 @@
       /* ---------- tela de resultado da fase infinita: uma "transferência de dados" ----------
          1) as estrelas acendem uma a uma; de cada uma sai um pacote "+1024" que entra no contador e conta
             os bytes de 0 a 1024; em 1024 o número vira "1 KB" e desce para um chip do pente de memória
-         2) Superstar e Megastar contam os KB que somam (+8 e +16), acendendo os outros chips
+         2) Megastar e Ultrastar contam os KB que somam (+8 e +16), acendendo os outros chips
          3) o total da fase viaja até o disco do jogador, que conta do total antigo ao novo; ao passar de
             1024 (bytes → KB → MB → GB) mostra "1024 KB", vira "1 MB" (cor e selo novos) e continua contando
          Sem feixes girando: brilho que respira e bits (0 e 1) subindo. Um toque na tela acelera tudo.
          Com menos de 5 estrelas, os bytes contam "em espera", o cadeado fecha e eles escoam. */
       function telaInfinita(p, moedas, resP, pulado = false, bAntes = HST.bytes) {
         const nj = Math.max(1, jornada.n), P = heroiJornada();
-        const st = starsOf(p), rk = rankOf(p), kind = rk === 'mega' ? 'megastar' : rk === 'super' ? 'superstar' : 'amarela';
+        const st = starsOf(p), rk = rankOf(p), kind = rk === 'mega' ? 'ultrastar' : rk === 'super' ? 'megastar' : 'amarela';
         const ganhou = st >= HALL.MIN_ESTRELAS, total = bytesDe(p);
         const titulo = !ganhou ? 'QUASE!' : rk === 'mega' ? 'PERFEITO!' : rk === 'super' ? 'INCRÍVEL!' : 'MUITO BEM!';
         const KB_E = (5 * HALL.ESTRELA) / 1024, KB_S = HALL.SUPERSTAR / 1024, KB_M = HALL.MEGASTAR / 1024, KB_MAX = KB_E + KB_S + KB_M; // 5, 8, 16 → 29
@@ -3086,8 +3136,9 @@
           <span class="lv-zone hf-zone hfr-zona"><b>${ico('infinito')}</b>Jornada infinita · ${nj}ª fase</span>
           <i class="hfr-esp" aria-hidden="true"></i>
           <div class="rs-title hfr-t"><span class="s">${titulo}</span><span class="f">${titulo}</span></div>
+          ${rk ? `<img class="rs-rank" src="assets/estrelas/titulo-megastar.png?v=2" alt="Megastar">` : ''}
           <div class="hfr-stars" data-stars>
-            ${Array.from({ length: 5 }, (_, k) => `<span class="hfr-st" data-st="${k}" style="--i:${k}"><img class="e" src="assets/estrelas/estrela-vazia.png" alt=""><img class="f" src="assets/estrelas/estrela-${k < st ? 'amarela' : 'vazia'}.png" alt=""><img class="fs" src="assets/estrelas/estrela-superstar.png" alt=""><img class="fm" src="assets/estrelas/estrela-megastar.png" alt=""><i class="hfr-st-luz"></i></span>`).join('')}
+            ${Array.from({ length: 5 }, (_, k) => `<span class="hfr-st" data-st="${k}" style="--i:${k}"><img class="e" src="assets/estrelas/estrela-vazia.png?v=2" alt=""><img class="f" src="assets/estrelas/estrela-${k < st ? 'amarela' : 'vazia'}.png?v=2" alt=""><img class="fs" src="assets/estrelas/estrela-megastar.png?v=2" alt=""><img class="fm" src="assets/estrelas/estrela-ultrastar.png?v=2" alt=""><i class="hfr-st-luz"></i></span>`).join('')}
           </div>
           <section class="hfr-card${ganhou ? '' : ' espera'}">
             <header class="hfr-card-h"><small>${ganhou ? 'Bytes desta fase' : 'Bytes em espera'}</small><span class="hfr-tot" data-tot>${ganhou ? '+0 bytes' : '5 estrelas liberam'}</span></header>
@@ -3095,7 +3146,7 @@
             ${ganhou ? `<div class="hfr-ram" aria-hidden="true"><i class="hfr-ram-dente"></i>
                 ${Array.from({ length: KB_MAX }, (_, i) => `<i class="hfr-chip ${grupo(i)}${i >= total / 1024 ? ' fora' : ''}" data-chip="${i}"></i>`).join('')}
               </div>
-              <div class="hfr-leg"><span class="e"><i></i>Estrelas 5 KB</span><span class="s${rk ? '' : ' off'}"><i></i>Superstar 8 KB</span><span class="m${rk === 'mega' ? '' : ' off'}"><i></i>Megastar 16 KB</span></div>`
+              <div class="hfr-leg"><span class="e"><i></i>Estrelas 5 KB</span><span class="s${rk ? '' : ' off'}"><i></i>Megastar 8 KB</span><span class="m${rk === 'mega' ? '' : ' off'}"><i></i>Ultrastar 16 KB</span></div>`
             : `<div class="hfr-fila" aria-hidden="true">${Array.from({ length: 5 }, (_, k) => `<i class="${k < st ? 'tem' : ''}" data-fila="${k}">${k + 1}</i>`).join('')}</div>
               <div class="hfr-tranca" data-tranca><i>${ico('lock')}</i><b>Faltam ${5 - st} ${5 - st === 1 ? 'estrela' : 'estrelas'}</b></div>`}
           </section>
@@ -3185,8 +3236,8 @@
         }
         const fimTela = () => { if (!vivoM()) return; $('.hf-moedas')?.classList.add('in'); if (moedas) SOM.moeda(); $('.rs-act')?.classList.add('in'); $('[data-pula]')?.classList.add('fim'); m.classList.add('pronta'); };
 
-        /* as 5 estrelas mudam de cor juntas (Superstar / Megastar), como na pontuação das lições */
-        const viraEstrelas = (cls) => { const row = $('[data-stars]'); row.classList.add(cls); row.querySelectorAll('.hfr-st').forEach((e) => pisca(e, 'vira')); };
+        /* as 5 estrelas mudam de cor juntas (Megastar / Ultrastar), como na pontuação das lições */
+        const viraEstrelas = (cls) => { const row = $('[data-stars]'); row.classList.add(cls); row.querySelectorAll('.hfr-st').forEach((e) => pisca(e, 'vira')); mostraRank(m, cls); };
         (async () => {
           mostra(0); await espera(650);
           if (!ganhou) {
@@ -3222,7 +3273,7 @@
           ritmo = 1;
           if (!vivoM()) return;
           await espera(250);
-          // 2) Superstar (+8 KB) e Megastar (+16 KB): as 5 estrelas mudam de cor e a contagem continua de onde parou
+          // 2) Megastar (+8 KB) e Ultrastar (+16 KB): as 5 estrelas mudam de cor e a contagem continua de onde parou
           let b0 = KB_E * 1024;
           for (const [tipo, n] of [['super', rk ? KB_S : 0], ['mega', rk === 'mega' ? KB_M : 0]]) {
             if (!n || !vivoM()) continue;
@@ -3436,8 +3487,26 @@
           num.textContent = cheio() ? 'Pronta!' : `${carga}/${HAB.carga}`;
           el.classList.toggle('pronto', cheio() && !usando && !acabou);
           rail?.classList.toggle('on', cheio() && !usando && !acabou);
+          rastro(cheio() && !usando && !acabou);
           buffEl.hidden = !buff;
           if (buff) buffEl.innerHTML = `×${buff.x}<small>${buff.cascata ? 'cascatas · ' : ''}${buff.jog} ${buff.jog > 1 ? 'jogadas' : 'jogada'}</small>`;
+        }
+        /* habilidade pronta: rastros de energia saem do personagem e voam até o botão do trilho, uma vez só.
+           Só 2 elementos, movidos com transform/opacity (leve); somem quando a habilidade é usada */
+        let rastroEl = null, rastroFeito = false; // uma vez só a cada vez que a habilidade fica pronta
+        function rastro(on) {
+          if (!on || !rail) { rastroEl?.remove(); rastroEl = null; rastroFeito = false; return; }
+          if (rastroFeito) return;
+          const knob = rail.querySelector('.hb-knob'), alvo = el.querySelector('.och-char img') || el;
+          const sr = s.getBoundingClientRect(), a = alvo.getBoundingClientRect(), b = knob.getBoundingClientRect(), k = escTela();
+          if (!a.width || !b.width) return;
+          const x0 = (a.left + a.width * .5 - sr.left) / k, y0 = (a.top + a.height * .32 - sr.top) / k;
+          const dx = (b.left + b.width / 2 - sr.left) / k - x0, dy = (b.top + b.height / 2 - sr.top) / k - y0;
+          rastroEl = document.createElement('div'); rastroEl.className = 'och-rastro'; rastroEl.setAttribute('aria-hidden', 'true');
+          rastroEl.style.cssText = `left:${x0.toFixed(1)}px;top:${y0.toFixed(1)}px;--dx:${dx.toFixed(1)}px;--dy:${dy.toFixed(1)}px;--ang:${Math.atan2(dy, dx).toFixed(3)}rad;--h1:${getComputedStyle(el).getPropertyValue('--h1').trim() || '#67e8f9'}`;
+          rastroEl.innerHTML = '<i></i><i></i>';
+          s.appendChild(rastroEl); rastroFeito = true;
+          const e = rastroEl; setTimeout(() => { e.remove(); if (rastroEl === e) rastroEl = null; }, 1700);
         }
         desenha();
 
@@ -3740,7 +3809,7 @@
       /* ---------- pausa ---------- */
       s.querySelector('[data-a="pausa"]').addEventListener('click', () => {
         SOM.pausa();
-        const p = pts13(), st = starsOf(p), rk = rankOf(p), kind = rk === 'mega' ? 'megastar' : rk === 'super' ? 'superstar' : 'amarela';
+        const p = pts13(), st = starsOf(p), rk = rankOf(p), kind = rk === 'mega' ? 'ultrastar' : rk === 'super' ? 'megastar' : 'amarela';
         const somTxt = () => `<i class="oc-som-ic">${ico(somOn ? 'som' : 'mudo')}</i><span>Som<small>${somOn ? 'ligado' : 'desligado'}</small></span><b class="oc-tog${somOn ? ' on' : ''}"><i></i></b>`;
         const { m, fecha } = modal(`
           <i class="lv-glow" aria-hidden="true"></i>
@@ -3749,7 +3818,7 @@
           <div class="ps-stats">
             <span><b>${mov}</b><small>jogadas</small></span>
             <span><b>${fmtP(p)}</b><small>pontos</small></span>
-            <span class="ps-st">${Array.from({ length: 5 }, (_, k) => `<img src="assets/estrelas/estrela-${k < st ? kind : 'vazia'}.png" alt="">`).join('')}<small>${st} ${st === 1 ? 'estrela' : 'estrelas'}</small></span>
+            <span class="ps-st">${Array.from({ length: 5 }, (_, k) => `<img src="assets/estrelas/estrela-${k < st ? kind : 'vazia'}.png?v=2" alt="">`).join('')}<small>${st} ${st === 1 ? 'estrela' : 'estrelas'}</small></span>
           </div>
           <div class="lv-sec"><small>Objetivo</small><div class="cd-objs big">${objHTML(lv, M, O, p, true)}</div></div>
           <button type="button" class="cd-btn big oc-play" data-a="volta"><span class="oc-play-ic">${ico('play')}</span><span class="oc-play-t">CONTINUAR</span></button>

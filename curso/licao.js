@@ -10,14 +10,14 @@
    ========================================================= */
 (() => {
   /* pontuação de cada nível, no estilo do Just Dance: até 13.000 pontos sem errar nada.
-     5 estrelas a cada 2.000 pontos; 11.000 = Superstar (azul-claro); 12.000 = Megastar (roxo). */
+     5 estrelas a cada 2.000 pontos; 11.000 = Megastar (azul-claro); 12.000 = Ultrastar (roxo). */
   const PTS_MAX = 13000;
   const STAR_AT = [2000, 4000, 6000, 8000, 10000];
   const SUPER_AT = 11000, MEGA_AT = 12000;
   let ativa = null; // a lição que está rodando agora (para desligá-la se outra for aberta)
   const rankOf = (pts) => (pts >= MEGA_AT ? 'mega' : pts >= SUPER_AT ? 'super' : '');
   const starsOf = (pts) => STAR_AT.filter((t) => pts >= t).length;
-  const RANK_NAME = { super: 'Superstar', mega: 'Megastar' };
+  const RANK_NAME = { super: 'Megastar', mega: 'Ultrastar' };
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const keyLabel = (k) => (k === ' ' ? 'Espaço' : k.toUpperCase());
   const keyGlyph = (k) => (k === ' ' ? '␣' : k.toUpperCase());
@@ -533,14 +533,14 @@
       const status = finished ? 'Concluída' : resume ? `Nível ${st.lvl + 1} de ${N}` : `${N} níveis`;
       const stars = p && meta.stars ? meta.stars(p) : '';
       // lição concluída: o recorde em destaque acima do título, como no fim da tela de resultado
-      // (estrelas com o brilho passando de uma para a outra, pontuação e, se tiver, Superstar ou Megastar)
+      // (estrelas com o brilho passando de uma para a outra, pontuação e, se tiver, Megastar ou Ultrastar)
       let bestHTML = '';
       if (finished) {
-        const bp = ptsOf(p), bn = starsOf(bp), br = rankOf(bp), kind = br === 'mega' ? 'megastar' : br === 'super' ? 'superstar' : 'amarela';
+        const bp = ptsOf(p), bn = starsOf(bp), br = rankOf(bp), kind = br === 'mega' ? 'ultrastar' : br === 'super' ? 'megastar' : 'amarela';
         const label = `Seu recorde: ${bp.toLocaleString('pt-BR')} pontos, ${bn} ${bn === 1 ? 'estrela' : 'estrelas'}${br ? ' · ' + RANK_NAME[br] : ''}`;
         bestHTML = `<div class="lc-best ${br}" role="img" aria-label="${label}">
-          ${bn ? `<span class="lc-best-stars">${Array.from({ length: bn }, (_, i) => `<img src="assets/estrelas/estrela-${kind}.png" alt="" draggable="false" style="--i:${i}">`).join('')}</span>` : ''}
-          <span class="lc-best-txt"><span class="lc-best-num"><b data-to="${bp}">${bp.toLocaleString('pt-BR')}</b><em>pontos</em></span>${br ? `<img src="assets/estrelas/titulo-${kind}.png" alt="" draggable="false">` : ''}</span>
+          ${bn ? `<span class="lc-best-stars">${Array.from({ length: bn }, (_, i) => `<img src="assets/estrelas/estrela-${kind}.png?v=2" alt="" draggable="false" style="--i:${i}">`).join('')}</span>` : ''}
+          <span class="lc-best-txt"><span class="lc-best-num"><b data-to="${bp}">${bp.toLocaleString('pt-BR')}</b><em>pontos</em></span>${br ? `<img src="assets/estrelas/selo-${kind}.png?v=3" alt="" draggable="false">` : ''}</span>
         </div>`;
       }
       body.innerHTML = `
@@ -586,7 +586,7 @@
           <p class="lc-note">Use as teclas ${L.teclas.map((k) => `<kbd>${esc(keyLabel(k))}</kbd>`).join('')} com os dedos na posição inicial.</p>
         </div>
       </div>`;
-      // o recorde só entra (estrelas, contagem e Megastar/Superstar) depois que a tela de carregamento da lição sai
+      // o recorde só entra (estrelas, contagem e Ultrastar/Megastar) depois que a tela de carregamento da lição sai
       const bestBox = body.querySelector('.lc-best');
       if (bestBox) {
         const reduceM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -907,13 +907,13 @@
     const totalPts = () => Math.min(PTS_MAX, BASE + (st.levelPts || []).reduce((a, x, i) => a + (i === st.lvl && phase === 'play' ? 0 : (x || 0)), 0) + (phase === 'play' ? (game.lp || 0) : 0));
     /* medidor no estilo da barra de estrelas do Just Dance: a moldura cresce para cima até a
        próxima meta (com a estrela vazia esperando lá), a estrela conquistada "explode" de brilho,
-       e no Superstar/Megastar vem o clarão, as estrelas grandes e o nome escrito na vertical. */
-    const G_TOP = MEGA_AT; // o topo da barra é o Megastar (12.000)
+       e no Megastar/Ultrastar vem o clarão, as estrelas grandes e o nome escrito na vertical. */
+    const G_TOP = MEGA_AT; // o topo da barra é o Ultrastar (12.000)
     const GOALS = [...STAR_AT, SUPER_AT, MEGA_AT];
     const BAR_COLORS = ['#ffc400', '#ff4f9a', '#22d3ee', '#a3e635', '#ff8a00', '#a78bfa', '#34d399', '#f43f5e']; // sorteada a cada vez que a lição começa
     const gPct = (v) => Math.min(100, (v / G_TOP) * 100);
-    /* feixes da reta final: depois da 5ª estrela, feixes finos sobem pela barra rumo ao Superstar
-       (e depois ao Megastar). Cada um tem a sua velocidade, então uns passam pelos outros; quanto mais
+    /* feixes da reta final: depois da 5ª estrela, feixes finos sobem pela barra rumo ao Megastar
+       (e depois ao Ultrastar). Cada um tem a sua velocidade, então uns passam pelos outros; quanto mais
        perto da meta, mais feixes aparecem e mais rápido todos sobem. Só transform/opacity, animados pela
        placa de vídeo (Web Animations); a velocidade muda com playbackRate, que não faz o feixe pular. */
     const STREAKS = [ // x/w em px; h = comprimento do feixe em % da barra; d = segundos por volta; f = onde começa; o = brilho
@@ -961,7 +961,7 @@
       ts.style.opacity = rank ? 1 : c ? (c.t * 0.5).toFixed(3) : 0;
       if (!gs.megaLock) tm.style.opacity = rank === 'mega' ? 1 : c?.to === 'mega' ? (c.t * 0.5).toFixed(3) : 0;
       if (!c) return;
-      if (performance.now() < (gs.hold || 0)) return; // logo depois de chegar no Superstar, os feixes descansam um pouco
+      if (performance.now() < (gs.hold || 0)) return; // logo depois de chegar no Megastar, os feixes descansam um pouco
       streaksRun(c.t, quiet);
     }
     function gaugeArrive(g, rank) {
@@ -979,7 +979,7 @@
           <div class="lc-g-frame" id="lc-gframe"></div>
           <div class="lc-g-halo" id="lc-ghalo"></div>
           <div class="lc-g-bar" id="lc-gbar"><i class="lc-g-tint s" id="lc-gtint-s"></i><i class="lc-g-tint m" id="lc-gtint-m"></i><i class="lc-g-shine"></i><b class="lc-g-beam" id="lc-gbeam"></b><div class="lc-g-streaks" id="lc-gstreaks">${STREAKS.map((k) => `<i style="left:${k.x}px;width:${k.w}px;--sh:${k.h}%;--so:${k.o}"></i>`).join('')}</div><i class="lc-g-glow" id="lc-gglow"></i></div>
-          ${STAR_AT.map((t, i) => `<span class="lc-g-star" data-gs="${i}" style="--at:${gPct(t)}%;--i:${i}"><img class="lc-g-edge" src="assets/estrelas/estrela-amarela.png" alt="" draggable="false">${['vazia', 'amarela', 'superstar', 'megastar'].map((k) => `<img class="s-${k}" src="assets/estrelas/estrela-${k}.png" alt="" draggable="false">`).join('')}</span>`).join('')}
+          ${STAR_AT.map((t, i) => `<span class="lc-g-star" data-gs="${i}" style="--at:${gPct(t)}%;--i:${i}"><img class="lc-g-edge" src="assets/estrelas/estrela-amarela.png?v=2" alt="" draggable="false">${['vazia', 'amarela', 'megastar', 'ultrastar'].map((k) => `<img class="s-${k}" src="assets/estrelas/estrela-${k}.png?v=2" alt="" draggable="false">`).join('')}</span>`).join('')}
           <div class="lc-g-word" id="lc-gword"></div>
           <div class="lc-g-flash" id="lc-gflash"></div>
         </div>
@@ -1023,17 +1023,17 @@
           setTimeout(() => el.classList.remove('pop'), 1100);
         }
       });
-      g.classList.toggle('starred', stars > 0); // o número ganha a cor da conquista: branco → dourado → Superstar → Megastar
+      g.classList.toggle('starred', stars > 0); // o número ganha a cor da conquista: branco → dourado → Megastar → Ultrastar
       if (!quiet && stars > gs.stars) replay($q('#lc-gpts'), 'hit');
       gs.stars = stars;
       const rank = rankOf(pts);
       if (rank !== gs.rank) {
         gs.rank = rank;
         if (quiet) { g.classList.toggle('super', rank === 'super'); g.classList.toggle('mega', rank === 'mega'); wordSet(rank, true); }
-        else if (rank === 'super') { // chegou: os feixes somem, a barra se enche de brilho e só depois a corrida recomeça rumo ao Megastar
+        else if (rank === 'super') { // chegou: os feixes somem, a barra se enche de brilho e só depois a corrida recomeça rumo ao Ultrastar
           streaksStop(); gs.hold = performance.now() + 2200; rankShow(g, rank); gaugeArrive(g, rank);
           setTimeout(() => { if (g.isConnected) gaugeCharge(Math.round(totalPts())); }, 2250);
-        } else if (rank === 'mega') { // a última corrida dispara, termina, e então vem o brilho do Megastar
+        } else if (rank === 'mega') { // a última corrida dispara, termina, e então vem o brilho do Ultrastar
           gs.megaLock = true; streaksStop(true);
           setTimeout(() => { gs.megaLock = false; if (!g.isConnected) return; $q('#lc-gtint-m').style.opacity = 1; rankShow(g, rank); gaugeArrive(g, rank); }, 650);
         } else rankShow(g, rank);
@@ -1048,7 +1048,7 @@
       w.innerHTML = [...name].map((c, i) => `<span style="--i:${i}">${c}</span>`).join('');
       w.classList.toggle('instant', !!instant);
     }
-    /* Superstar / Megastar: clarão → estrelas grandes na cor nova → nome letra por letra → faíscas → assenta */
+    /* Megastar / Ultrastar: clarão → estrelas grandes na cor nova → nome letra por letra → faíscas → assenta */
     function rankShow(g, rank) {
       const fl = $q('#lc-gflash');
       fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
@@ -5006,7 +5006,7 @@
       const slow = times.length ? times.reduce((m, x) => (x[0] > m[0] ? x : m)) : [st.time, 0];
       const g = grade(st.xp);
       const first = (meName() || '').split(' ')[0];
-      // saldo HC: a lição concluída rende moedas pelas estrelas, Superstar e Megastar (revendo o resultado não rende)
+      // saldo HC: a lição concluída rende moedas pelas estrelas, Megastar e Ultrastar (revendo o resultado não rende)
       let cash = null;
       if (window.HC_cash) {
         const p = ptsOf(st), from = window.HC_cash.get().saldo;
@@ -5021,7 +5021,7 @@
 
     /* ---------- tela final animada (por cima da área da plataforma) ----------
        Faixas brancas → fundo de cor vibrante sorteada → "Parabéns!" e a faixa com a foto e o nome →
-       a barra de pontos enche, as estrelas acendem e, se der, explode o Superstar/Megastar →
+       a barra de pontos enche, as estrelas acendem e, se der, explode o Megastar/Ultrastar →
        o "carregando" vira o botão Continuar e os outros resultados aparecem embaixo. */
     const LR_COLORS = [
       ['#e11d48', '#7f1028'], ['#db2777', '#6b0f4a'], ['#7c3aed', '#2e1065'], ['#2563eb', '#172554'],
@@ -5079,11 +5079,11 @@
             <div class="lr-ribbon">
               <span class="lr-tab"></span><i class="lr-flash" aria-hidden="true"></i>
               ${(window.HC_loja?.avatar || userAvatar)(auth.profile || { name }, 'lr-av')}
-              <div class="lr-who"><strong>${esc(name)}</strong><small>Lição ${L.numero} · ${esc(L.titulo)}</small><div class="lr-track"><div class="lr-bar"><i class="lr-fill"><b class="lr-beam"></b></i></div><div class="lr-rstars">${STAR_AT.map((_, i) => `<span class="lr-rstar" style="--i:${i}">${['amarela', 'superstar', 'megastar'].map((k) => `<img class="s-${k}" src="assets/estrelas/estrela-${k}.png" alt="" draggable="false">`).join('')}</span>`).join('')}</div><b class="lr-rnum">0</b></div></div>
+              <div class="lr-who"><strong>${esc(name)}</strong><small>Lição ${L.numero} · ${esc(L.titulo)}</small><div class="lr-track"><div class="lr-bar"><i class="lr-fill"><b class="lr-beam"></b></i></div><div class="lr-rstars">${STAR_AT.map((_, i) => `<span class="lr-rstar" style="--i:${i}">${['amarela', 'megastar', 'ultrastar'].map((k) => `<img class="s-${k}" src="assets/estrelas/estrela-${k}.png?v=2" alt="" draggable="false">`).join('')}</span>`).join('')}</div><b class="lr-rnum">0</b></div></div>
               <div class="lr-score">
-                <div class="lr-stars">${STAR_AT.map((_, i) => `<span class="lr-star" style="--i:${i}">${['vazia', 'amarela', 'superstar', 'megastar'].map((k) => `<img class="s-${k}" src="assets/estrelas/estrela-${k}.png" alt="" draggable="false">`).join('')}</span>`).join('')}</div>
+                <div class="lr-stars">${STAR_AT.map((_, i) => `<span class="lr-star" style="--i:${i}">${['vazia', 'amarela', 'megastar', 'ultrastar'].map((k) => `<img class="s-${k}" src="assets/estrelas/estrela-${k}.png?v=2" alt="" draggable="false">`).join('')}</span>`).join('')}</div>
                 <b class="lr-num">0</b>
-                <span class="lr-badge">${rk ? `<img src="assets/estrelas/titulo-${rk === 'mega' ? 'megastar' : 'superstar'}.png" alt="${RANK_NAME[rk]}">` : `${starsOf(pts)} ${starsOf(pts) === 1 ? 'estrela' : 'estrelas'}`}</span>
+                <span class="lr-badge">${rk ? `<img src="assets/estrelas/selo-${rk === 'mega' ? 'ultrastar' : 'megastar'}.png?v=3" alt="${RANK_NAME[rk]}">` : `${starsOf(pts)} ${starsOf(pts) === 1 ? 'estrela' : 'estrelas'}`}</span>
               </div>
               <div class="lr-burst" aria-hidden="true"><i class="lr-ring"></i><i class="lr-ring r2"></i>${Array.from({ length: 10 }, (_, k) => `<i class="lr-spark" style="--a:${k * 36}deg"></i>`).join('')}<span class="lr-word"></span></div>
             </div>
@@ -5117,13 +5117,13 @@
       const money = cash ? cashFx(el, cash, reduce) : null;
       if (!reduce) decode(el.querySelector('.lr-congrats'), 2000);
       else { const h = el.querySelector('.lr-congrats.hcpb'); if (h) h.innerHTML = [...h.textContent.trim()].map((c, n) => `<span class="lr-ch" style="--n:${n}">${esc(c)}</span>`).join(''); } // estilo da loja: letra por letra
-      ['superstar', 'megastar'].forEach((k) => { new Image().src = `assets/estrelas/titulo-${k}.png`; }); // já deixa as imagens prontas
+      ['megastar', 'ultrastar'].forEach((k) => { new Image().src = `assets/estrelas/titulo-${k}.png?v=2`; new Image().src = `assets/estrelas/selo-${k}.png?v=3`; }); // já deixa as imagens prontas
 
       const num = el.querySelector('.lr-num'), fill = el.querySelector('.lr-fill'), stars = el.querySelectorAll('.lr-star');
       const track = el.querySelector('.lr-track'), rnum = el.querySelector('.lr-rnum'), rstars = el.querySelectorAll('.lr-rstar'), beam = el.querySelector('.lr-beam');
       const burst = el.querySelector('.lr-burst'), word = el.querySelector('.lr-word');
       /* brilho na faixa do nome: uma luz suave atravessa a faixa da esquerda para a direita, por trás das
-         informações; no Superstar/Megastar ele dura um pouco mais */
+         informações; no Megastar/Ultrastar ele dura um pouco mais */
       const flash = el.querySelector('.lr-flash');
       const flashFx = (r) => {
         if (reduce) return;
@@ -5138,7 +5138,7 @@
       const showRank = (r) => {
         flashFx(r); money?.earn(r === 'mega' ? window.HC_cash.MEGASTAR : window.HC_cash.SUPERSTAR, burst, r === 'mega' ? 9 : 7);
         el.classList.remove('super', 'mega'); el.classList.add(r);
-        word.innerHTML = `<img src="assets/estrelas/titulo-${r === 'mega' ? 'megastar' : 'superstar'}.png" alt="${RANK_NAME[r]}">`; burst.classList.remove('go'); void burst.offsetWidth; burst.classList.add('go');
+        word.innerHTML = `<img src="assets/estrelas/titulo-${r === 'mega' ? 'ultrastar' : 'megastar'}.png?v=2" alt="${RANK_NAME[r]}">`; burst.classList.remove('go'); void burst.offsetWidth; burst.classList.add('go');
       };
       /* desempenho: estrelas e pontos andam com transform (sem recalcular a página a cada quadro); o número só é
          reescrito quando muda; o número grande (escondido durante a contagem) só recebe o valor no fim */
@@ -5214,7 +5214,7 @@
     /* ---------- saldo HC na tela final ----------
        Entrada: a moeda vem de perto do aluno, girando pelas perspectivas, e "cai" para o fundo até parar no
        canto de cima; aí a barrinha branca abre por trás dela e o saldo atual aparece.
-       Depois, a cada estrela que acende (e no Superstar/Megastar) saem moedas da conquista, girando e voando
+       Depois, a cada estrela que acende (e no Megastar/Ultrastar) saem moedas da conquista, girando e voando
        em arco até a moeda da barrinha; cada uma que chega faz a moeda dar um pulso rápido (seguidas, viram um pulsar), sobe o "+35,27" e o saldo rola
        como um odômetro (com centavos), liso. Enquanto ganha, o número fica amarelo; no fim, verde, e a moeda brilha
        soltando círculos de radar. */

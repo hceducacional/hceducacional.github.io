@@ -152,8 +152,8 @@ body.cd-open { overflow: hidden; }
 .cd-node-st { position: absolute; top: calc(100% + 4px); display: flex; gap: 1px; padding: 2px 5px; border-radius: 99px; background: rgba(0, 0, 0, .55); }
 .cd-node-st i { width: 12px; height: 12px; color: rgba(255, 255, 255, .25); }
 .cd-node-st i.on { color: #fde047; }
-.cd-node-st.super i.on { color: #67e8f9; }
-.cd-node-st.mega i.on { color: #e879f9; }
+.cd-node-st.super i.on { color: #c084fc; }
+.cd-node-st.mega i.on { color: #4ade80; }
 .cd-node-st svg { width: 100%; height: 100%; }
 .cd-node-you { position: absolute; bottom: calc(100% + 10px); padding: 4px 10px; border-radius: 10px; background: #fff; color: #7c1d5a; font-weight: 900; font-size: 12px; box-shadow: 0 6px 14px rgba(0, 0, 0, .35); animation: cdBob 1.4s ease-in-out infinite; }
 .cd-node-you::after { content: ""; position: absolute; left: 50%; top: 100%; translate: -50% 0; border: 6px solid transparent; border-top-color: #fff; }
@@ -315,8 +315,8 @@ body.cd-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .cd-fl, .cd-tile, .cd-node.cur, .cd-node.cur::after, .cd-p.s-h .cd-pi::after, .cd-p.s-v .cd-pi::after, .cd-p.s-b .cd-pi, .cd-p.s-b .cd-pi::before, .cd-p.s-c .cd-pi, .cd-win-fx i { animation: none; }
 }
-.cd-sm[data-s="super"] .e { filter: drop-shadow(0 0 3px #22d3ee) drop-shadow(0 0 6px #22d3ee); opacity: .9; }
-.cd-sm[data-s="mega"] .e { filter: drop-shadow(0 0 3px #e879f9) drop-shadow(0 0 6px #e879f9); opacity: .9; }
+.cd-sm[data-s="super"] .e { filter: drop-shadow(0 0 3px #c084fc) drop-shadow(0 0 6px #c084fc); opacity: .9; }
+.cd-sm[data-s="mega"] .e { filter: drop-shadow(0 0 3px #4ade80) drop-shadow(0 0 6px #4ade80); opacity: .9; }
 
 /* ---------- topo da partida: estrelas e pontos no centro; botões com cara de jogo ---------- */
 .cd-score { flex-direction: column; align-items: center; gap: 2px; padding: 10px 16px 2px; }
@@ -488,8 +488,8 @@ body.cd-open { overflow: hidden; }
 .cd-s-map .cd-node.lock { cursor: default; }
 .cd-node.lock .cd-nb { background: radial-gradient(circle at 35% 28%, rgba(255, 255, 255, .3), transparent 42%), radial-gradient(circle at 50% 60%, #5b5577, #2c2840); box-shadow: inset 0 -6px 0 rgba(0, 0, 0, .3), 0 0 0 4px #8b86a3, 0 6px 0 4px #1e1b2e, 0 12px 20px rgba(0, 0, 0, .4); }
 .cd-node.lock .cd-nn { color: rgba(255, 255, 255, .7); text-shadow: none; -webkit-text-stroke: 0; }
-.cd-node.super .cd-nb { box-shadow: inset 0 -6px 0 rgba(0, 0, 0, .28), 0 0 0 4px #a5f3fc, 0 6px 0 4px color-mix(in srgb, rgb(var(--zc)) 45%, #000), 0 0 22px rgba(103, 232, 249, .7); }
-.cd-node.mega .cd-nb { box-shadow: inset 0 -6px 0 rgba(0, 0, 0, .28), 0 0 0 4px #f5d0fe, 0 6px 0 4px color-mix(in srgb, rgb(var(--zc)) 45%, #000), 0 0 24px rgba(232, 121, 249, .8); }
+.cd-node.super .cd-nb { box-shadow: inset 0 -6px 0 rgba(0, 0, 0, .28), 0 0 0 4px #e9d5ff, 0 6px 0 4px color-mix(in srgb, rgb(var(--zc)) 45%, #000), 0 0 22px rgba(192, 132, 252, .7); }
+.cd-node.mega .cd-nb { box-shadow: inset 0 -6px 0 rgba(0, 0, 0, .28), 0 0 0 4px #bbf7d0, 0 6px 0 4px color-mix(in srgb, rgb(var(--zc)) 45%, #000), 0 0 24px rgba(74, 222, 128, .8); }
 /* estrelas em arco em cima do nível */
 .cd-nst { position: absolute; left: 50%; top: -6px; width: 0; height: 0; }
 .cd-nst img { position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; object-fit: contain; transform: rotate(var(--a)) translateY(-34px) rotate(calc(var(--a) * -1)); filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .5)); }
@@ -665,7 +665,7 @@ body.cd-open { overflow: hidden; }
 .lv-stars img:nth-child(3) { width: 46px; height: 46px; translate: 0 -10px; }
 .lv-stars.none img { opacity: .55; }
 @keyframes lvStar { from { scale: .2; opacity: 0; } }
-.lv-rank { height: 30px; object-fit: contain; margin-top: -4px; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .5)); }
+.lv-rank { height: 44px; object-fit: contain; margin-top: -4px; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .5)); }
 .lv-rec { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 99px; background: rgba(0, 0, 0, .35); font-size: 13.5px; font-weight: 700; color: rgba(255, 255, 255, .85); }
 .lv-rec svg { width: 15px; height: 15px; color: #fde047; }
 .lv-rec img { width: 18px; height: 18px; }
@@ -701,7 +701,7 @@ body.cd-open { overflow: hidden; }
 .cd-pre .cd-sheet > .cd-x { position: absolute; top: 14px; right: 14px; z-index: 3; }
 .cd-pre .cd-sheet > .lv-peek { position: absolute; }
 .cd-pre .cd-sheet { margin-top: 18px; }
-.lv-rank { height: 26px; }
+.lv-rank { height: 40px; }
 /* texto do JOGAR: branco cheio, sem contorno fino (parecia cortado), e por cima do brilho que passa */
 .oc-play-t { position: relative; z-index: 1; -webkit-text-stroke: 0; letter-spacing: .1em; color: #fff;
   text-shadow: 0 2px 0 #9f1239, 0 3px 0 #9f1239, 0 0 1px #7c1d3a, 0 8px 14px rgba(0, 0, 0, .35); }
@@ -809,7 +809,7 @@ body.cd-open { overflow: hidden; }
 @keyframes rsRing { 0% { opacity: 1; scale: .4; } 100% { opacity: 0; scale: 1.8; } }
 @keyframes rsShake { 30% { translate: var(--tx, 0) calc(var(--ty, 0px) + 4px); } }
 .rs-st:nth-child(2), .rs-st:nth-child(4) { --ty: -14px; } .rs-st:nth-child(3) { --ty: -24px; }
-.rs-rank { height: 46px; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .5)) drop-shadow(0 0 16px rgba(255, 255, 255, .35)); opacity: 0; scale: .3; margin-top: -10px; }
+.rs-rank { height: 84px; max-width: 88%; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .5)) drop-shadow(0 0 16px rgba(255, 255, 255, .35)); opacity: 0; scale: .3; margin-top: -10px; }
 .rs-rank.in { opacity: 1; scale: 1; transition: scale .6s cubic-bezier(.2, .9, .3, 1.6), opacity .2s; }
 .rs-pts { display: grid; justify-items: center; gap: 2px; animation: mtPop .5s cubic-bezier(.2, .9, .3, 1.4) .45s both; }
 .rs-pts small { font-size: 12px; font-weight: 900; letter-spacing: .2em; text-transform: uppercase; color: rgba(255, 255, 255, .65); }
@@ -1851,8 +1851,9 @@ body.cd-open .cd-root { visibility: visible; }
 .oc-swap.solto .oc-info.oc-hero { display: block; position: relative; height: 104px; padding: 0; overflow: visible; }
 .och-bg { position: absolute; inset: 0; border-radius: 22px; overflow: hidden; background: radial-gradient(90% 130% at 92% 100%, color-mix(in srgb, var(--h1) 75%, transparent), transparent 60%), linear-gradient(115deg, color-mix(in srgb, var(--h2) 45%, #150a35) 0%, color-mix(in srgb, var(--h2) 80%, #0b0620) 100%); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .22), inset 0 2px 0 rgba(255, 255, 255, .28); transition: box-shadow .4s; }
 .och-bg > i { position: absolute; pointer-events: none; }
-.och-glow { right: -10%; bottom: -50%; width: 55%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--h1) 80%, #fff) 0%, transparent 65%); opacity: .55; animation: ochGlow 3.2s ease-in-out infinite alternate; }
-.och-ray { inset: -50% auto -50% 0; width: 34%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .22), transparent); rotate: 20deg; animation: ochRay 5s ease-in-out infinite; }
+.och-glow { right: -10%; bottom: -50%; width: 55%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--h1) 80%, #fff) 0%, transparent 65%); opacity: .55; }
+.oc-hero.pronto .och-glow, .oc-hero.ativa .och-glow { animation: ochGlow 3.2s ease-in-out infinite alternate; }
+.och-ray { display: none; } /* feixe que passava pelo banner: removido */
 .och-dots { inset: 0; background: radial-gradient(rgba(255, 255, 255, .22) 1px, transparent 1.6px) 0 0 / 9px 9px; -webkit-mask: linear-gradient(100deg, #000, transparent 55%); mask: linear-gradient(100deg, #000, transparent 55%); opacity: .5; }
 @keyframes ochGlow { to { opacity: .85; scale: 1.12; } }
 @keyframes ochRay { 0%, 55% { translate: -120% 0; } 100% { translate: 420% 0; } }
@@ -1896,7 +1897,7 @@ body.cd-open .cd-root { visibility: visible; }
 
 /* personagem saindo por cima do banner (corta só embaixo) */
 .och-char { position: absolute; right: 0; bottom: 0; width: 104px; height: calc(100% + 34px); z-index: 3; pointer-events: none; clip-path: inset(-40px -90px 0 -90px); transition: right .65s cubic-bezier(.6, 0, .2, 1.15); }
-.och-char img { position: absolute; left: 50%; top: 0; height: 262px; width: auto; max-width: none; translate: -50% 0; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .45)); animation: ochBob 3.4s ease-in-out infinite; transform-origin: 50% 40%; }
+.och-char img { position: absolute; left: 50%; top: 0; height: 262px; width: auto; max-width: none; translate: -50% 0; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .45)); transform-origin: 50% 40%; } /* parado até a habilidade carregar (.pronto) */
 @keyframes ochBob { 50% { transform: translateY(-3px) rotate(-1.2deg); } }
 
 /* bônus de pontos ativo (Grito de Gol, Cascata Turbo, Chuva de Blocos, Jackpot) */
@@ -2265,7 +2266,7 @@ body.cd-open .cd-root { visibility: visible; }
   background: radial-gradient(rgba(255, 255, 255, .2) 1px, transparent 1.6px) 0 0 / 9px 9px, radial-gradient(90% 130% at 92% 100%, color-mix(in srgb, var(--h1) 75%, transparent), transparent 60%), linear-gradient(115deg, color-mix(in srgb, var(--h2) 45%, #150a35) 0%, color-mix(in srgb, var(--h2) 80%, #0b0620) 100%);
   box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .22), inset 0 2px 0 rgba(255, 255, 255, .28);
 }
-.cd-s-game.com-heroi .oc-swap.solto .oc-badge::after, .cd-s-game.com-heroi .oc-swap.solto .oc-wcard::after { content: ""; display: block; position: absolute; inset: -50% auto -50% 0; width: 34%; z-index: -1; pointer-events: none; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .2), transparent); rotate: 20deg; animation: ochRay 5s ease-in-out infinite; }
+.cd-s-game.com-heroi .oc-swap.solto .oc-badge::after, .cd-s-game.com-heroi .oc-swap.solto .oc-wcard::after { content: none; display: none; position: absolute; inset: -50% auto -50% 0; width: 34%; z-index: -1; pointer-events: none; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .2), transparent); rotate: 20deg; animation: ochRay 5s ease-in-out infinite; }
 .cd-s-game.com-heroi .oc-swap.solto .oc-badge .ocbd-info { max-width: none; }
 .cd-s-game.com-heroi .oc-swap.solto .oc-face { filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .45)); }
 
@@ -2357,7 +2358,7 @@ body.cd-open .cd-root { visibility: visible; }
 .cd-s-game.com-heroi .och-act { left: 132px; }
 .cd-s-game.com-heroi .och-act b { font-size: 27px; }
 /* habilidade pronta: o banner inteiro brilha; ao ativar, um clarão */
-.cd-s-game.com-heroi .oc-swap:has(.oc-hero.pronto) { box-shadow: inset 0 0 0 2px var(--h1), inset 0 -10px 30px color-mix(in srgb, var(--h1) 45%, transparent), 0 0 26px color-mix(in srgb, var(--h1) 70%, transparent), 0 12px 30px rgba(0, 0, 0, .45); animation: ochPronto 1s ease-in-out infinite alternate; }
+.cd-s-game.com-heroi .oc-swap:has(.oc-hero.pronto) { box-shadow: inset 0 0 0 2px var(--h1), inset 0 -10px 30px color-mix(in srgb, var(--h1) 45%, transparent), 0 0 26px color-mix(in srgb, var(--h1) 70%, transparent), 0 12px 30px rgba(0, 0, 0, .45); }
 .cd-s-game.com-heroi .oc-swap:has(.oc-hero.ativa) { animation: ochFlash .8s ease-out; }
 @media (prefers-reduced-motion: reduce) { .cd-s-game.com-heroi .oc-swap.solto { animation: none; } }
 /* jogadas e nome da fase maiores no banner (pedido do usuário): anel maior, número grande e a fase em 2 linhas */
@@ -2684,7 +2685,7 @@ body.cd-open .cd-root { visibility: visible; }
 .hfr-t { font-size: clamp(38px, 11vw, 46px) !important; }
 .hfr-t .f { background: linear-gradient(180deg, #fff 0%, #fff7c2 25%, #fde047 50%, #f59e0b 78%, #ea580c 100%) !important; -webkit-background-clip: text !important; background-clip: text !important; }
 
-/* estrelas: as mesmas 5 mudam de cor no Superstar e no Megastar */
+/* estrelas: as mesmas 5 mudam de cor no Megastar e no Ultrastar */
 .hfr-stars { display: flex; align-items: flex-end; justify-content: center; gap: 2px; min-height: 62px; }
 .hfr-st { position: relative; width: 46px; height: 46px; }
 .hfr-st:nth-child(2), .hfr-st:nth-child(4) { width: 52px; height: 52px; translate: 0 -8px; }
@@ -2721,7 +2722,7 @@ body.cd-open .cd-root { visibility: visible; }
 .hfr-cont-flash { position: absolute; inset: 0; background: radial-gradient(closest-side, rgba(255, 247, 194, .8), transparent); opacity: 0; pointer-events: none; }
 .hfr-cont.forma .hfr-cont-flash { animation: hfrFlash .5s ease-out; }
 @keyframes hfrFlash { 20% { opacity: 1; } 100% { opacity: 0; } }
-/* pente de memória: 29 chips de 1 KB (5 das estrelas, 8 do Superstar, 16 do Megastar) */
+/* pente de memória: 29 chips de 1 KB (5 das estrelas, 8 do Megastar, 16 do Ultrastar) */
 .hfr-ram { position: relative; display: grid; grid-template-columns: repeat(15, 1fr); gap: 4px; padding: 9px 11px 17px; border-radius: 8px;
   background: linear-gradient(180deg, #0f766e, #065f46 60%, #064e3b); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 0 0 2px #022c22, 0 6px 14px rgba(0, 0, 0, .4); }
 .hfr-ram::after { content: ""; position: absolute; left: 9px; right: 9px; bottom: 3px; height: 8px; border-radius: 2px; background: repeating-linear-gradient(90deg, #fbbf24 0 5px, transparent 5px 8px); opacity: .9; }
@@ -2756,7 +2757,7 @@ body.cd-open .cd-root { visibility: visible; }
 .hfr-pac.vai { opacity: 1; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(.75); }
 .hfr-pac.kb { color: #0c1a3a; background: linear-gradient(180deg, #e0f2fe, #38bdf8); box-shadow: 0 0 0 2px #1e0838, 0 0 16px rgba(56, 189, 248, .9); }
 .hfr-pac.super { color: #1e0838; background: linear-gradient(180deg, #ede9fe, #a78bfa); box-shadow: 0 0 0 2px #1e0838, 0 0 16px rgba(167, 139, 250, .9); }
-.hfr-pac.mega { color: #1e0838; background: linear-gradient(180deg, #ffe4e6, #fb7185); box-shadow: 0 0 0 2px #1e0838, 0 0 16px rgba(251, 113, 133, .9); }
+.hfr-pac.mega { color: #1e0838; background: linear-gradient(180deg, #dcfce7, #4ade80); box-shadow: 0 0 0 2px #1e0838, 0 0 16px rgba(74, 222, 128, .9); }
 .hfr-pac.cinza { color: #1e293b; background: linear-gradient(180deg, #f1f5f9, #94a3b8); box-shadow: 0 0 0 2px #1e0838; }
 .hfr-pac.grande { font-size: 18px; padding: 6px 16px; }
 
@@ -2791,7 +2792,7 @@ body.cd-open .cd-root { visibility: visible; }
 @media (prefers-reduced-motion: reduce) { .hfr-luz, .hfr-bits i, .hfr-pula { animation: none; } .hfr-bits { display: none; } }
 
 /* ===== barra de estrelas (dez/2026): as 5 estrelas juntinhas no meio, acima da barra, como na pontuação
-   final das lições; no Superstar e no Megastar as próprias 5 mudam de cor. Pontuação maior e mais legível ===== */
+   final das lições; no Megastar e no Ultrastar as próprias 5 mudam de cor. Pontuação maior e mais legível ===== */
 .cd-s-game .cd-lbar .cd-sm { left: calc(50% + var(--k, 0) * 50px) !important; top: 34px; width: 62px; height: 62px; }
 .cd-s-game .cd-lbar .cd-sm[style*="--k:0"] { width: 72px; height: 72px; top: 30px; z-index: 3; }
 .cd-s-game .cd-lbar .cd-sm.oculta { left: 50% !important; width: 40px; height: 40px; visibility: hidden !important; }
@@ -2819,7 +2820,7 @@ body.cd-open .cd-root { visibility: visible; }
 @keyframes hfrForma2 { 40% { transform: scale(1.14); filter: brightness(1.5); } }
 .hfr-cont.escoa .hfr-num { color: #fda4af; text-shadow: none; }
 .hfr-card.espera .hfr-num { color: #cbd5e1; text-shadow: none; }
-/* as 5 estrelas viram Superstar / Megastar */
+/* as 5 estrelas viram Megastar / Ultrastar */
 .hfr-st .fs, .hfr-st .fm { opacity: 0; transition: opacity .25s; }
 .hfr-stars.super .hfr-st.on .f, .hfr-stars.mega .hfr-st.on .f, .hfr-stars.mega .hfr-st.on .fs { opacity: 0; }
 .hfr-stars.super .hfr-st.on .fs { opacity: 1; }
@@ -2924,7 +2925,7 @@ body.cd-open .cd-root { visibility: visible; }
 @keyframes cgBob { to { translate: 0 -8px; } }
 @keyframes cgRespira { to { opacity: .85; scale: 1.08; } }
 @keyframes cgEnche { to { transform: scaleX(1); } }
-@media (prefers-reduced-motion: reduce) { .cd-s-carga *, .cd-s-carga > * { animation-duration: .01s !important; animation-delay: 0s !important; transition: none !important; } .cd-s-carga.in .cg-bar i { animation: cgEnche 6s linear forwards !important; } }
+@media (prefers-reduced-motion: reduce) { .cd-s-carga *, .cd-s-carga > * { animation-duration: .01s !important; animation-delay: 0s !important; transition: none !important; } .cd-s-carga.in .cg-bar i { animation: cgEnche 4.5s linear forwards !important; } }
 
 /* personagem bem grande ocupando a tela; o balão com a dica fica embaixo, por cima das pernas dele */
 .cd-s-carga { justify-content: flex-end; gap: 12px; padding-bottom: max(78px, calc(var(--sab) + 52px)); }
@@ -2937,7 +2938,7 @@ body.cd-open .cd-root { visibility: visible; }
 .cg-card::after { top: -11px; bottom: auto; rotate: 225deg; }
 .cg-card .cg-nome { position: absolute; left: 16px; top: -14px; margin: 0; font-size: 13px; }
 
-/* ===== painel da tela inicial: Estrelas, Fases e Megastars + faixa (Hall da Fama ou próxima fase) ===== */
+/* ===== painel da tela inicial: Estrelas, Fases e Ultrastars + faixa (Hall da Fama ou próxima fase) ===== */
 .cd-s-menu .oc-painel { display: grid; gap: 8px; width: calc(100% - 40px); max-width: 380px; margin: 4px auto 14px; padding: 10px; border-radius: 24px;
   background: linear-gradient(180deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, .03)), rgba(14, 8, 40, .72);
   box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .14), inset 0 1px 0 rgba(255, 255, 255, .25), 0 14px 30px rgba(0, 0, 0, .45);
@@ -3005,7 +3006,7 @@ body.cd-open .cd-root { visibility: visible; }
 .vt .hfr-cont.fim .hfr-sub { color: #fde047; font-weight: 900; letter-spacing: .04em; }
 .vt-rec { font-size: 13px; color: rgba(255, 255, 255, .7); }
 .vt-rec.novo { padding: 3px 10px; border-radius: 99px; font-size: 12px; color: #3a1203; background: linear-gradient(180deg, #fde68a, #f59e0b); box-shadow: 0 2px 0 #92400e; }
-/* barra de pontuação com as 7 marcas (5 estrelas, Superstar, Megastar) */
+/* barra de pontuação com as 7 marcas (5 estrelas, Megastar, Ultrastar) */
 .vt-bar { position: relative; height: 34px; margin: 2px 14px 0; }
 .vt-trk { position: absolute; left: 0; right: 0; top: 50%; height: 12px; margin-top: -6px; padding: 2px; border-radius: 99px; background: rgba(0, 0, 0, .45); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); }
 .vt-fill { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #fde047, #f59e0b 55%, #a78bfa 80%, #f472b6) 0 0 / 352px 100% no-repeat; box-shadow: 0 0 12px rgba(253, 224, 71, .5); }
@@ -3031,7 +3032,7 @@ body.cd-open .cd-root { visibility: visible; }
 .vt-bar.super .vt-s.on .f, .vt-bar.mega .vt-s.on .f, .vt-bar.mega .vt-s.on .fs { opacity: 0; }
 .vt-bar.super .vt-s.on .fs, .vt-bar.mega .vt-s.on .fm { opacity: 1; transition: opacity .25s; }
 .vt-s.vira { animation: hfrStVira .6s cubic-bezier(.2, .9, .3, 1.5) both; animation-delay: calc(var(--i, 0) * 70ms); }
-.vt .rs-rank { margin-top: 2px; }
+.vt .rs-rank { position: relative; z-index: 4; height: 140px; max-width: 96%; margin: -14px 0 -46px; }
 
 /* barra da fase com o mesmo gradiente da tela de pontuação (amarelo → laranja → roxo → rosa, parado ao longo da barra)
    e a pontuação em branco com contorno roxo-escuro, legível em qualquer parte do gradiente */
@@ -3099,7 +3100,7 @@ body.cd-open .cd-root { visibility: visible; }
 .hb-rail:not(.on) .hb-knob, .hb-rail:not(.on) .hb-txt, .hb-rail:not(.on) .hb-fim { opacity: 0; scale: .5; pointer-events: none; }
 /* pronta: o personagem salta para o trilho e tudo pulsa de leve */
 .hb-rail.on .hb-trk { box-shadow: inset 0 3px 8px rgba(0, 0, 0, .65), inset 0 0 0 1.5px rgba(253, 224, 71, .55), 0 0 18px -4px rgba(253, 224, 71, .55); }
-.hb-rail.on .hb-knob { animation: hbPronto 1.6s ease-in-out infinite; }
+.hb-rail.on .hb-knob { box-shadow: 0 0 0 2.5px #fff, 0 4px 0 2.5px #b45309, 0 0 16px 0 rgba(253, 224, 71, .5); }
 .hb-rail.on .hb-fim { animation: hbFim 1.6s ease-in-out infinite; }
 @keyframes hbPronto { 0%, 100% { box-shadow: 0 0 0 2.5px #fff, 0 4px 0 2.5px #b45309, 0 0 16px 0 rgba(253, 224, 71, .5); } 50% { box-shadow: 0 0 0 2.5px #fff, 0 4px 0 2.5px #b45309, 0 0 28px 6px rgba(253, 224, 71, .8); } }
 @keyframes hbFim { 50% { scale: 1.08; } }
@@ -3714,3 +3715,130 @@ nav.cd-dock .dk-breve { top: 4px; background: linear-gradient(180deg, #c4b5fd, #
 @keyframes tbPulsa { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.18, 1.45); } }
 .cd-turbo.tb-jogo.liga::before { animation: none; opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .cd-tbveu::before, .cd-turbo.tb-jogo::before, .cd-turbo.tb-jogo .tb-led { animation: none; } }
+
+/* estrelas da barra durante a partida: um brilho percorre a silhueta de uma estrela de cada vez, em ordem.
+   O ciclo tem sempre o tamanho de 5 estrelas (com 1 só, ela brilha e espera o tempo das outras 4) e todas
+   começam juntas quando a fase abre, então a ordem nunca se embaralha ao acender uma estrela nova */
+.cd-s-game .cd-lbar .cd-sm::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  -webkit-mask: url("../../assets/estrelas/estrela-amarela.png?v=2") center / contain no-repeat; mask: url("../../assets/estrelas/estrela-amarela.png?v=2") center / contain no-repeat;
+  background: linear-gradient(120deg, transparent 38%, rgba(255, 255, 255, .15) 44%, rgba(255, 255, 255, .95) 50%, rgba(255, 255, 255, .15) 56%, transparent 62%) 0 0 / 300% 100% no-repeat;
+  background-position: 100% 0; mix-blend-mode: screen; opacity: 0; transform-origin: 50% 55%;
+  animation: cdSmBrilho 3.6s linear infinite; animation-delay: calc(var(--i, 0) * .45s); }
+.cd-s-game .cd-lbar .cd-sm:not(.on)::after, .cd-s-game .cd-lbar .cd-sm.oculta::after { visibility: hidden; }
+.cd-lin.super .cd-lbar .cd-sm::after { -webkit-mask-image: url("../../assets/estrelas/estrela-megastar.png?v=2"); mask-image: url("../../assets/estrelas/estrela-megastar.png?v=2"); }
+.cd-lin.mega .cd-lbar .cd-sm::after { -webkit-mask-image: url("../../assets/estrelas/estrela-ultrastar.png?v=2"); mask-image: url("../../assets/estrelas/estrela-ultrastar.png?v=2"); }
+@keyframes cdSmBrilho {
+  0% { background-position: 100% 0; opacity: 1; transform: none; }
+  7% { transform: scale(1.12); }
+  15% { background-position: 0 0; opacity: 1; transform: scale(1.1); }
+  15.01%, 100% { background-position: 0 0; opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .cd-s-game .cd-lbar .cd-sm::after { animation: none; } }
+
+/* selo Megastar / Ultrastar no começo da barra de pontos: entra deslizando da esquerda, por dentro da barra */
+.cd-lselo { position: absolute; left: 5px; top: 50%; z-index: 3; height: 28px; width: auto; max-width: none; opacity: 0; translate: -130% -50%; pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .55)); }
+.cd-lselo.in { opacity: 1; translate: 0 -50%; transition: translate .7s cubic-bezier(.2, .9, .3, 1.15), opacity .25s; }
+
+/* mapa: em vez das estrelas em volta, a bola da fase concluída ganha a cor da conquista
+   (amarela = estrelas, roxa = Megastar, verde prateada = Ultrastar) */
+.cd-s-map .cd-node.ouro .cd-nb { background: radial-gradient(circle at 35% 28%, rgba(255, 255, 255, .75), transparent 42%), radial-gradient(circle at 50% 60%, #fcd34d, #d97706 70%, #92400e);
+  box-shadow: inset 0 -6px 0 rgba(120, 53, 15, .35), 0 0 0 4px #fef3c7, 0 6px 0 4px #92400e, 0 0 20px rgba(251, 191, 36, .6), 0 14px 24px rgba(0, 0, 0, .45); }
+.cd-s-map .cd-node.super .cd-nb { background: radial-gradient(circle at 35% 28%, rgba(255, 255, 255, .6), transparent 42%), radial-gradient(circle at 50% 60%, #c084fc, #7e22ce 70%, #4c1d95);
+  box-shadow: inset 0 -6px 0 rgba(46, 16, 101, .4), 0 0 0 4px #fb923c, 0 6px 0 4px #4c1d95, 0 0 22px rgba(192, 132, 252, .75), 0 14px 24px rgba(0, 0, 0, .45); }
+.cd-s-map .cd-node.mega .cd-nb { /* perolado como a estrela Ultrastar: prata, menta, ciano e um toque lilás/lima, com aro verde e azul */
+  background: radial-gradient(circle at 34% 24%, rgba(255, 255, 255, .95), rgba(255, 255, 255, 0) 38%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0) 52%, rgba(13, 148, 136, .55) 100%),
+    conic-gradient(from 210deg at 50% 58%, #e2fdf3, #7ee8d4, #6dd5f2, #c7d2fe, #d9f99d, #86efac, #e2fdf3);
+  box-shadow: inset 0 -6px 0 rgba(4, 80, 70, .35), inset 0 2px 0 rgba(255, 255, 255, .8), 0 0 0 3px #4ade80, 0 0 0 5.5px #0ea5e9, 0 7px 0 5px #0c4a6e, 0 0 26px rgba(45, 212, 191, .75), 0 14px 24px rgba(0, 0, 0, .45); }
+/* números das fases: fonte da logo (Russo One), miolo branco, contorno grosso (atrás da letra) na cor da bola e sombra 3D */
+.cd-s-map .cd-node { --nk: color-mix(in srgb, rgb(var(--zc)) 40%, #0b0420); }
+.cd-s-map .cd-node.ouro { --nk: #7c2d12; } .cd-s-map .cd-node.super { --nk: #3b0764; } .cd-s-map .cd-node.mega { --nk: #064e3b; }
+.cd-s-map .cd-node:not(.lock) .cd-nn { font-family: "HC Russo One", system-ui, sans-serif; font-weight: 400; font-size: 31px; line-height: 1; letter-spacing: .02em; translate: 0 1px;
+  color: #fff;
+  -webkit-text-stroke: 6px var(--nk); paint-order: stroke fill; text-shadow: none;
+  filter: drop-shadow(0 3px 0 var(--nk)) drop-shadow(0 4px 4px rgba(0, 0, 0, .35)); }
+.cd-s-map .cd-node.mega:not(.lock) .cd-nn { color: #f0fdfa; }
+
+/* junto com o brilho, cada estrela cresce um pouquinho e volta (mesmo ritmo e mesma ordem do brilho) */
+.cd-s-game .cd-lbar .cd-sm img { transform-origin: 50% 55%; animation: cdSmPulsa 3.6s ease-in-out infinite; animation-delay: calc(var(--i, 0) * .45s); }
+@keyframes cdSmPulsa { /* cresce rápido com o brilho e volta devagar: uma estrela ainda está voltando quando a próxima cresce */
+  0% { transform: none; animation-timing-function: cubic-bezier(.3, 0, .4, 1); }
+  7% { transform: scale(1.12); animation-timing-function: linear; }
+  55%, 100% { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .cd-s-game .cd-lbar .cd-sm img { animation: none; } }
+
+/* ===== barra de pontos viva: a cor corre da esquerda para a direita e partículas saem voando para a ponta.
+   Tudo só com transform/opacity (roda na placa de vídeo, sem redesenhar a página). As cores seguem a conquista:
+   dourado nas estrelas, roxo/laranja no Megastar e verde/ciano prateado no Ultrastar */
+.cd-s-game .cd-lin { --b1: #fde047; --b2: #f59e0b; --b3: #fb7185; --bp: #fff7c2; --bg: rgba(251, 191, 36, .7); }
+.cd-s-game .cd-lin.super { --b1: #e879f9; --b2: #a855f7; --b3: #fb923c; --bp: #fce7f3; --bg: rgba(192, 132, 252, .8); }
+.cd-s-game .cd-lin.mega { --b1: #6ee7b7; --b2: #22d3ee; --b3: #e2e8f0; --bp: #ecfeff; --bg: rgba(45, 212, 191, .8); }
+.cd-s-game .cd-lbar .fill { background: var(--b2); box-shadow: 0 0 16px var(--bg), inset 0 3px 0 rgba(255, 255, 255, .45), inset 0 -4px 0 rgba(0, 0, 0, .18); }
+.cd-s-game .cd-lbar .fill .cor { position: absolute; top: 0; bottom: 0; left: -160px; right: 0; z-index: 0; pointer-events: none;
+  background: repeating-linear-gradient(90deg, var(--b1) 0, var(--b2) 50px, var(--b3) 95px, var(--b2) 130px, var(--b1) 160px);
+  animation: cdBarCorre 1.8s linear infinite; will-change: transform; }
+.cd-s-game .cd-lbar .fill .cor::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255, 255, 255, .45), rgba(255, 255, 255, 0) 45%, rgba(0, 0, 0, .15)); }
+@keyframes cdBarCorre { to { transform: translateX(160px); } }
+.cd-s-game .cd-lbar .fill .pp { position: absolute; left: 0; top: var(--y); width: 100%; height: 0; z-index: 1; pointer-events: none;
+  animation: cdBarPart var(--d) linear var(--dl) infinite; will-change: transform, opacity; }
+.cd-s-game .cd-lbar .fill .pp::before { content: ""; position: absolute; left: 0; top: 0; width: var(--s); height: var(--s); translate: -50% -50%; border-radius: 50%;
+  background: var(--bp); box-shadow: 0 0 6px 2px var(--bp); }
+@keyframes cdBarPart {
+  0% { transform: translateX(0); opacity: 0; }
+  15% { opacity: .95; }
+  80% { opacity: .8; }
+  100% { transform: translateX(100%); opacity: 0; }
+}
+.cd-s-game .cd-lbar .fill::after { z-index: 2; }
+@media (prefers-reduced-motion: reduce) { .cd-s-game .cd-lbar .fill .cor, .cd-s-game .cd-lbar .fill .pp { animation: none; } .cd-s-game .cd-lbar .fill .pp { display: none; } }
+
+/* ===== habilidade pronta, versão leve =====
+   Antes o banner inteiro pulsava com filter (brilho/saturação) e o botão do trilho com box-shadow animado:
+   os dois obrigam o navegador a redesenhar tudo a cada quadro. Agora são halos prontos que só mudam de
+   opacidade (a placa de vídeo faz sozinha); o personagem pulando fica numa camada própria */
+.cd-s-game.com-heroi .oc-swap:has(.oc-hero.pronto)::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 5;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--h1) 60%, #fff), inset 0 0 26px color-mix(in srgb, var(--h1) 55%, transparent), 0 0 34px var(--h1);
+  opacity: 0; animation: ochHalo 1s ease-in-out infinite alternate; will-change: opacity; }
+@keyframes ochHalo { to { opacity: 1; } }
+.hb-rail.on .hb-knob::after { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  box-shadow: 0 0 28px 6px rgba(253, 224, 71, .8); opacity: 0; animation: ochHalo .8s ease-in-out infinite alternate; will-change: opacity; }
+.hb-rail.puxa .hb-knob::after { display: none; }
+.oc-hero.pronto .och-char img, .oc-hero.ativa .och-char img { will-change: transform; }
+@media (prefers-reduced-motion: reduce) { .cd-s-game.com-heroi .oc-swap:has(.oc-hero.pronto)::after, .hb-rail.on .hb-knob::after { animation: none; opacity: .6; } }
+
+/* carga da habilidade: barra mais grossa e o contador (0/20, Pronta!) dentro dela, no meio */
+.och-trk { height: 17px; }
+/* preenchimento com a mesma folga em cima e embaixo (antes o brilho dele vazava e parecia deslocado para cima) */
+.och-trk .och-fill { top: 2px; bottom: 2px; left: 2px; max-width: calc(100% - 4px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -1px 0 rgba(0, 0, 0, .2); }
+.och-trk .och-n { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; min-width: 0; text-align: center; font-size: 11px; line-height: 1; letter-spacing: .02em;
+  color: #fff; text-shadow: 0 0 2px rgba(0, 0, 0, .9), 0 1px 0 rgba(0, 0, 0, .7), 0 0 6px rgba(0, 0, 0, .5); pointer-events: none; }
+.oc-hero.pronto .och-trk .och-n { color: #fff; text-shadow: 0 0 2px rgba(0, 0, 0, .9), 0 1px 0 rgba(0, 0, 0, .7), 0 0 8px var(--h1); }
+
+/* rastro de poder: do personagem até o botão do trilho, uma vez, quando a habilidade fica pronta */
+.cd-s-game > .och-rastro, .och-rastro { position: absolute !important; z-index: 30 !important; flex: none; margin: 0; width: 0; height: 0; pointer-events: none; }
+.och-rastro i { position: absolute; left: 0; top: 0; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle, #fff 0 30%, var(--h1, #67e8f9) 60%, transparent 72%); box-shadow: 0 0 18px 6px var(--h1, #67e8f9);
+  animation: ochRastro 1.1s cubic-bezier(.45, 0, .7, 1) both; will-change: transform, opacity; }
+.och-rastro i::before { content: ""; position: absolute; right: 50%; top: 50%; width: 120px; height: 8px; margin-top: -4px; border-radius: 8px; transform-origin: 100% 50%;
+  rotate: var(--ang); background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--h1, #67e8f9) 70%, transparent), #fff); }
+/* o 2º é menor pelo tamanho (não com scale, que encurtava o caminho dele e o fazia parar no meio) */
+.och-rastro i:nth-child(2) { animation-delay: .22s; width: 17px; height: 17px; margin: -8.5px 0 0 -8.5px; }
+.och-rastro i:nth-child(2)::before { width: 90px; height: 6px; margin-top: -3px; }
+@keyframes ochRastro {
+  0% { transform: translate(0, 0); opacity: 0; }
+  14% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .och-rastro { display: none; } }
+
+/* resultado: o banner Megastar/Ultrastar avança sobre o topo do card; o "Pontuação" e o "Novo recorde"
+   descem para baixo do número, então o banner não tapa nenhuma informação */
+.vt .vt-card > .hfr-card-h { order: 2; margin-top: -2px; }
+.vt .vt-card > .hfr-cont { order: 1; }
+.vt .vt-card > .vt-bar { order: 3; }
+.vt:has(.rs-rank) .vt-card { padding-top: 40px; }
+/* o banner fica na frente do card (uma regra geral da folha punha todos os filhos no mesmo nível) */
+.vt .cd-sheet > .rs-rank, .vt .rs-rank { z-index: 6 !important; }
