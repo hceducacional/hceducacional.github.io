@@ -3451,10 +3451,13 @@ nav.cd-dock .dk-breve { top: 4px; background: linear-gradient(180deg, #c4b5fd, #
 .cd-s-menu .oc-topo .oc-badge::before, .cd-s-menu .oc-topo .oc-badge::after, .cd-s-menu .oc-topo .ocbd-shine, .cd-s-menu .oc-topo .ocw-shine { display: none; }
 .cd-s-menu .oc-topo .oc-face { filter: drop-shadow(0 3px 8px rgba(0, 0, 0, .45)); }
 /* a aba: pendurada embaixo do banner, no meio, na mesma cor dele */
-.oc-aba { position: absolute; top: calc(100% - 1px); left: 50%; translate: -50% 0; display: grid; justify-items: center; align-content: center; gap: 1px; width: 74px; height: 30px; padding: 0; border: 0; border-radius: 0 0 18px 18px; color: #fff; cursor: pointer; -webkit-tap-highlight-color: transparent;
+.oc-aba { position: absolute; top: calc(100% - 1px); left: 50%; translate: -50% 0; display: flex; align-items: center; justify-content: center; gap: 6px; height: 30px; padding: 0 14px 2px 16px; white-space: nowrap; border: 0; border-radius: 0 0 18px 18px; color: #fff; cursor: pointer; -webkit-tap-highlight-color: transparent;
   background: linear-gradient(180deg, color-mix(in srgb, var(--h2) 85%, #0b0620), color-mix(in srgb, var(--h2) 60%, #150a35)); box-shadow: inset 0 -1.5px 0 rgba(255, 255, 255, .25), 0 8px 16px rgba(0, 0, 0, .35); }
 .oc-aba::before { content: ""; position: absolute; inset: -14px -16px -10px; } /* área de toque maior */
-.oc-aba-pega { width: 26px; height: 4px; border-radius: 9px; background: rgba(255, 255, 255, .55); }
+.oc-aba-t { display: grid; font-size: 12.5px; font-weight: 800; letter-spacing: .01em; }
+.oc-aba-t b { grid-area: 1 / 1; text-align: center; transition: opacity .25s; }
+.oc-aba-t b + b, .oc-topo.aberto .oc-aba-t b:first-child { opacity: 0; }
+.oc-topo.aberto .oc-aba-t b + b { opacity: 1; }
 .oc-aba svg { width: 16px; height: 16px; transition: rotate .35s; }
 .oc-topo.aberto .oc-aba svg { rotate: 180deg; }
 .oc-aba:active { translate: -50% 2px; }
@@ -3462,3 +3465,9 @@ nav.cd-dock .dk-breve { top: 4px; background: linear-gradient(180deg, #c4b5fd, #
 @media (prefers-reduced-motion: reduce) { .cd-scr.cd-s-menu > .oc-topo { transition: none; } }
 .cd-scr.cd-s-menu > .oc-exit { position: absolute !important; z-index: 8 !important; top: calc(var(--oc-topo) + 14px); left: 12px; width: 40px; height: 40px; border-radius: 13px; } /* !important: a regra .cd-scr > :not(...) forçava relative */
 .cd-s-menu .cd-menu { padding-top: calc(var(--oc-topo) + 30px); }
+
+/* tela inicial: o brilho colorido do personagem do meio fica no <span> (por fora da máscara que esfuma a imagem,
+   que cortava o brilho em cima da cabeça); o balanço passa para o span (translate), assim o brilho não é redesenhado */
+.cd-s-menu .oce-p.p1 { filter: drop-shadow(0 0 16px color-mix(in srgb, var(--c1) 60%, transparent)); animation: oceVemC .8s cubic-bezier(.3, 1.4, .5, 1) both, oceBobC 3.2s 1.8s ease-in-out infinite; }
+.cd-s-menu .oce-p.p1 img { filter: drop-shadow(0 12px 16px rgba(0, 0, 0, .55)); animation: none; }
+@keyframes oceBobC { 0%, 100% { translate: -50% 0; } 50% { translate: -50% -5px; } }
