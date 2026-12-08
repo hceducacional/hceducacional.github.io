@@ -309,8 +309,11 @@
     const m = musica; musica = null; if (!m || !ac) return;
     clearTimeout(m.timer);
     try {
-      const t = ac.currentTime, fita = modo === 'jogar', d = fita ? .85 : .6;
+      const t = ac.currentTime, fita = modo === 'jogar', suave = modo === 'suave', d = fita ? .85 : suave ? 1.9 : .6;
       m.g.gain.cancelScheduledValues(t); m.g.gain.setValueAtTime(m.g.gain.value, t); m.g.gain.exponentialRampToValueAtTime(.0001, t + d);
+      if (suave) { // 'suave': o volume cai devagar e o som vai ficando abafado (como se afastasse), sem mudar a altura
+        m.fl.frequency.cancelScheduledValues(t); m.fl.frequency.setValueAtTime(m.fl.frequency.value, t); m.fl.frequency.exponentialRampToValueAtTime(420, t + d);
+      }
       if (fita) { // parada de fita: a rotação cai e o som abafa
         m.src.playbackRate.setValueAtTime(1, t); m.src.playbackRate.exponentialRampToValueAtTime(.45, t + d);
         m.fl.frequency.cancelScheduledValues(t); m.fl.frequency.setValueAtTime(18000, t); m.fl.frequency.exponentialRampToValueAtTime(350, t + d);
@@ -319,6 +322,75 @@
     } catch {}
   }
   const musicaPara = (modo = 'fade') => musicaSai(modo, true);
+  /* trilha do MODO INFINITO (sintetizada, no canal da música, sem os filtros dos efeitos):
+     - "espaço": um tapete grave em Lá menor (dois serrotes desafinados + triângulos) num filtro que respira e vai abrindo,
+       um sub-grave, vento cósmico (ruído filtrado subindo devagar) e brilhos de um arpejo com eco longo;
+     - batida (quando não há música tocando): bumbo macio a 120 BPM a partir de ~1 s, com um chimbal bem baixinho.
+     Com a música do OVERCLOCK seguindo (jornada), toca só o vento e o sub-grave, para não brigar com ela.
+     ambPara(d) desliga num fade de d segundos; ela também se desliga sozinha depois de 'dur'. */
+  let ambAtual = null;
+  function ambPara(d = 1.6) {
+    const m = ambAtual; ambAtual = null; if (!m || !ac) return;
+    try {
+      const t = ac.currentTime;
+      m.out.gain.cancelScheduledValues(t); m.out.gain.setValueAtTime(Math.max(.0001, m.out.gain.value), t); m.out.gain.exponentialRampToValueAtTime(.0001, t + d);
+      m.lp?.frequency.cancelScheduledValues(t); m.lp?.frequency.setValueAtTime(m.lp.frequency.value, t); m.lp?.frequency.exponentialRampToValueAtTime(220, t + d);
+      m.nos.forEach((o) => { try { o.stop(t + d + .1); } catch {} });
+      setTimeout(() => { try { m.out.disconnect(); } catch {} }, (d + .3) * 1000);
+    } catch {}
+  }
+  function ambInf({ dur = 5.5, cheia = true } = {}) {
+    ambPara(.3);
+    const a = audio(); if (!a || !musBus) return;
+    try {
+      const t0 = a.currentTime + .05, fim = t0 + dur + 3, nos = [];
+      const out = a.createGain(); out.gain.setValueAtTime(.0001, t0); out.gain.exponentialRampToValueAtTime(cheia ? .55 : .4, t0 + 1.1); out.connect(musBus);
+      const osc = (f, tipo, dest, quando = t0) => { const o = a.createOscillator(); o.type = tipo; o.frequency.value = f; o.connect(dest); o.start(quando); o.stop(fim); nos.push(o); return o; };
+      // eco espacial (com o retorno abafado, para não ficar estridente)
+      const dl = a.createDelay(1), fb = a.createGain(), dlf = a.createBiquadFilter();
+      dl.delayTime.value = .375; fb.gain.value = .42; dlf.type = 'lowpass'; dlf.frequency.value = 1800;
+      dl.connect(dlf); dlf.connect(fb); fb.connect(dl); dlf.connect(out);
+      // sub-grave que pulsa devagar
+      const sg = a.createGain(); sg.gain.value = .07; sg.connect(out); osc(55, 'sine', sg);
+      const sl = a.createGain(); sl.gain.value = .03; sl.connect(sg.gain); osc(.5, 'sine', sl);
+      // vento cósmico: ruído num passa-banda que sobe devagar
+      if (!ruidoBuf) { ruidoBuf = a.createBuffer(1, a.sampleRate, a.sampleRate); const x = ruidoBuf.getChannelData(0); for (let k = 0; k < x.length; k++) x[k] = Math.random() * 2 - 1; }
+      const ns = a.createBufferSource(), nf = a.createBiquadFilter(), ng = a.createGain();
+      ns.buffer = ruidoBuf; ns.loop = true; nf.type = 'bandpass'; nf.Q.value = 2.5;
+      nf.frequency.setValueAtTime(220, t0); nf.frequency.exponentialRampToValueAtTime(1300, t0 + dur);
+      ng.gain.value = .05; ns.connect(nf); nf.connect(ng); ng.connect(out); ng.connect(dl); ns.start(t0); ns.stop(fim); nos.push(ns);
+      let lp = null;
+      if (cheia) {
+        // tapete em Lá menor, num filtro que respira e vai abrindo
+        lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 3;
+        lp.frequency.setValueAtTime(260, t0); lp.frequency.exponentialRampToValueAtTime(1500, t0 + dur * .85);
+        const pg = a.createGain(); pg.gain.value = .045; lp.connect(pg); pg.connect(out); pg.connect(dl);
+        const lg = a.createGain(); lg.gain.value = 180; lg.connect(lp.frequency); osc(.3, 'sine', lg);
+        [[110, 'sawtooth'], [110.7, 'sawtooth'], [164.8, 'triangle'], [220, 'triangle'], [261.6, 'sine']].forEach(([f, ti]) => osc(f, ti, lp));
+        // brilhos: arpejo suave (região média) que vai para o eco
+        const ARP = [440, 523.3, 659.3, 523.3, 587.3, 440, 659.3, 784];
+        for (let k = 0, tt = t0 + .6; tt < t0 + dur - .3; k++, tt += .75) {
+          const g = a.createGain(); g.gain.setValueAtTime(.0001, tt); g.gain.exponentialRampToValueAtTime(.035, tt + .02); g.gain.exponentialRampToValueAtTime(.0001, tt + .7);
+          g.connect(out); g.connect(dl); osc(ARP[k % ARP.length], 'triangle', g, tt);
+        }
+        // batida: bumbo macio a 120 BPM e chimbal bem baixo nos contratempos, entrando aos poucos
+        for (let k = 0, tt = t0 + 1.05; tt < t0 + dur - .2; k++, tt += .5) {
+          const kv = Math.min(1, .45 + k * .08);
+          const kg = a.createGain(); kg.gain.setValueAtTime(.0001, tt); kg.gain.exponentialRampToValueAtTime(.5 * kv, tt + .006); kg.gain.exponentialRampToValueAtTime(.0001, tt + .32); kg.connect(out);
+          const ko = osc(130, 'sine', kg, tt); ko.frequency.setValueAtTime(130, tt); ko.frequency.exponentialRampToValueAtTime(42, tt + .16);
+          if (k >= 2) {
+            const h = a.createBufferSource(), hf = a.createBiquadFilter(), hg = a.createGain(), th = tt + .25;
+            h.buffer = ruidoBuf; hf.type = 'bandpass'; hf.frequency.value = 4200; hf.Q.value = 1.2;
+            hg.gain.setValueAtTime(.0001, th); hg.gain.exponentialRampToValueAtTime(.012 * kv, th + .004); hg.gain.exponentialRampToValueAtTime(.0001, th + .07);
+            h.connect(hf); hf.connect(hg); hg.connect(out); h.start(th); h.stop(th + .1); nos.push(h);
+          }
+        }
+      }
+      const m = { out, lp, nos };
+      ambAtual = m;
+      setTimeout(() => { if (ambAtual === m) ambPara(1.2); }, (dur + 1.5) * 1000); // segurança: não fica tocando se algo der errado
+    } catch {}
+  }
   /* controles deslizantes de volume (música e efeitos), usados na tela inicial e na pausa */
   const volLinha = (k, nome, v) => { const p = Math.round(v * 100); return `<label class="oc-vl"><span class="oc-vl-t"><b>${nome}</b><output>${p}%</output></span><input type="range" min="0" max="100" step="5" value="${p}" data-vol="${k}" aria-label="Volume da ${nome.toLowerCase()}" style="--p:${p}%"></label>`; };
   const volHTML = () => `<div class="oc-vols">${volLinha('mus', 'Música', volMus)}${volLinha('fx', 'Efeitos', volFx)}</div>${qualHTML()}`;
@@ -667,7 +739,7 @@
     };
     const tickVidas = setInterval(() => vivo && pintaVidas(), 1000);
     const vidasChip = () => { const v = V(); return `<button type="button" class="oc-vidas${v.n < 1 ? ' zero' : ''}" data-vidas data-a="vidas" aria-label="Vidas e loja"><span class="oc-heart">${ico('vida')}<b data-vn>${v.n}</b></span><small data-vt>${vidaTxt(v)}</small></button>`; };
-    const sair = () => { vivo = false; calado = false; timers.forEach(clearTimeout); clearInterval(tickVidas); SOM.motor(false); musicaPara(); document.removeEventListener('visibilitychange', visivel); document.body.classList.remove('cd-open'); jogo?.stop(); if (!location.hash.startsWith('#informatica/jogo-') && topoOriginal) { if (meta && topoOriginal.meta) meta.content = topoOriginal.meta; document.documentElement.style.backgroundColor = topoOriginal.bg; topoOriginal = null; } };
+    const sair = () => { vivo = false; calado = false; timers.forEach(clearTimeout); clearInterval(tickVidas); SOM.motor(false); musicaPara(); ambPara(.4); document.removeEventListener('visibilitychange', visivel); document.body.classList.remove('cd-open'); jogo?.stop(); if (!location.hash.startsWith('#informatica/jogo-') && topoOriginal) { if (meta && topoOriginal.meta) meta.content = topoOriginal.meta; document.documentElement.style.backgroundColor = topoOriginal.bg; topoOriginal = null; } };
     window.addEventListener('hashchange', sair, { once: true });
     /* gesto de voltar do celular (deslizar da borda da tela / botão voltar do Android) durante a partida:
        ao começar uma fase entra uma "guarda" no histórico (mesmo endereço). Se o gesto acontece no meio da
@@ -781,14 +853,17 @@
           </g>
           <g fill="#7ff0ff" opacity="0">${pino}<animate attributeName="opacity" values="0;0;1;0;0" keyTimes="0;.37;.44;.7;1" dur="${d}" begin="${b}s" repeatCount="indefinite"/></g>`;
       }).join('');
+      /* o degradê cromado usa as coordenadas da logo (userSpaceOnUse), não a caixa do texto: no Safari do iPhone a caixa
+         era medida antes de esticar o texto (textLength), e o "K" ficava fora dela, sem o degradê (parecia apagado) */
       const TX = 'x="44" y="118" textLength="330" lengthAdjust="spacingAndGlyphs"';
       return `
         <div class="oc-logo oc-logo2${big ? ' big' : ''}" role="img" aria-label="Overclock Match">
           <svg viewBox="-6 24 416 196" aria-hidden="true" focusable="false">
             <defs>
-              <linearGradient id="${u}c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".36" stop-color="#cdf3ff"/><stop offset=".5" stop-color="#7cc8ff"/><stop offset=".51" stop-color="#3b5bff"/><stop offset=".66" stop-color="#7a3df0"/><stop offset=".8" stop-color="#ff5a3c"/><stop offset="1" stop-color="#ffad2e"/></linearGradient>
+              <linearGradient id="${u}c" gradientUnits="userSpaceOnUse" x1="0" y1="61" x2="0" y2="135.4"><stop offset="0" stop-color="#fff"/><stop offset=".36" stop-color="#cdf3ff"/><stop offset=".5" stop-color="#7cc8ff"/><stop offset=".51" stop-color="#3b5bff"/><stop offset=".66" stop-color="#7a3df0"/><stop offset=".8" stop-color="#ff5a3c"/><stop offset="1" stop-color="#ffad2e"/></linearGradient>
               <linearGradient id="${u}gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6c8"/><stop offset=".5" stop-color="#ffd24a"/><stop offset=".51" stop-color="#f5a10f"/><stop offset="1" stop-color="#ffcf4d"/></linearGradient>
               <linearGradient id="${u}hot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1b8"/><stop offset=".3" stop-color="#ffc233"/><stop offset=".5" stop-color="#ff9a00"/><stop offset=".51" stop-color="#ff6a00"/><stop offset="1" stop-color="#ff4d00"/></linearGradient>
+              <linearGradient id="${u}hotT" gradientUnits="userSpaceOnUse" x1="0" y1="161.1" x2="0" y2="197.1"><stop offset="0" stop-color="#fff1b8"/><stop offset=".3" stop-color="#ffc233"/><stop offset=".5" stop-color="#ff9a00"/><stop offset=".51" stop-color="#ff6a00"/><stop offset="1" stop-color="#ff4d00"/></linearGradient>
               <linearGradient id="${u}chip" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b1460"/><stop offset="1" stop-color="#140934"/></linearGradient>
               <radialGradient id="${u}nucleo"><stop offset="0" stop-color="#ff7a2f"/><stop offset=".55" stop-color="#ff5a3c" stop-opacity=".45"/><stop offset="1" stop-color="#ff5a3c" stop-opacity="0"/></radialGradient>
             </defs>
@@ -816,7 +891,7 @@
                 <rect x="122" y="150" width="164" height="52" rx="10" fill="url(#${u}chip)" stroke="#0a0626" stroke-width="4"/>
                 <rect x="128" y="156" width="152" height="40" rx="7" fill="none" stroke="#ffd24a" stroke-opacity=".7" stroke-width="1.5"/>
                 <circle cx="136" cy="164" r="2.6" fill="#ffd24a"/>
-                <text x="204" y="189" text-anchor="middle" font-size="30" textLength="126" lengthAdjust="spacingAndGlyphs" fill="url(#${u}hot)" stroke="#0a0626" stroke-width="5" paint-order="stroke">MATCH</text>
+                <text x="204" y="189" text-anchor="middle" font-size="30" textLength="126" lengthAdjust="spacingAndGlyphs" fill="url(#${u}hotT)" stroke="#0a0626" stroke-width="5" paint-order="stroke">MATCH</text>
               </g></g>
             </g></g>
           </svg>
@@ -1380,6 +1455,7 @@
         <i class="mi-flash" aria-hidden="true" style="--fl:${ms - 420}ms"></i>`, 'cd-s-inf' + (cont ? ' cont' : '') + (quieto ? ' quieto' : ''));
       requestAnimationFrame(() => s.classList.add('in'));
       SOM.decola?.();
+      ambInf({ dur: ms / 1000, cheia: !musica }); // com a música do OVERCLOCK ainda tocando, só o vento e o sub-grave por baixo
       later(() => SOM.frase?.(), cont ? 700 : 1300);
       later(() => SOM.sobe?.(), ms - 450);
       /* barra de carregamento: o número sobe junto com a barra e a frase muda pelo caminho */
@@ -2099,7 +2175,8 @@
         const n = await J.hall.sortear(COD, FASES.length);
         if (!(n >= 1 && n <= FASES.length) || !vivo) return;
         if (!continua || !jornada.n) jornada = { n: 1, bytes: 0 };
-        SOM.entrar(); musicaPara('jogar'); iniciar(n, true);
+        SOM.entrar(); if (!continua) musicaPara('suave'); // na jornada a música do OVERCLOCK segue até a fase começar
+        iniciar(n, true);
       } catch (e) {
         const foraDoMapa = !dev.querySelector('.cd-s-map');
         const { m, fecha } = modal(`<h3>Ops!</h3><p>${esc(e.message || 'Não deu para abrir a fase. Tente de novo.')}</p><button type="button" class="cd-btn" data-x>Entendi</button>`, foraDoMapa ? 'fixo' : '');
@@ -2220,7 +2297,8 @@
     function partida(n, extra = null, comVida = false, inf = false) {
       calado = false; // nada de silêncio herdado de um TURBO
       let vidaVolta = comVida; // a vida gasta para começar volta quando vence
-      musicaPara(); // durante a fase não tem música (se ainda houver alguma tocando, some num fade)
+      musicaPara(inf ? 'suave' : 'fade'); // durante a fase não tem música (se ainda houver alguma tocando, some num fade)
+      ambPara(1.9); // a trilha do MODO INFINITO some junto, abafando
       { const a = audio(); if (a) carregaMusica(a, 'oc'); } // deixa a do OVERCLOCK pronta para entrar sem atraso
       jogo?.stop();
       const lv = JSON.parse(JSON.stringify(FASES[n - 1])), z = ZONAS[lv.zona];
