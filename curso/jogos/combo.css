@@ -1171,9 +1171,10 @@ body.cd-open .cd-root { visibility: visible; }
 .oc-swap-dots i { width: 6px; height: 6px; border-radius: 99px; background: rgba(255, 255, 255, .3); transition: width .3s, background .3s; }
 .oc-swap-dots i.on { width: 16px; background: #fde047; }
 .cd-go .oc-swap { animation: cdGoUp .45s cubic-bezier(.55, 0, .8, .4) both; }
-/* botão de sair, embaixo do Como jogar */
-.cd-s-menu .oc-exit { margin-top: 4px; }
-.cd-go .oc-exit { animation: cdGoDown .45s .1s cubic-bezier(.55, 0, .8, .4) both; }
+/* botão de sair: no canto de cima, ao lado do cartão do perfil (embaixo ele sumia nos celulares mais baixos) */
+.cd-s-menu .cd-menu { position: relative; min-height: 0; }
+.cd-s-menu .oc-exit { position: absolute; top: 2px; left: 10px; z-index: 5; width: 40px; height: 40px; border-radius: 13px; }
+.cd-go .oc-exit { animation: cdGoUp .45s cubic-bezier(.55, 0, .8, .4) both; }
 @media (prefers-reduced-motion: reduce) { .oc-swap, .oc-swap-in { animation: none; transition: none; } }
 .oc-face:not(.on) { pointer-events: none; }
 /* face de jogadas e objetivos (fase) */
@@ -2250,7 +2251,14 @@ body.cd-open .cd-root { visibility: visible; }
 .oce-logo .oc-logo { margin: 0; }
 @keyframes oceLogo { from { transform: scale(.4) rotate(-8deg); opacity: 0; } }
 .cd-go .oc-elenco { animation: cdGoUp .5s cubic-bezier(.55, 0, .8, .4) both; }
-@media (max-height: 740px) { .oc-elenco { height: 190px; } .oce-p.p1 { height: 240px; } .oce-p.p0, .oce-p.p2 { height: 190px; } .oce-logo { margin-top: -66px; } .oce-logo .oc-logo { scale: .9; } }
+/* tela inicial: o palco dos personagens encolhe sozinho quando a tela é baixa (até 120px), para o JOGAR
+   e a fileira de botões sempre caberem; os personagens acompanham a altura do palco */
+.cd-s-menu .oc-elenco { flex: 0 1 230px; height: auto; min-height: 120px; }
+.cd-s-menu .oce-p.p1 { height: 126%; }
+.cd-s-menu .oce-p.p0, .cd-s-menu .oce-p.p2 { height: 100%; }
+.cd-s-menu .oce-p.p1 img { height: 145%; }
+.cd-s-menu .oce-p.p0 img, .cd-s-menu .oce-p.p2 img { height: 156%; }
+@media (max-height: 740px) { .cd-s-menu .cd-menu { gap: 10px; padding-bottom: 9%; } .cd-s-menu .oc-swap { margin-bottom: 10px; } .cd-s-menu .cd-menu-row { margin-top: 0; } .cd-s-menu .oce-logo { margin-top: -66px; } .cd-s-menu .oce-logo .oc-logo { scale: .9; } }
 @media (prefers-reduced-motion: reduce) { .oce-raios, .oce-luz, .oce-p, .oce-p img, .oce-sp, .oce-logo { animation: none !important; } }
 
 /* com personagem equipado, as outras faces (perfil e saldo) viram cartões no mesmo estilo do banner */
