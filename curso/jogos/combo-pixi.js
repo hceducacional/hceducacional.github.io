@@ -31,8 +31,12 @@
   const fraco = () => (navigator.deviceMemory && navigator.deviceMemory <= 2) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2);
   const calmo = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const baixa = () => { const q = lerQ(); return q === 'baixa' || (q === 'auto' && (autoBaixa || fraco())); };
-  const trava30 = () => (lerQ() === 'baixa' ? 30 : 0); // o automático nunca trava os quadros (deixava as animações "pesadas")
-  const resolucao = () => (baixa() ? 1 : Math.min(2, window.devicePixelRatio || 1));
+  /* quadros por segundo do tabuleiro (para não esquentar o celular): 60 enquanto algo se mexe de verdade
+     (peças caindo, efeitos, partículas) e 30 quando está parado esperando a jogada, só com as peças "respirando";
+     em telas de 90/120 Hz também fica no máximo em 60. Na qualidade Baixa: 30 e 20. */
+  const fpsDe = (ativo) => (lerQ() === 'baixa' ? (ativo ? 30 : 20) : (ativo ? 60 : 30));
+  // resolução: Alta usa até 2x; o automático usa até 1,5x (quase igual na tela do celular e bem mais leve)
+  const resolucao = () => (baixa() ? 1 : Math.min(lerQ() === 'alta' ? 2 : 1.5, window.devicePixelRatio || 1));
   const ouvintes = new Set();
   function setQualidade(q) {
     try { localStorage.setItem(QK, q); if (q !== 'auto') sessionStorage.removeItem(QK_AUTO); } catch {}
@@ -239,7 +243,9 @@
         camBlocos.addChild(k); saidas.push(k);
       }
     }
-    laços.add((dt, t) => { if (baixa()) return true; saidas.forEach((k, i) => { k.y = k.by + Math.sin(t / 160 + i * .6) * 3; }); blocos.forEach((k) => { if (k.w && !k.hack) { const q = Math.sin(t / 255 + k.x * .01); k.scale.set(1 + q * .05, 1 - q * .05); } }); return true; });
+    /* as peças e as setas "respiram" (marcado como suave: não precisa de 60 quadros/s) */
+    const respira = (dt, t) => { if (baixa()) return true; saidas.forEach((k, i) => { k.y = k.by + Math.sin(t / 160 + i * .6) * 3; }); blocos.forEach((k) => { if (k.w && !k.hack) { const q = Math.sin(t / 255 + k.x * .01); k.scale.set(1 + q * .05, 1 - q * .05); } }); return true; };
+    respira.suave = true; laços.add(respira);
 
     /* ---------- partículas ---------- */
     const pool = [], vivas = [];
@@ -252,7 +258,7 @@
       camFx.addChild(s);
       vivas.push({ s, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v, vida, t: 0, g, giro, k0: k, arrasto });
     }
-    laços.add((dt) => {
+    const movePart = (dt) => {
       const sec = dt / 1000;
       for (let i = vivas.length - 1; i >= 0; i--) {
         const p = vivas[i]; p.t += dt;
@@ -262,7 +268,8 @@
         const k = p.t / p.vida; p.s.alpha = k < .6 ? 1 : 1 - (k - .6) / .4; p.s.scale.set(p.k0 * (1 - k * .55));
       }
       return true;
-    });
+    };
+    movePart.suave = true; laços.add(movePart); // as partículas contam pelo vivas.length
     function anel(x, y, cor, raio = U, ms = 420, largura = 10) {
       if (baixa()) return;
       const g = new P.Graphics(); g.circle(0, 0, 50).stroke({ width: largura, color: cor }); g.position.set(x, y); g.blendMode = 'add'; g.scale.set(.2); camFx.addChild(g);
@@ -399,6 +406,7 @@
         if (fxs.has('hack')) { tint = Math.floor(t / 100) % 2 ? 0x86efac : 0xffffff; jx = Math.floor(t / 100) % 2 ? 3 : -3; }
         if (rew) jx += Math.floor(t / 110) % 2 ? 4 : -4;
         if (sel || dica || fxs.size || rew) { osc.scale.set(s); osc.rotation = rot; osc.x = jx; if (fxs.size) { corpoS.tint = tint; luz.alpha = lz; } }
+        anima.suave = !(fxs.size || rew); // brilho, seleção e dica são suaves; efeitos rápidos pedem 60 quadros/s
         return true;
       }
       function liga() { if (temBrilho || sel || dica || fxs.size || rew) laços.add(anima); else laços.delete(anima); }
@@ -499,7 +507,7 @@
         poder.width = U * 2.2; poder.height = M.R * U * 1.6; camBrilho.addChild(poder);
         const p = poder; laços.add((dt, t) => { if (p.destroyed) return false; p.x = ((Math.sin(t / 700) + 1) / 2) * M.C * U; p.y = M.R * U / 2; return true; });
       },
-      qualidade() { app.ticker.maxFPS = trava30(); B.medir(cell); }, // 30 quadros/s só quando o jogador escolhe Baixa
+      qualidade() { app.ticker.maxFPS = fpsDe(true); B.medir(cell); },
       destroy() {
         vivo = false; ouvintes.delete(B.qualidade); app.ticker.remove(passo); app.ticker.stop();
         tweens.length = 0; laços.clear();
@@ -524,9 +532,12 @@
         if (q >= 1) { tweens.splice(i, 1); t.ok(); }
       }
       laços.forEach((f) => { if (f(dt, tempo) === false) laços.delete(f); });
+      let ativo = tweens.length > 0 || vivas.length > 0;
+      if (!ativo) for (const f of laços) if (!f.suave) { ativo = true; break; }
+      const quer = fpsDe(ativo); if (app.ticker.maxFPS !== quer) app.ticker.maxFPS = quer;
       // automático: 3 janelas seguidas de 2 s abaixo de 30 quadros/s passam para a qualidade baixa.
       // Travadas isoladas (um quadro de mais de 200 ms: troca de aba, carregamento) não contam.
-      if (lerQ() === 'auto' && !autoBaixa && !document.hidden && tk.deltaMS < 200) {
+      if (ativo && lerQ() === 'auto' && !autoBaixa && !document.hidden && tk.deltaMS < 200) { // só mede com algo se mexendo (parado fica em 30 de propósito)
         janela += tk.deltaMS; quadros++;
         if (janela >= 2000) {
           const fps = (quadros * 1000) / janela; janela = 0; quadros = 0;
@@ -534,7 +545,7 @@
         }
       }
     }
-    app.ticker.add(passo); app.ticker.maxFPS = trava30(); app.ticker.start();
+    app.ticker.add(passo); app.ticker.maxFPS = fpsDe(true); app.ticker.start();
     return B;
   }
 

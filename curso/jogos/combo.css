@@ -619,7 +619,8 @@ body.cd-open { overflow: hidden; }
   background: linear-gradient(180deg, #fde047 0%, #fb923c 48%, #f43f5e 100%);
   box-shadow: inset 0 3px 0 rgba(255, 255, 255, .6), inset 0 -6px 0 rgba(120, 20, 40, .35), 0 0 0 3px #1e0838, 0 7px 0 3px #1e0838, 0 18px 34px rgba(244, 63, 94, .45); }
 .cd-btn.oc-play::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .7), transparent); animation: ocShine 2.8s ease-in-out infinite; }
-@keyframes ocShine { 0%, 50% { left: -60%; } 100% { left: 130%; } }
+@keyframes ocShine { 0%, 50% { translate: 0 0; } 100% { translate: 475% 0; } } /* = left -60% → 130% (largura 40%), só com movimento */
+@keyframes ocShineF { 0%, 50% { translate: 0 0; } 100% { translate: 567% 0; } } /* faixa do Hall: largura 30%, left -40% → 130% */
 .cd-btn.oc-play:active { transform: skewX(-6deg) translateY(4px); box-shadow: inset 0 3px 0 rgba(255, 255, 255, .6), inset 0 -4px 0 rgba(120, 20, 40, .35), 0 0 0 3px #1e0838, 0 3px 0 3px #1e0838; }
 .oc-play-ic { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: #1e0838; color: #fde047; box-shadow: 0 0 0 3px rgba(255, 255, 255, .5); }
 .oc-play-ic svg { width: 22px !important; height: 22px !important; margin-left: 3px; }
@@ -1133,9 +1134,11 @@ body.cd-open .cd-root { visibility: visible; }
 .ocbd-nv small { font-size: 7.5px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; }
 .ocbd-bar { position: relative; flex: 1; height: 9px; border-radius: 99px; background: rgba(0, 0, 0, .45); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); overflow: hidden; }
 .ocbd-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: inherit; background: linear-gradient(90deg, #fde047, #fb923c, #ec4899); box-shadow: 0 0 10px rgba(251, 146, 60, .7); transform-origin: 0 50%; animation: ocbdBar 1s .5s cubic-bezier(.3, .8, .3, 1) both; }
-.ocbd-bar i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .5), transparent); background-size: 50% 100%; background-repeat: no-repeat; animation: ocbdBarShine 2s 1.6s linear infinite; }
+.ocbd-bar i { overflow: hidden; }
+.ocbd-bar i::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 50%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .5), transparent); translate: -100% 0; animation: ocbdBarShine 2s 1.6s linear infinite; }
 @keyframes ocbdBar { from { transform: scaleX(0); } }
-@keyframes ocbdBarShine { from { background-position: -100% 0; } to { background-position: 250% 0; } }
+@keyframes ocbdBarShine { from { translate: -100% 0; } to { translate: 250% 0; } }
+@keyframes ocLbarShine { from { translate: -150% 0; } to { translate: 375% 0; } }
 .ocbd-xp { font-size: 10.5px; font-weight: 700; color: rgba(255, 255, 255, .65); }
 .cd-go .oc-badge { animation: cdGoUp .45s cubic-bezier(.55, 0, .8, .4) both; }
 @media (prefers-reduced-motion: reduce) { .oc-badge, .ocbd-shine, .ocbd-medal, .ocbd-bar i, .ocbd-bar i::after { animation: none; } }
@@ -1299,7 +1302,8 @@ body.cd-open .cd-root { visibility: visible; }
   background: rgba(0, 0, 0, .5); box-shadow: inset 0 2px 3px rgba(0, 0, 0, .5), 0 0 0 1.5px rgba(255, 255, 255, .12); }
 .cd-lbar .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: inherit; transition: width .6s cubic-bezier(.2, .8, .2, 1);
   background: linear-gradient(180deg, #fff7c2, #fde047 45%, #f59e0b); box-shadow: 0 0 12px rgba(253, 224, 71, .8); }
-.cd-lbar .fill::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .7), transparent) no-repeat; background-size: 40% 100%; animation: ocbdBarShine 2.4s linear infinite; }
+.cd-lbar .fill { overflow: hidden; }
+.cd-lbar .fill::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 40%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .7), transparent); translate: -150% 0; animation: ocLbarShine 2.4s linear infinite; }
 .cd-lbar .cd-sm { top: 50%; width: 30px; height: 30px; }
 .cd-lbar .cd-sm.rk { width: 36px; height: 36px; }
 .cd-s-game.monta .cd-lbar .trk { animation: mtLin .6s cubic-bezier(.4, 0, .2, 1) .15s both; }
@@ -1886,8 +1890,9 @@ body.cd-open .cd-root { visibility: visible; }
 @keyframes ochPc { 45% { scale: 1.35; translate: 0 -3px; } }
 .och-trk { position: relative; flex: 1; min-width: 0; height: 9px; border-radius: 99px; overflow: hidden; background: rgba(10, 6, 30, .55); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .45), 0 0 0 1px rgba(255, 255, 255, .12); }
 .och-fill { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--h2), var(--h1)); box-shadow: 0 0 8px var(--h1); transition: width .5s cubic-bezier(.3, 1.2, .5, 1); }
-.och-fill::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .65), transparent) no-repeat; background-size: 45% 100%; animation: ochBrilho 1.6s linear infinite; }
-@keyframes ochBrilho { from { background-position: -120% 0; } to { background-position: 220% 0; } }
+.och-fill { overflow: hidden; }
+.och-fill::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 45%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .65), transparent); translate: -147% 0; animation: ochBrilho 1.6s linear infinite; }
+@keyframes ochBrilho { from { translate: -147% 0; } to { translate: 269% 0; } }
 .och-n { flex: none; min-width: 32px; text-align: right; font-size: 10px; font-weight: 900; font-variant-numeric: tabular-nums; color: #fff; }
 
 /* personagem saindo por cima do banner (corta só embaixo) */
@@ -2464,7 +2469,7 @@ body.cd-open .cd-root { visibility: visible; }
 .hf > * { position: relative; z-index: 1; }
 .hf-faixa { position: absolute !important; left: 22px; right: 22px; top: -9px; height: 16px; border-radius: 8px; overflow: hidden;
   background: repeating-linear-gradient(-45deg, #fcd34d 0 11px, #2b1405 11px 22px); box-shadow: 0 0 0 2px #1e0838, 0 3px 10px rgba(0, 0, 0, .4); }
-.hf-faixa::after { content: ""; position: absolute; top: 0; bottom: 0; width: 30%; left: -40%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .75), transparent); animation: ocShine 3.4s ease-in-out infinite; }
+.hf-faixa::after { content: ""; position: absolute; top: 0; bottom: 0; width: 30%; left: -40%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .75), transparent); animation: ocShineF 3.4s ease-in-out infinite; }
 .hf-fx { position: absolute !important; inset: 0; z-index: 0 !important; overflow: hidden; border-radius: inherit; pointer-events: none; }
 .hf-fx i { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #fff7c2; box-shadow: 0 0 8px 2px rgba(251, 191, 36, .8); animation: oceBrilho var(--d) var(--dl) ease-in-out infinite; }
 
@@ -3063,9 +3068,9 @@ body.cd-open .cd-root { visibility: visible; }
 .hb-luz { position: absolute; left: 0; top: 0; bottom: 0; width: calc(50px + var(--p) * (100% - 50px)); border-radius: inherit;
   background: linear-gradient(90deg, rgba(56, 189, 248, .05), rgba(56, 189, 248, .35) 70%, rgba(224, 242, 254, .6)); opacity: 0; transition: opacity .2s; }
 .hb-raio { position: absolute; left: 26px; right: 28px; top: 50%; height: 26px; width: calc(100% - 54px); translate: 0 -50%; overflow: visible;
-  clip-path: inset(-10px calc((1 - var(--p)) * 100%) -10px 0); filter: drop-shadow(0 0 4px #38bdf8) drop-shadow(0 0 10px #0ea5e9); }
-.hb-raio polyline { fill: none; stroke: #e0f2fe; stroke-width: 2.6; stroke-linejoin: round; vector-effect: non-scaling-stroke; animation: hbRaio .12s steps(2) infinite; }
-@keyframes hbRaio { 50% { stroke: #7dd3fc; stroke-width: 3.4; } }
+  clip-path: inset(-10px calc((1 - var(--p)) * 100%) -10px 0); filter: drop-shadow(0 0 4px #38bdf8) drop-shadow(0 0 10px #0ea5e9); animation: hbRaio .12s steps(2) infinite; }
+.hb-raio polyline { fill: none; stroke: #e0f2fe; stroke-width: 2.6; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+@keyframes hbRaio { 50% { opacity: .62; } }
 .hb-txt { position: absolute; left: 58px; right: 52px; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; gap: 6px;
   font-size: 12.5px; font-weight: 800; letter-spacing: .01em; color: rgba(255, 255, 255, .78); white-space: nowrap; overflow: hidden; pointer-events: none;
   opacity: calc(1 - var(--p) * 2.5); transition: opacity .3s; }
@@ -3404,3 +3409,18 @@ nav.cd-dock .dk-breve { top: 4px; background: linear-gradient(180deg, #c4b5fd, #
 /* pulou: o que entra na tela de pontuação aparece de uma vez */
 .hfr.pulou .cd-sheet * { transition-duration: 0s !important; }
 @media (prefers-reduced-motion: reduce) { .cd-turbo .tb-ic, .cd-turbo.liga, .cd-turbo.liga * { animation-duration: .01s !important; } .tbfx-linhas, .tbfx-onda, .tbfx-t { display: none; } }
+
+/* ---------- logo nova "Overclock Match" (SVG, ver logoOC em combo.js) ----------
+   fonte Russo One guardada no site (licença OFL), para a logo ficar igual em todos os aparelhos */
+@font-face { font-family: "HC Russo One"; src: url("../../assets/fonts/russo-one.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: block; }
+.oc-logo.oc-logo2 { display: block; rotate: 0deg; width: min(330px, 86vw); margin: 4px auto 2px; line-height: 0; }
+.oc-logo.oc-logo2.big { width: min(356px, 92vw); }
+.oc-logo2 svg { display: block; width: 100%; height: auto; overflow: visible; }
+.cd-load .oc-logo2 { margin-bottom: 14px; }
+/* momento OVERCLOCK: a logo cai com o tranco de sempre; o MATCH salta logo depois */
+.ocx-logo .oc-logo2 { scale: 1.08; }
+.ocx-logo .ocl-match { transform-box: fill-box; transform-origin: 70% 50%; animation: ocxMatch .45s .7s cubic-bezier(.3, 1.8, .5, 1) both; }
+@media (prefers-reduced-motion: reduce) { .ocx-logo .ocl-match { animation: none; } }
+
+/* economia: animação repetida fora da tela fica pausada (combo.js marca com .cd-fora) */
+.cd-fora, .cd-fora::before, .cd-fora::after { animation-play-state: paused !important; }

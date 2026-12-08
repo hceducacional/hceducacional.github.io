@@ -598,6 +598,27 @@
     };
     const ro = window.ResizeObserver ? new ResizeObserver(ajustaEscala) : null;
     ro?.observe(root); ajustaEscala();
+    /* economia: animações que repetem para sempre (brilhos, raios, enfeites do mapa, Hall da Fama, elenco)
+       ficam pausadas enquanto estão fora da tela e voltam quando aparecem. Um olhar a cada 2,5 s pega
+       os elementos novos de cada tela; a logo (SVG) também para as animações dela quando sai da tela. */
+    if (window.IntersectionObserver) {
+      const vistos = new Set();
+      const io = new IntersectionObserver((es) => es.forEach((e) => {
+        const el = e.target, fora = !e.isIntersecting;
+        if (el.tagName === 'svg' && el.pauseAnimations) { if (fora) el.pauseAnimations(); else el.unpauseAnimations(); }
+        else el.classList.toggle('cd-fora', fora);
+      }), { rootMargin: '60px' });
+      const olha = () => {
+        if (!root.isConnected) { clearInterval(tOlha); io.disconnect(); vistos.clear(); return; }
+        vistos.forEach((el) => { if (!el.isConnected) { io.unobserve(el); vistos.delete(el); } });
+        root.getAnimations?.({ subtree: true }).forEach((an) => {
+          const el = an.effect?.target;
+          if (el && !vistos.has(el) && an.effect.getTiming().iterations === Infinity) { vistos.add(el); io.observe(el); }
+        });
+        root.querySelectorAll('.oc-logo2 svg').forEach((el) => { if (!vistos.has(el)) { vistos.add(el); io.observe(el); } });
+      };
+      const tOlha = setInterval(olha, 2500); setTimeout(olha, 900);
+    }
     // medidas da tela (getBoundingClientRect) já vêm na escala; para posicionar dentro do jogo, divide por ela
     const escTela = () => parseFloat(root.style.getPropertyValue('--oc-s')) || 1;
     document.body.classList.add('cd-open');
@@ -705,13 +726,86 @@
       const t = i % 6;
       return `<i class="cd-fl img" style="--x:${(i * 37) % 100}%;--d:${7 + (i % 5) * 1.7}s;--dl:${-(i * 1.3)}s;--s:${.6 + (i % 4) * .18}">${pecaImg(t)}</i>`;
     }).join('');
-    /* logo "Overclock Match": OVERCLOCK em itálico pesado com linhas de velocidade e um raio,
-       e MATCH numa placa com as peças 3D ao lado */
-    const logoOC = (big) => `
-        <div class="oc-logo${big ? ' big' : ''}" role="img" aria-label="Overclock Match">
-          <div class="oc-top"><i class="oc-speed" aria-hidden="true"><b></b><b></b><b></b></i><span class="oc-word"><span class="oc-s">OVERCLOCK</span><span class="oc-f">OVERCLOCK</span><span class="oc-g">OVERCLOCK</span></span></div>
-          <div class="oc-bottom"><img class="oc-pc l" src="${IMG3D(2)}" alt=""><span class="oc-match"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4 13.5h6.5L9 22l10-12h-6.6z"/></svg>MATCH</span><img class="oc-pc r" src="${IMG3D(1)}" alt=""></div>
+    /* logo "Overclock Match" (SVG, desenhada em referencias/logo-overclock/propostas.html):
+       OVERCLOCK cromado (azul em cima, esquentando para laranja embaixo) dentro de uma moldura de processador
+       com borda laranja e pinos dourados; luzes entram pelos pinos de cima e da esquerda; dois tubos levam um
+       fluido laranja até o chip MATCH, que brilha ao recebê-lo. Fonte Russo One guardada no site (combo.css).
+       Gráficos em "Baixa": a mesma logo, parada (sem as animações nem os brilhos que andam).
+       Leve para o celular: nenhum desfoque (os brilhos são contornos transparentes) e só 6 luzes andando. */
+    let ocLogoN = 0;
+    const logoOC = (big) => {
+      const u = `ocl${++ocLogoN}-`, vivo = !window.HC_comboPixi?.baixa?.();
+      const A = (s) => (vivo ? s : '');
+      const tubos = [['M95 144 V154.5 l13.5 13.5 H229', 151, 0], ['M71 144 V176 l10 10 H229', 195, .25]].map(([d, len, at]) => `
+        <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="${d}" stroke="#ff7a00" stroke-opacity=".28" stroke-width="17" stroke-dasharray="${len} ${len}" stroke-dashoffset="${vivo ? len : 0}">${A(`<animate attributeName="stroke-dashoffset" from="${len}" to="0" dur="1.3s" begin="${at}s" fill="freeze"/>`)}</path>
+          <path d="${d}" stroke="#0a0626" stroke-width="11"/><path d="${d}" stroke="#2a1660" stroke-width="7.5"/>
+          <path d="${d}" stroke="#ff7a00" stroke-width="5" stroke-dasharray="${len} ${len}" stroke-dashoffset="${vivo ? len : 0}">${A(`<animate attributeName="stroke-dashoffset" from="${len}" to="0" dur="1.3s" begin="${at}s" fill="freeze"/>`)}</path>
+          <g opacity="${vivo ? 0 : 1}">${A(`<animate attributeName="opacity" from="0" to="1" dur=".3s" begin="${at + 1.2}s" fill="freeze"/>`)}
+            <path d="${d}" stroke="#ffd36b" stroke-width="2.6" stroke-dasharray="9 15">${A('<animate attributeName="stroke-dashoffset" values="0;-24" dur=".45s" repeatCount="indefinite"/>')}</path>
+            <path d="${d}" stroke="#fff" stroke-width="1.8" stroke-dasharray="0.1 37" opacity=".9">${A('<animate attributeName="stroke-dashoffset" values="0;-37.1" dur=".6s" repeatCount="indefinite"/>')}</path>
+          </g>
+          <path d="${d}" stroke="#fff" stroke-opacity=".28" stroke-width="1" transform="translate(0 -1.6)"/>
+        </g>`).join('');
+      const pinos = Array.from({ length: 14 }, (_, i) => `<rect x="${44 + i * 24}" y="52" width="6" height="10" rx="1.5"/><rect x="${44 + i * 24}" y="134" width="6" height="10" rx="1.5"/>`).join('')
+        + Array.from({ length: 5 }, (_, i) => `<rect x="20" y="${70 + i * 11}" width="10" height="6" rx="1.5"/><rect x="386" y="${70 + i * 11}" width="10" height="6" rx="1.5"/>`).join('');
+      /* trilhas finas chegando nos pinos de cima e da esquerda; com animação, uma luz corre por elas e o pino acende */
+      const LUZES = ['t1', 't4', 't7', 't10', 't13', 'l2']; // só estes pinos recebem a luz andando (leve para o celular)
+      const energia = [...Array.from({ length: 14 }, (_, i) => ['t', i]), ...Array.from({ length: 5 }, (_, i) => ['l', i])].map(([lado, i]) => {
+        const j = LUZES.indexOf(lado + i), b = (j * .4).toFixed(2), d = '2.4s', t = lado === 't';
+        const c = t ? 47 + i * 24 : 73 + i * 11, ini = t ? 40 - (i % 2) * 6 : 6 + (i % 2) * 6, fim = t ? 52 : 20;
+        const trilha = `<path d="${t ? `M${c} ${ini} V${fim}` : `M${ini} ${c} H${fim}`}" stroke="#38e1ff" stroke-opacity=".45" stroke-width="1.6" stroke-linecap="round"/>
+          <circle r="2" fill="#38e1ff" opacity=".6" cx="${t ? c : ini}" cy="${t ? ini : c}"/>`;
+        if (!vivo || j < 0) return trilha;
+        const pino = t ? `<rect x="${c - 5}" y="50" width="10" height="14" rx="3" opacity=".35"/><rect x="${c - 3}" y="52" width="6" height="10" rx="1.5"/>` : `<rect x="18" y="${c - 5}" width="14" height="10" rx="3" opacity=".35"/><rect x="20" y="${c - 3}" width="10" height="6" rx="1.5"/>`;
+        return `${trilha}
+          <g opacity="0"><circle r="4.5" cx="${t ? c : ini}" cy="${t ? ini : c}" fill="#38e1ff" opacity=".35"/><circle r="2.2" cx="${t ? c : ini}" cy="${t ? ini : c}" fill="#fff"/>
+            <animateTransform attributeName="transform" type="translate" values="0 0;${t ? `0 ${fim - ini}` : `${fim - ini} 0`};${t ? `0 ${fim - ini}` : `${fim - ini} 0`}" keyTimes="0;.4;1" dur="${d}" begin="${b}s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values="0;1;1;0;0" keyTimes="0;.08;.38;.42;1" dur="${d}" begin="${b}s" repeatCount="indefinite"/>
+          </g>
+          <g fill="#7ff0ff" opacity="0">${pino}<animate attributeName="opacity" values="0;0;1;0;0" keyTimes="0;.37;.44;.7;1" dur="${d}" begin="${b}s" repeatCount="indefinite"/></g>`;
+      }).join('');
+      const TX = 'x="44" y="118" textLength="330" lengthAdjust="spacingAndGlyphs"';
+      return `
+        <div class="oc-logo oc-logo2${big ? ' big' : ''}" role="img" aria-label="Overclock Match">
+          <svg viewBox="-6 24 416 196" aria-hidden="true" focusable="false">
+            <defs>
+              <linearGradient id="${u}c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".36" stop-color="#cdf3ff"/><stop offset=".5" stop-color="#7cc8ff"/><stop offset=".51" stop-color="#3b5bff"/><stop offset=".66" stop-color="#7a3df0"/><stop offset=".8" stop-color="#ff5a3c"/><stop offset="1" stop-color="#ffad2e"/></linearGradient>
+              <linearGradient id="${u}gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6c8"/><stop offset=".5" stop-color="#ffd24a"/><stop offset=".51" stop-color="#f5a10f"/><stop offset="1" stop-color="#ffcf4d"/></linearGradient>
+              <linearGradient id="${u}hot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1b8"/><stop offset=".3" stop-color="#ffc233"/><stop offset=".5" stop-color="#ff9a00"/><stop offset=".51" stop-color="#ff6a00"/><stop offset="1" stop-color="#ff4d00"/></linearGradient>
+              <linearGradient id="${u}chip" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b1460"/><stop offset="1" stop-color="#140934"/></linearGradient>
+              <radialGradient id="${u}nucleo"><stop offset="0" stop-color="#ff7a2f"/><stop offset=".55" stop-color="#ff5a3c" stop-opacity=".45"/><stop offset="1" stop-color="#ff5a3c" stop-opacity="0"/></radialGradient>
+            </defs>
+            <g transform="rotate(-3 200 115)"><g transform="translate(200 120) skewX(-8) translate(-200 -120)" font-family="'HC Russo One', 'Russo One', sans-serif" font-size="62" stroke-linejoin="round">
+              ${tubos}
+              <g fill="url(#${u}gold)" stroke="#0a0626" stroke-width="1.5"><rect x="221" y="162" width="10" height="12" rx="2"/><rect x="221" y="180" width="10" height="12" rx="2"/></g>
+              <rect x="30" y="60" width="356" height="74" rx="14" fill="none" stroke="#38e1ff" stroke-opacity=".12" stroke-width="22"/><rect x="30" y="60" width="356" height="74" rx="14" fill="none" stroke="#38e1ff" stroke-opacity=".2" stroke-width="12"/>
+              <g fill="url(#${u}gold)" stroke="#0a0626" stroke-width="1.4">${pinos}</g>
+              ${energia}
+              <rect x="30" y="60" width="356" height="74" rx="14" fill="#0a0626" stroke="#0a0626" stroke-width="10" transform="translate(0 7)"/>
+              <rect x="30" y="60" width="356" height="74" rx="14" fill="#0a0626" stroke="#0a0626" stroke-width="10"/>
+              <rect x="30" y="60" width="356" height="74" rx="14" fill="url(#${u}chip)" stroke="url(#${u}hot)" stroke-width="7.5"/>
+              <rect x="38" y="68" width="340" height="58" rx="8" fill="none" stroke="#ffd24a" stroke-opacity=".45" stroke-width="1.2"/>
+              <circle cx="44" cy="74" r="2.2" fill="#ffd24a"/>
+              <ellipse cx="208" cy="97" rx="160" ry="32" fill="url(#${u}nucleo)" opacity=".45">${A('<animate attributeName="opacity" values=".25;.6;.25" dur="1.6s" repeatCount="indefinite"/>')}</ellipse>
+              <text ${TX} fill="#0a0626" stroke="#0a0626" stroke-width="10" transform="translate(0 6)">OVERCLOCK</text>
+              <text ${TX} fill="#0a0626" stroke="#0a0626" stroke-width="8">OVERCLOCK</text>
+              <text ${TX} fill="#b2340f" transform="translate(0 5)">OVERCLOCK</text>
+              <text ${TX} fill="url(#${u}c)">OVERCLOCK</text>
+              <text ${TX} fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1">OVERCLOCK</text>
+              <g class="ocl-match"><g transform="translate(107 0)">
+                <g fill="url(#${u}gold)" stroke="#0a0626" stroke-width="1.5">${Array.from({ length: 7 }, (_, i) => `<rect x="${142 + i * 20}" y="142" width="8" height="12" rx="2"/><rect x="${142 + i * 20}" y="198" width="8" height="12" rx="2"/>`).join('')}</g>
+                <g fill="none" stroke="#ff7a00" opacity="${vivo ? 0 : .5}"><rect x="122" y="150" width="164" height="52" rx="10" stroke-width="26" stroke-opacity=".12"/><rect x="122" y="150" width="164" height="52" rx="10" stroke-width="16" stroke-opacity=".18"/><rect x="122" y="150" width="164" height="52" rx="10" stroke-width="8" stroke-opacity=".3"/>${A('<animate attributeName="opacity" from="0" to=".45" dur=".6s" begin="1.4s" fill="freeze"/><animate attributeName="opacity" values=".45;1;.45" keyTimes="0;.5;1" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1" dur="2.4s" begin="2s" repeatCount="indefinite"/>')}</g>
+                <rect x="122" y="150" width="164" height="52" rx="10" fill="#0a0626" transform="translate(0 6)"/>
+                <rect x="122" y="150" width="164" height="52" rx="10" fill="url(#${u}chip)" stroke="#0a0626" stroke-width="4"/>
+                <rect x="128" y="156" width="152" height="40" rx="7" fill="none" stroke="#ffd24a" stroke-opacity=".7" stroke-width="1.5"/>
+                <circle cx="136" cy="164" r="2.6" fill="#ffd24a"/>
+                <text x="204" y="189" text-anchor="middle" font-size="30" textLength="126" lengthAdjust="spacingAndGlyphs" fill="url(#${u}hot)" stroke="#0a0626" stroke-width="5" paint-order="stroke">MATCH</text>
+              </g></g>
+            </g></g>
+          </svg>
         </div>`;
+    };
     /* distintivo do jogador na tela inicial: foto com a medalha da patente, nome, patente (nas cores da
        família) e o nível da plataforma com a barra de XP até o próximo nível */
     const nf = (v) => Math.round(v).toLocaleString('pt-BR');
