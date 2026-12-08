@@ -3466,8 +3466,12 @@ nav.cd-dock .dk-breve { top: 4px; background: linear-gradient(180deg, #c4b5fd, #
 .cd-scr.cd-s-menu > .oc-exit { position: absolute !important; z-index: 8 !important; top: calc(var(--oc-topo) + 14px); left: 12px; width: 40px; height: 40px; border-radius: 13px; } /* !important: a regra .cd-scr > :not(...) forçava relative */
 .cd-s-menu .cd-menu { padding-top: calc(var(--oc-topo) + 30px); }
 
-/* tela inicial: o brilho colorido do personagem do meio fica no <span> (por fora da máscara que esfuma a imagem,
-   que cortava o brilho em cima da cabeça); o balanço passa para o span (translate), assim o brilho não é redesenhado */
-.cd-s-menu .oce-p.p1 { filter: drop-shadow(0 0 16px color-mix(in srgb, var(--c1) 60%, transparent)); animation: oceVemC .8s cubic-bezier(.3, 1.4, .5, 1) both, oceBobC 3.2s 1.8s ease-in-out infinite; }
-.cd-s-menu .oce-p.p1 img { filter: drop-shadow(0 12px 16px rgba(0, 0, 0, .55)); animation: none; }
-@keyframes oceBobC { 0%, 100% { translate: -50% 0; } 50% { translate: -50% -5px; } }
+.cd-s-menu .oce-p.p1 img { filter: none; } /* sem brilho nem sombra: a máscara que esfuma a imagem cortava os dois nas laterais, em linha reta por cima dos vizinhos */
+
+/* ícone de play dos botões JOGAR/PRÓXIMA/CONTINUAR: o círculo desfaz a inclinação do botão (antes ficava oval e torto)
+   e o triângulo fica no centro (o desenho já é deslocado para a direita, então sem margem extra); anel dourado e brilho */
+.cd-btn.oc-play .oc-play-ic { width: 44px; height: 44px; transform: skewX(6deg); color: #fff;
+  background: radial-gradient(circle at 34% 28%, #6d28d9 0%, #3b0f6e 45%, #1e0838 80%);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .28), inset 0 -4px 8px rgba(0, 0, 0, .45), 0 0 0 3px #fde047, 0 0 0 5px rgba(124, 29, 58, .35), 0 5px 12px rgba(124, 29, 58, .5); }
+.cd-btn.oc-play .oc-play-ic::after { content: ""; position: absolute; left: 22%; top: 9%; width: 56%; height: 34%; border-radius: 50%; background: linear-gradient(180deg, rgba(255, 255, 255, .35), rgba(255, 255, 255, 0)); pointer-events: none; }
+.cd-btn.oc-play .oc-play-ic svg { width: 21px !important; height: 21px !important; margin: 0; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .35)); }

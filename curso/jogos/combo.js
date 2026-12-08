@@ -961,7 +961,7 @@
     /* ---------- 2. menu ---------- */
     /* elenco da tela inicial: 3 personagens da loja (o Renan Cyber no meio, maior) num palco de luz,
        com o logo do jogo por cima das pernas deles */
-    const ELENCO = ['p-glitch', 'p-renan', 'p-mel'];
+    const ELENCO = ['p-lia', 'p-renan', 'p-glitch']; // Lia Tablet à esquerda, Renan no meio, o robô Glitch à direita
     const ELENCO_HALL = ['p-theo', 'p-lia', 'p-nova']; // Hall da Fama: a Lia Tablet no meio, Theo VR e Nova Pixel dos lados
     const elencoHTML = (ids = ELENCO) => {
       const ps = ids.map((id) => window.HC_loja?.find?.(id)).filter(Boolean);
