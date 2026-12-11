@@ -247,7 +247,7 @@ async function refLoadMine(id) {
         <div class="rf-empty">
           <span class="rf-empty-ico"><i data-icon="userPlus"></i></span>
           <strong>Nenhuma indicação ainda</strong>
-          <p>Indicou alguém? Toque em <b>Adicionar indicação</b> e informe o nome completo e o curso da pessoa. A secretaria do polo avalia e ela aparece aqui.</p>
+          <p>Indicou alguém? Toque em <b>Adicionar indicação</b> e informe o nome completo, o telefone e o curso de interesse da pessoa. A secretaria do polo avalia e ela aparece aqui.</p>
         </div>`}
       </div>
     </section>
@@ -258,7 +258,16 @@ async function refLoadMine(id) {
   body.querySelector('[data-rf-send]')?.addEventListener('click', refSendDialog);
 }
 
-/* o aluno adiciona uma indicação (nome completo e curso); ela vai para o painel como "Em avaliação" (script 38) */
+/* telefone do indicado: (98) 90000-0000 enquanto digita; 10 ou 11 números com DDD */
+const refFone = (v) => {
+  const d = String(v || '').replace(/\D/g, '').slice(0, 11);
+  if (d.length < 3) return d;
+  const cut = d.length > 10 ? 7 : 6;
+  return `(${d.slice(0, 2)}) ${d.slice(2, cut)}${d.length > cut ? `-${d.slice(cut)}` : ''}`;
+};
+const refFoneOk = (d) => d.length === 10 || d.length === 11;
+
+/* o aluno adiciona uma indicação (nome completo, telefone e curso); ela vai para o painel como "Em avaliação" (scripts 38 e 44) */
 function refSendDialog() {
   if (document.querySelector('.lk')) return;
   const wrap = document.createElement('div');
@@ -269,7 +278,8 @@ function refSendDialog() {
       <h2 id="rfs-t">Adicionar indicação</h2>
       <p class="lk-sub">Informe quem você indicou. A secretaria do polo avalia e você acompanha por aqui.</p>
       <label class="au-label" for="rfs-n">Nome completo da pessoa</label><div class="lk-field"><input id="rfs-n" maxlength="120" autocomplete="off" autocapitalize="words" placeholder="Nome e sobrenome"></div>
-      <label class="au-label" for="rfs-c">Curso que ela escolheu</label><div class="lk-field"><input id="rfs-c" maxlength="80" autocomplete="off" placeholder="Ex.: Pedagogia"></div>
+      <label class="au-label" for="rfs-t2">Telefone da pessoa</label><div class="lk-field"><input id="rfs-t2" type="tel" inputmode="tel" maxlength="15" autocomplete="off" placeholder="(98) 90000-0000"></div>
+      <label class="au-label" for="rfs-c">Curso que tem interesse</label><div class="lk-field"><input id="rfs-c" maxlength="80" autocomplete="off" placeholder="Ex.: Pedagogia"></div>
       <p class="lk-msg" role="alert"></p>
       <div class="lk-actions"><button type="button" class="btn-soft lk-cancel">Cancelar</button><button type="submit" class="btn-dark lk-go">Enviar indicação</button></div>
     </form>`;
@@ -281,14 +291,18 @@ function refSendDialog() {
   wrap.querySelector('.lk-backdrop').addEventListener('click', close);
   wrap.querySelector('.lk-cancel').addEventListener('click', close);
   wrap.addEventListener('input', () => { msg.textContent = ''; });
+  const tIn = wrap.querySelector('#rfs-t2');
+  tIn.addEventListener('input', () => { tIn.value = refFone(tIn.value); });
   wrap.querySelector('form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const nIn = wrap.querySelector('#rfs-n'), cIn = wrap.querySelector('#rfs-c');
     const name = nIn.value.trim().replace(/\s+/g, ' '), course = cIn.value.trim().replace(/\s+/g, ' ');
     if (name.length < 3 || !name.includes(' ')) return (msg.textContent = 'Digite o nome completo (nome e sobrenome).'), nIn.focus();
-    if (course.length < 2) return (msg.textContent = 'Digite o curso que a pessoa escolheu.'), cIn.focus();
+    const phone = tIn.value.replace(/\D/g, '');
+    if (!refFoneOk(phone)) return (msg.textContent = 'Digite o telefone com DDD.'), tIn.focus();
+    if (course.length < 2) return (msg.textContent = 'Digite o curso que a pessoa tem interesse.'), cIn.focus();
     const go = wrap.querySelector('.lk-go'); go.disabled = true;
-    const { error } = await sb.rpc('send_referral', { p_name: name, p_course: course });
+    const { error } = await sb.rpc('send_referral', { p_name: name, p_course: course, p_phone: phone });
     go.disabled = false;
     if (error) {
       const m = error.message || '';
@@ -376,7 +390,7 @@ function refDraw() {
   all.forEach((r) => {
     if (refAdm.filter && r.status !== refAdm.filter) return;
     const p = refPerson(r.referrer_id);
-    if (q && !fold(`${p.name} ${p.email} ${r.name} ${r.course}`).includes(q) && !(qd.length >= 3 && (r.cpf || '').includes(qd))) return;
+    if (q && !fold(`${p.name} ${p.email} ${r.name} ${r.course}`).includes(q) && !(qd.length >= 3 && `${r.cpf || ''} ${r.phone || ''}`.includes(qd))) return;
     if (!groups.has(r.referrer_id)) groups.set(r.referrer_id, []);
     groups.get(r.referrer_id).push(r);
   });
@@ -394,7 +408,7 @@ function refDraw() {
       ${items.map((r) => `
       <div class="aa-row rf-arow" data-id="${r.id}">
         <span class="aa-av" style="--a:${(REF_COLOR[r.status] || REF_COLOR.pendente)[0]};--b:${(REF_COLOR[r.status] || REF_COLOR.pendente)[1]}">${esc(initials(r.name))}</span>
-        <span class="aa-who"><strong>${esc(r.name)}</strong><small>${esc(r.course)} · ${r.cpf ? `CPF ${cpfMask(r.cpf)}` : 'sem CPF'} · ${new Date(r.created_at).toLocaleDateString('pt-BR')}${r.created_by === r.referrer_id ? ' · enviada pelo aluno' : ''}</small></span>
+        <span class="aa-who"><strong>${esc(r.name)}</strong><small>${esc(r.course)}${r.phone ? ` · <a href="https://wa.me/55${esc(r.phone)}" target="_blank" rel="noopener">${refFone(r.phone)}</a>` : ''} · ${r.cpf ? `CPF ${cpfMask(r.cpf)}` : 'sem CPF'} · ${new Date(r.created_at).toLocaleDateString('pt-BR')}${r.created_by === r.referrer_id ? ' · enviada pelo aluno' : ''}</small></span>
         ${refStatusPill(r.status)}
         <span class="ag-acts">
           ${r.status === 'enviada'
@@ -433,6 +447,7 @@ async function refAvisar(r, txt) {
 }
 function refError(err) {
   if (/referrals_cpf_unico|duplicate/i.test(err?.message || '')) return 'Essa pessoa (CPF) já foi indicada por outro aluno.';
+  if (/phone/i.test(err?.message || '')) return 'Falta preparar o banco: rode o script supabase/44-indicacao-telefone.sql no Supabase.';
   if (/status_check|check constraint|not-null/i.test(err?.message || '')) return 'Falta preparar o banco: rode o script supabase/38-indicacao-enviada-pelo-aluno.sql no Supabase.';
   return authError(err);
 }
@@ -486,6 +501,7 @@ function refDialog(r = {}, aceitar = false) {
       <div class="rf-pick" id="rf-pick"></div>
       <label class="au-label" for="rf-n">Nome de quem foi indicado</label><div class="lk-field"><input id="rf-n" maxlength="120" autocomplete="off" placeholder="Nome completo" value="${esc(r.name || '')}"></div>
       <label class="au-label" for="rf-c">CPF</label><div class="lk-field"><input id="rf-c" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" value="${cpfMask(r.cpf || '')}"></div>
+      <label class="au-label" for="rf-t2">Telefone</label><div class="lk-field"><input id="rf-t2" type="tel" inputmode="tel" maxlength="15" autocomplete="off" placeholder="(98) 90000-0000" value="${refFone(r.phone)}"></div>
       <label class="au-label" for="rf-k">Curso</label><div class="lk-field"><input id="rf-k" maxlength="80" autocomplete="off" placeholder="Ex.: Pedagogia" value="${esc(r.course || '')}"></div>
       ${editing && !aceitar ? '' : `<label class="rf-check"><input type="checkbox" id="rf-ok"><span>Já confirmar (matrícula feita)</span></label>`}
       <p class="lk-msg" role="alert"></p>
@@ -518,6 +534,8 @@ function refDialog(r = {}, aceitar = false) {
 
   const cpfIn = wrap.querySelector('#rf-c');
   cpfIn.addEventListener('input', () => { cpfIn.value = cpfMask(cpfIn.value); msg.textContent = ''; });
+  const telIn = wrap.querySelector('#rf-t2');
+  telIn.addEventListener('input', () => { telIn.value = refFone(telIn.value); msg.textContent = ''; });
   const close = () => { wrap.classList.remove('in'); document.removeEventListener('keydown', onKey); setTimeout(() => wrap.remove(), 300); };
   const onKey = (e) => { if (e.key === 'Escape') close(); };
   document.addEventListener('keydown', onKey);
@@ -530,19 +548,23 @@ function refDialog(r = {}, aceitar = false) {
     if (!chosen) return (msg.textContent = 'Escolha o aluno que fez a indicação.');
     if (name.length < 3) return (msg.textContent = 'Digite o nome de quem foi indicado.'), wrap.querySelector('#rf-n').focus();
     if (!(editing && !aceitar && !cpf && !r.cpf) && !cpfOk(cpf)) return (msg.textContent = 'CPF inválido. Confira os números.'), cpfIn.focus();
+    const phone = telIn.value.replace(/\D/g, '');
+    if (phone && !refFoneOk(phone)) return (msg.textContent = 'Telefone incompleto. Confira o DDD e o número.'), telIn.focus();
     if (course.length < 2) return (msg.textContent = 'Digite o curso.'), wrap.querySelector('#rf-k').focus();
+    // só manda o telefone se há o que gravar ou apagar
+    const tel = phone || r.phone ? { phone: phone || null } : {};
     const dup = cpf && refAdm.list.find((x) => x.cpf === cpf && x.id !== r.id);
     if (dup) return (msg.textContent = `Esse CPF já foi indicado por ${refPerson(dup.referrer_id).name || 'outro aluno'}.`);
     const go = wrap.querySelector('.lk-go'); go.disabled = true;
     if (aceitar) {
       const st = wrap.querySelector('#rf-ok').checked ? 'confirmada' : 'pendente';
-      const ok = await refUpdate(r, { referrer_id: chosen, name, cpf, course, status: st }, st === 'confirmada' ? 'Aceita já confirmada' : 'Aceita');
+      const ok = await refUpdate(r, { referrer_id: chosen, name, cpf, course, status: st, ...tel }, st === 'confirmada' ? 'Aceita já confirmada' : 'Aceita');
       go.disabled = false;
       if (ok) { close(); if (st === 'confirmada') refAvisar(r, `Indicação de ${name.split(' ')[0]} aceita e confirmada`); else toast(`Indicação de ${name.split(' ')[0]} aceita`); }
       return;
     }
     if (editing) {
-      const changes = { referrer_id: chosen, name, cpf: cpf || null, course };
+      const changes = { referrer_id: chosen, name, cpf: cpf || null, course, ...tel };
       const ok = await refUpdate(r, changes, chosen !== r.referrer_id ? `Editada (passou de ${refPerson(r.referrer_id).name} para ${refPerson(chosen).name})` : 'Editada');
       go.disabled = false;
       if (ok) { close(); toast('Indicação atualizada'); }
@@ -550,7 +572,7 @@ function refDialog(r = {}, aceitar = false) {
     }
     const status = wrap.querySelector('#rf-ok').checked ? 'confirmada' : 'pendente';
     const { data, error } = await sb.from('referrals').insert({
-      referrer_id: chosen, name, cpf, course, status, created_by: auth.user.id,
+      referrer_id: chosen, name, cpf, course, status, created_by: auth.user.id, ...tel,
       history: [{ em: new Date().toISOString(), por: meName(), acao: status === 'confirmada' ? 'Cadastrada já confirmada' : 'Cadastrada' }],
     }).select().single();
     go.disabled = false;
