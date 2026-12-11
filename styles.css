@@ -6550,6 +6550,21 @@ div.sc-item.ac-item { cursor: pointer; }
 .rf-st.s-recusada { background: #f2f2f5; color: #6e6e73; }
 .rf-list-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 26px 0 6px; }
 .rf-list-head .rf-list-title { margin: 0; }
+/* painel: ícone e texto lado a lado em "Recusar", "Usada no desconto" etc. */
+.rf-arow .ag-acts > .btn-soft { display: inline-flex; flex-direction: row; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+.rf-arow .ag-acts > .btn-soft i { flex: none; width: 15px; height: 15px; display: grid; }
+/* a foto usa .aa-av, que no celular vira área da grade do painel: aqui ela fica na primeira coluna */
+.rf-row > .aa-av { grid-area: auto; align-self: center; width: 42px; height: 42px; }
+@media (max-width: 560px) {
+  .rf-row { grid-template-columns: 42px minmax(0, 1fr); row-gap: 6px; padding: 12px 0; }
+  .rf-row > .aa-av { grid-row: 1 / span 2; align-self: start; }
+  .rf-row > .rf-st { grid-column: 2; justify-self: start; }
+  /* painel: curso, telefone, CPF e data quebram linha em vez de serem cortados */
+  .rf-arow .aa-who small { white-space: normal; }
+  .aa-row.rf-arow { grid-template-columns: 44px minmax(0, 1fr); grid-template-areas: "av who" "av st" "acts acts"; }
+  .aa-row.rf-arow > .rf-st { grid-area: st; justify-self: start; }
+  .aa-row.rf-arow .ag-acts { padding-left: 0; }
+}
 .rf-add { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; font-size: 13.5px; background: var(--ink); flex-direction: row; overflow: visible; border-radius: 999px; box-shadow: none; }
 .rf-add i { width: 16px; height: 16px; }
 
