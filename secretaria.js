@@ -9,7 +9,12 @@ const SEC = { ready: false, loading: null, listas: [], cursos: [], alunos: [], m
 const SEC_STATUS = {
   ativo: ['Ativo', '#1f9d55'], concluido: ['Concluído', '#0a6cdf'], cancelado: ['Cancelado', '#d70015'],
   trancado: ['Trancado', '#6e6e73'], pendente: ['Pendente', '#c76a00'],
+  pend_fin: ['Pendência financeira', '#c2255c'], pend_acad: ['Pendência acadêmica', '#6a4ce2'],
+  pend_fin_acad: ['Pendência financeira/acadêmica', '#8b4513'],
 };
+// o relatório "Pendentes" reúne todos os tipos de pendência
+const SEC_PENDENCIAS = ['pendente', 'pend_fin', 'pend_acad', 'pend_fin_acad'];
+const secNoModo = (m, modo) => (modo === 'pendente' ? SEC_PENDENCIAS.includes(m.status) : m.status === modo);
 const SEC_LISTAS = {
   faculdade: 'Faculdades', tipo_curso: 'Tipos de curso', area: 'Áreas dos cursos', periodo: 'Períodos', turma: 'Turmas',
   instrucao: 'Grau de instrução', formacao: 'Formação', conhecimento: 'Como conheceu o polo', etnia: 'Etnia', documento: 'Documentos exigidos',
@@ -66,6 +71,9 @@ function secPeriodo(m, hoje = secToday()) {
   const corrido = m.status === 'ativo' ? p0 + k : p0; // só avança enquanto a matrícula está ativa
   const n = total ? Math.min(corrido, total) : corrido;
   const fim = total && total >= p0 ? secAddMonths(m.inicio, meses * (total - p0 + 1)) : null;
+  // período dependente: ciclo extra, fora da numeração. "periodo" guarda o último período regular cursado,
+  // então o ciclo seguinte já conta como o próximo (p0 + 1) sem outro ajuste
+  if (m.atividades?.[m.inicio]?.dependente && (k === 0 || m.status !== 'ativo')) return { n: p0, total, nome: 'Período dependente', dep: true, fim, final: false, passou: false };
   return { n, total, nome: secPerNome(n), fim, final: total ? n >= total : false, passou: !!(fim && fim <= hoje) };
 }
 /* situação acadêmica: o período atual da matrícula (ciclo de 6 meses desde o início) e as atividades dele */
@@ -145,7 +153,7 @@ function secBindAtv(root, after) {
     const m = SEC.mats.find((x) => x.id === el.dataset.atvCfg); if (m) secAtvConfig(m, after);
   }));
 }
-const secPerTxt = (pp) => pp ? `${pp.n}º${pp.total ? ` de ${pp.total}` : ''}` : '';
+const secPerTxt = (pp) => pp?.dep ? 'Dependente' : pp ? `${pp.n}º${pp.total ? ` de ${pp.total}` : ''}` : '';
 const SEC_JANELA = { aberta: ['Rematrícula aberta', 'ok'], fechando: ['Rematrícula fechando', 'warn'], atrasada: ['Rematrícula atrasada', 'bad'] };
 const secJanelaTxt = (j) => j.fase === 'aberta' ? `aberta até ${secDate(j.fecha).slice(0, 5)}` : j.fase === 'fechando' ? (j.dias === 0 ? 'fecha hoje' : `fecha em ${j.dias} ${j.dias === 1 ? 'dia' : 'dias'}`) : `há ${j.dias} ${j.dias === 1 ? 'dia' : 'dias'} sem rematrícula`;
 const secStatusPill = (s) => `<span class="sc-pill" style="--c:${SEC_STATUS[s]?.[1] || '#6e6e73'}"><i></i>${SEC_STATUS[s]?.[0] || s}</span>`;
@@ -1052,6 +1060,8 @@ function secRenew(m) {
         <span><b>Novo período</b><small id="sc-renew-novo">O aluno avança para o próximo período.</small></span></label>
       <label class="sc-renew-opt"><input type="radio" name="modo" value="repetir"><span class="sc-renew-ico"><i data-icon="rotate"></i></span>
         <span><b>Repetir o período</b><small id="sc-renew-rep">O aluno refaz o mesmo período em que está.</small></span></label>
+      <label class="sc-renew-opt"><input type="radio" name="modo" value="dependente"><span class="sc-renew-ico"><i data-icon="clock"></i></span>
+        <span><b>Período dependente</b><small>Período extra para as disciplinas reprovadas. Não conta na numeração.</small></span></label>
     </div>
     ${secField('Data da rematrícula', `<input type="date" name="data" value="${secToday()}" required>`)}
     <p class="sc-hint" id="sc-renew-hint"></p>`, {
@@ -1059,10 +1069,17 @@ function secRenew(m) {
     onSave: async (f, say) => {
       const data = f.data.value; if (!data) return say('Informe a data da rematrícula.'), false;
       if (secForaJanela(data)) return say('Fora da janela: a rematrícula só é feita do dia 25 ao dia 10.'), false;
-      const repetir = f.modo.value === 'repetir';
+      const dependente = f.modo.value === 'dependente', repetir = dependente || f.modo.value === 'repetir'; // os dois não avançam
+      if (dependente && !SEC.atvOk) return say('Para marcar período dependente, rode o script supabase/34-secretaria-atividades.sql no Supabase.'), false;
       const ini = secInicioPeriodo(data), row = { inicio: ini, expiracao: secAddMonths(ini, tipo.meses) };
       const prox = secProxPeriodo(m, ini, repetir); if (prox) row.periodo = secPerNome(prox);
       row.turma = secTurmaDe(ini); // a turma passa a ser a do mês em que o novo período começa
+      // a marca de dependente fica no registro desse período (chave = início), então some sozinha no próximo
+      if (SEC.atvOk && (dependente || m.atividades?.[ini]?.dependente)) {
+        const reg = { ...(m.atividades?.[ini] || {}) };
+        if (dependente) reg.dependente = true; else delete reg.dependente;
+        row.atividades = { ...(m.atividades || {}), [ini]: reg };
+      }
       const { error } = await sb.from('sec_matriculas').update(row).eq('id', m.id); if (error) throw error;
       Object.assign(m, row);
       // turma nova entra na lista de Cadastros para aparecer nos filtros e na edição
@@ -1070,11 +1087,11 @@ function secRenew(m) {
         const { data: nova } = await sb.from('sec_listas').insert({ tipo: 'turma', nome: row.turma, ordem: Math.max(0, ...secLista('turma', true).map((l) => l.ordem || 0)) + 1 }).select().single();
         if (nova) SEC.listas.push(nova);
       }
-      toast(repetir ? `Rematrícula registrada repetindo o ${prox ? prox + 'º ' : ''}período. Turma ${row.turma}.` : `Rematrícula registrada. Turma ${row.turma}.`); route();
+      toast(dependente ? `Rematrícula registrada como período dependente. Turma ${row.turma}.` : repetir ? `Rematrícula registrada repetindo o ${prox ? prox + 'º ' : ''}período. Turma ${row.turma}.` : `Rematrícula registrada. Turma ${row.turma}.`); route();
     },
   });
   const hint = () => {
-    const v = form.data.value, el = $('#sc-renew-hint'), fora = v && secForaJanela(v), ini = v && secInicioPeriodo(v), repetir = form.modo.value === 'repetir';
+    const v = form.data.value, el = $('#sc-renew-hint'), fora = v && secForaJanela(v), ini = v && secInicioPeriodo(v), dependente = form.modo.value === 'dependente', repetir = dependente || form.modo.value === 'repetir';
     const iniRef = ini && !fora ? ini : secInicioPeriodo(secToday()), pN = secProxPeriodo(m, iniRef), pR = secProxPeriodo(m, iniRef, true);
     if (pN) $('#sc-renew-novo').textContent = pR && pN === pR ? `Já está no último período (${pN}º).` : `Passa para o ${pN}º período.`;
     if (pR) $('#sc-renew-rep').textContent = `Refaz o ${pR}º período, sem avançar.`;
@@ -1083,6 +1100,7 @@ function secRenew(m) {
       : `Novo período: ${secDate(ini)} até ${secDate(secAddMonths(ini, tipo.meses))} (${tipo.meses} meses). Turma ${secTurmaDe(ini)}.${(() => {
         const prox = secProxPeriodo(m, ini, repetir), tot = secCurso(m.curso_id)?.periodos, p0 = secPeriodo(m)?.n;
         if (!prox) return '';
+        if (dependente) return ` Período extra de dependência (não numerado); o fim do curso é adiado em ${tipo.meses} meses.`;
         if (repetir) return ` Repete o ${prox}º período${tot ? ` de ${tot}` : ''}; o fim do curso é adiado em ${tipo.meses} meses.`;
         if (tot && p0 >= tot) return ` O aluno já está no último período (${tot}º); se terminou o curso, marque a matrícula como Concluído.`;
         return ` Passa para o ${prox}º período${tot ? ` de ${tot}${prox === tot ? ' (último)' : ''}` : ''}.`;
@@ -1167,7 +1185,7 @@ function secMatSheet(aluno, m = null) {
   // período: mostra na hora em que período o aluno está hoje e quando termina o curso
   const perHint = () => {
     const el = $('#sc-per-hint'); if (!el) return;
-    const pp = secPeriodo({ periodo: form.periodo.value, curso_id: form.curso_id.value, inicio: form.inicio.value, status: form.status.value });
+    const pp = secPeriodo({ periodo: form.periodo.value, curso_id: form.curso_id.value, inicio: form.inicio.value, status: form.status.value, atividades: m?.atividades });
     const c = secCurso(form.curso_id.value);
     el.textContent = !pp ? 'Em que período o aluno estava na data de início; depois avança sozinho.'
       : `Hoje: ${secPerTxt(pp)}${pp.fim ? ` · conclusão prevista ${secDate(pp.fim).slice(3)}` : ''}${c && !c.periodos ? ' · informe o nº de períodos do curso na aba Cursos' : ''}.`;
@@ -1734,9 +1752,10 @@ function secRelPronto(view, modos) {
     resumo = `${fmt(itens.length)} ${itens.length === 1 ? 'nova matrícula' : 'novas matrículas'} em ${secMesNome(mes).split(' de')[0]}`;
     sub = 'Matrículas que começaram no 1º período nesse mês (pela turma). Rematrículas ficam de fora.';
   } else if (['pendente', 'trancado', 'cancelado'].includes(modo)) {
-    itens = SEC.mats.filter((m) => m.status === modo).sort((a, b) => secFold(secAluno(a.aluno_id)?.nome).localeCompare(secFold(secAluno(b.aluno_id)?.nome)));
+    itens = SEC.mats.filter((m) => secNoModo(m, modo)).sort((a, b) => secFold(secAluno(a.aluno_id)?.nome).localeCompare(secFold(secAluno(b.aluno_id)?.nome)));
     const get = (m) => ({ a: secAluno(m.aluno_id), c: secCurso(m.curso_id) });
     cols = [...base(get),
+      ...(modo === 'pendente' ? [['Situação', (m) => SEC_STATUS[m.status]?.[0] || m.status, (m) => secStatusPill(m.status)]] : []),
       ['Período', (m) => secPeriodo(m)?.nome || m.periodo || ''],
       ['Turma', (m) => m.turma || ''],
       ['Celular', (m) => get(m).a?.celular || ''],
@@ -1792,7 +1811,7 @@ function secRelPronto(view, modos) {
         if (modo === 'fac') { const f = c?.faculdade_id || ''; add(f, secLNome(f) || 'Sem faculdade', '', { fac: f }, a, m); }
         if (modo === 'curso') add(m.curso_id || '', c?.nome || 'Sem curso', secLNome(c?.faculdade_id), { fac: c?.faculdade_id || '', curso: m.curso_id || '' }, a, m);
         if (modo === 'turma') add(m.turma || '', m.turma || 'Sem turma', '', { turma: m.turma || '' }, a, m);
-        if (modo === 'periodo') { const pp = secPeriodo(m); add(pp ? String(pp.n).padStart(3, '0') : '~', pp ? pp.nome : 'Sem período', '', { periodo: pp?.nome || '' }, a, m); }
+        if (modo === 'periodo') { const pp = secPeriodo(m); add(pp ? (pp.dep ? '900' : String(pp.n).padStart(3, '0')) : '~', pp ? pp.nome : 'Sem período', '', { periodo: pp?.nome || '' }, a, m); }
       });
     } else {
       SEC.alunos.forEach((a) => {
@@ -1837,7 +1856,7 @@ function secRelPronto(view, modos) {
     rows = grupos.map(([, e]) => ({ filtro: e.filtro, cells: [`<b>${esc(e.label)}</b>`, ...(comFac ? [esc(e.sub || '')] : []), `<b>${fmt(e.alunos.size)}</b>`, fmt(st(e, 'ativo')), fmt(st(e, 'concluido')), fmt(st(e, 'cancelado') + st(e, 'trancado')),
       `<span class="sc-relbar"><i style="--p:${(e.alunos.size / max).toFixed(3)}"></i><em>${pct(e.alunos.size, totAlunos)}%</em></span>`] }));
     csvHead = [nomeG, ...(modo === 'curso' ? ['Faculdade'] : []), 'Alunos', 'Matrículas ativas', 'Concluídas', 'Canceladas', 'Trancadas', 'Pendentes', '% dos alunos'];
-    csvRows = grupos.map(([, e]) => [e.label, ...(modo === 'curso' ? [e.sub] : []), e.alunos.size, st(e, 'ativo'), st(e, 'concluido'), st(e, 'cancelado'), st(e, 'trancado'), st(e, 'pendente'), pct(e.alunos.size, totAlunos)]);
+    csvRows = grupos.map(([, e]) => [e.label, ...(modo === 'curso' ? [e.sub] : []), e.alunos.size, st(e, 'ativo'), st(e, 'concluido'), st(e, 'cancelado'), st(e, 'trancado'), SEC_PENDENCIAS.reduce((t, k) => t + st(e, k), 0), pct(e.alunos.size, totAlunos)]);
     resumo = `${fmt(grupos.length)} ${grupos.length === 1 ? 'grupo' : 'grupos'} · ${fmt(totAlunos)} alunos${soAtivas ? ' com matrícula ativa' : ''}`;
     sub = porMat ? 'Conta as matrículas (um aluno com dois cursos aparece nos dois).' : 'Conta cada aluno uma vez, pelo endereço da ficha.';
     onRow = (filtro) => { Object.keys(secRel).forEach((k) => { secRel[k] = ''; }); secRel.campo = 'inclusao'; secRel.ordem = 'alfa'; Object.assign(secRel, filtro); if (soAtivas) secRel.status = 'ativo'; secRelModo = 'lista'; secRelatorios(view); };
